@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
@@ -48,8 +50,14 @@ interface TrashDao {
     @Query("SELECT * FROM TrashMeta")
     suspend fun all(): List<TrashMeta>
 
+    @Query("SELECT * FROM TrashMeta WHERE `key` = :key")
+    suspend fun get(key: String): TrashMeta?
+
     @Upsert
     suspend fun put(meta: TrashMeta)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun putIfAbsent(meta: TrashMeta)
 
     @Query("DELETE FROM TrashMeta WHERE `key` = :key")
     suspend fun delete(key: String)

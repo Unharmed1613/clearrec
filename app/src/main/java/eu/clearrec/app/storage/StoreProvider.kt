@@ -15,19 +15,30 @@ import kotlinx.coroutines.withContext
 
 private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
+/** Why the default location stands in for the chosen folder. */
+enum class LocationProblem {
+    /** For now, e.g. the SD card is out. The folder stays chosen and is used again once it is back. */
+    UNREACHABLE,
+
+    /** Android withdrew the access; the folder has to be chosen again. */
+    ACCESS_LOST,
+}
+
 class StoreProvider(context: Context, private val settings: Settings) {
     private val resolver = context.contentResolver
     private val default = FileStore.default(context)
     private val lock = Mutex()
     private var chosen: Pair<Uri, SafStore>? = null
 
-    private val _locationLost = MutableStateFlow(false)
+    private var unreachable = false
 
-    /** True once the chosen folder turned out to be gone and the default took over. */
-    val locationLost: StateFlow<Boolean> = _locationLost.asStateFlow()
+    private val _locationProblem = MutableStateFlow<LocationProblem?>(null)
 
-    fun acknowledgeLocationLost() {
-        _locationLost.value = false
+    /** Raised once per incident, until acknowledged or solved. */
+    val locationProblem: StateFlow<LocationProblem?> = _locationProblem.asStateFlow()
+
+    fun acknowledgeLocationProblem() {
+        _locationProblem.value = null
     }
 
     /** The store of the current storage location. Ask again for every action. */
@@ -35,12 +46,24 @@ class StoreProvider(context: Context, private val settings: Settings) {
         val tree = settings.storageTreeUri.first() ?: return@locked default
         val store = chosen?.takeIf { it.first == tree }?.second
             ?: SafStore(resolver, tree).also { chosen = tree to it }
-        if (holdsGrant(tree) && store.isReachable()) return@locked store
-
-        settings.setStorageTreeUri(null)
-        release(tree)
-        _locationLost.value = true
-        default
+        when {
+            !holdsGrant(tree) -> {
+                settings.setStorageTreeUri(null)
+                release(tree) // Half a grant may be left.
+                unreachable = false
+                _locationProblem.value = LocationProblem.ACCESS_LOST
+                default
+            }
+            store.isReachable() -> {
+                reachableAgain()
+                store
+            }
+            else -> {
+                if (!unreachable) _locationProblem.value = LocationProblem.UNREACHABLE
+                unreachable = true
+                default
+            }
+        }
     }
 
     /**
@@ -56,7 +79,13 @@ class StoreProvider(context: Context, private val settings: Settings) {
         }
         settings.setStorageTreeUri(tree)
         if (previous != null && previous != tree) release(previous)
-        _locationLost.value = false
+        unreachable = false
+        _locationProblem.value = null
+    }
+
+    private fun reachableAgain() {
+        unreachable = false
+        _locationProblem.compareAndSet(LocationProblem.UNREACHABLE, null)
     }
 
     private fun holdsGrant(tree: Uri) =

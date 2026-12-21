@@ -109,15 +109,27 @@ class RecordingRepositoryTest {
     }
 
     @Test
-    fun withoutEntryTheFileDateCountsAndTheRootIsTheTarget() = runBlocking {
+    fun withoutEntryTheThirtyDaysStartNowAndTheRootIsTheTarget() = runBlocking {
         val folder = store.createFolder(root, "f")
-        val fresh = store.moveToTrash(store.record(folder, "fresh"))
-        val old = store.moveToTrash(store.record(folder, "old"))
-        shell("touch -d @${now.minus(Duration.ofDays(31)).epochSecond} ${testRoot.path}/.trash/old.wav")
-        assertEquals(old, store.listTrash().single { it.modified < now - Duration.ofDays(30) }.ref)
+        val ref = store.moveToTrash(store.record(folder, "old"))
+        shell("touch -d @${now.minus(Duration.ofDays(400)).epochSecond} ${testRoot.path}/.trash/old.wav")
+        assertTrue(store.listTrash().single().modified < now - Duration.ofDays(399))
+
         repository.purgeExpiredTrash()
-        assertEquals(fresh, repository.listTrash().single().entry.ref)
-        assertEquals(root, repository.restore(fresh).folder)
+        val firstSeen = now
+        now += Duration.ofDays(29)
+        repository.purgeExpiredTrash()
+        val entry = repository.listTrash().single()
+        assertEquals(firstSeen.toEpochMilli(), entry.trashedAt.toEpochMilli())
+        assertEquals(root, entry.originalFolder)
+
+        assertEquals(root, repository.restore(ref).folder)
+        val again = store.moveToTrash(store.listRecordings(root).single().ref)
+        repository.purgeExpiredTrash()
+        now += Duration.ofDays(30)
+        repository.purgeExpiredTrash()
+        assertEquals(emptyList<RecordingEntry>(), store.listTrash())
+        assertNull(db.trash().get(again.uri.toString()))
     }
 
     @Test

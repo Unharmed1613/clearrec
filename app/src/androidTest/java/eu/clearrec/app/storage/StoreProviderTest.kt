@@ -23,7 +23,7 @@ class StoreProviderTest {
     @Test
     fun usesTheDefaultLocationUntilOneIsChosen() = runBlocking {
         assertTrue(provider.current() is FileStore)
-        assertFalse(provider.locationLost.value)
+        assertNull(provider.locationProblem.value)
     }
 
     @Test
@@ -32,13 +32,13 @@ class StoreProviderTest {
         assertEquals(tree, settings.storageTreeUri.first())
         assertTrue(provider.current() is FileStore)
         assertNull(settings.storageTreeUri.first())
-        assertTrue(provider.locationLost.value)
-        provider.acknowledgeLocationLost()
-        assertFalse(provider.locationLost.value)
+        assertEquals(LocationProblem.ACCESS_LOST, provider.locationProblem.value)
+        provider.acknowledgeLocationProblem()
+        assertNull(provider.locationProblem.value)
     }
 
     @Test
-    fun usesTheChosenFolderUntilItIsGone() = runBlocking {
+    fun returnsToTheChosenFolderWhenItIsReachableAgain() = runBlocking {
         clearTestRoot()
         testRoot.mkdirs()
         val granted = grantedTree()
@@ -48,8 +48,29 @@ class StoreProviderTest {
         assertSame(store, provider.current())
         clearTestRoot()
         assertTrue(provider.current() is FileStore)
-        assertTrue(provider.locationLost.value)
+        assertEquals(LocationProblem.UNREACHABLE, provider.locationProblem.value)
+        assertEquals(granted, settings.storageTreeUri.first())
+        assertTrue(context.contentResolver.persistedUriPermissions.any { it.uri == granted })
+
+        // Told once, not with every action.
+        provider.acknowledgeLocationProblem()
+        assertTrue(provider.current() is FileStore)
+        assertNull(provider.locationProblem.value)
+
+        testRoot.mkdirs()
+        assertSame(store, provider.current())
+        clearTestRoot()
+        assertTrue(provider.current() is FileStore)
+        assertEquals(LocationProblem.UNREACHABLE, provider.locationProblem.value)
+        testRoot.mkdirs()
+        assertSame(store, provider.current())
+        assertNull(provider.locationProblem.value)
+
+        provider.choose(null)
         assertFalse(context.contentResolver.persistedUriPermissions.any { it.uri == granted })
+        assertTrue(provider.current() is FileStore)
+        assertNull(provider.locationProblem.value)
+        clearTestRoot()
     }
 
     @Test

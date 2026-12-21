@@ -44,7 +44,7 @@ class RecordingRepository(
 
     /** Back to the original folder, which is created again if it is gone. */
     suspend fun restore(trashRef: RecordingRef) = change { store ->
-        val origin = trash.all().firstOrNull { it.key == trashRef.key }?.originalFolder.orEmpty()
+        val origin = trash.get(trashRef.key)?.originalFolder.orEmpty()
         val target = store.ensureFolder(FolderPath.parse(origin))
         store.restoreFromTrash(trashRef, target).also {
             trash.delete(trashRef.key)
@@ -72,25 +72,18 @@ class RecordingRepository(
     }
 
     /**
-     * Without a [TrashMeta], as after a reinstallation, the recording belongs to the root
-     * and counts as deleted when it was last changed.
+     * A recording without a [TrashMeta], as after a reinstallation, belongs to the root, and
+     * its 30 days start now: nobody knows when it was deleted.
      */
     suspend fun listTrash(): List<TrashEntry> = change { it.trashEntries() }
 
-    private suspend fun RecordingStore.trashEntries(): List<TrashEntry> {
-        val known = trash.all().associateBy { it.key }
-        return listTrash().map { entry ->
-            val key = entry.ref.key
-            // Providers may not know the date; the 30 days then start now.
-            val stored = known[key]
-                ?: if (entry.modified > Instant.EPOCH) null
-                else TrashMeta(key, "", now().toEpochMilli()).also { trash.put(it) }
-            TrashEntry(
-                entry,
-                FolderPath.parse(stored?.originalFolder.orEmpty()),
-                stored?.let { Instant.ofEpochMilli(it.trashedAt) } ?: entry.modified,
-            )
-        }
+    private suspend fun RecordingStore.trashEntries(): List<TrashEntry> = listTrash().map { entry ->
+        val key = entry.ref.key
+        // Not overwriting: the recording may be on its way into the trash right now.
+        val known = trash.get(key)
+            ?: TrashMeta(key, FolderPath.ROOT.toString(), now().toEpochMilli())
+                .also { trash.putIfAbsent(it) }.let { trash.get(key) ?: it }
+        TrashEntry(entry, FolderPath.parse(known.originalFolder), Instant.ofEpochMilli(known.trashedAt))
     }
 
     /** Files that cannot be deleted stay and are tried again next time. */
