@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The database stays on the device: not in the cloud backup, but it moves along in a direct phone-to-phone transfer. -->
+<!-- Database and settings stay on the device: not in the cloud backup, but they move along in a direct phone-to-phone transfer. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />
+        <exclude domain="file" path="datastore" />
     </cloud-backup>
     <device-transfer />
 </data-extraction-rules>

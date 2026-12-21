@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The default storage location, see FileStore.default. -->
+<paths>
+    <external-path name="recordings" path="Recordings/clearrec/" />
+    <external-path name="music" path="Music/clearrec/" />
+</paths>

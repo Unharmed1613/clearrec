@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: keep the database out of the Google backup. -->
+<!-- Android 11 and older: keep the database and the settings out of the Google backup. -->
 <full-backup-content>
     <exclude domain="database" path="." />
+    <exclude domain="file" path="datastore" />
 </full-backup-content>

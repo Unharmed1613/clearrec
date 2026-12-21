@@ -1,0 +1,31 @@
+package eu.clearrec.app
+
+import android.app.Application
+import eu.clearrec.app.data.AppDb
+import eu.clearrec.app.data.Settings
+import eu.clearrec.app.storage.RecordingRepository
+import eu.clearrec.app.storage.StorageException
+import eu.clearrec.app.storage.StoreProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+
+class ClearRecApp : Application() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val db by lazy { AppDb.open(this) }
+    val stores by lazy { StoreProvider(this, Settings(this)) }
+    val recordings by lazy { RecordingRepository(db) { stores.current() } }
+
+    override fun onCreate() {
+        super.onCreate()
+        scope.launch {
+            try {
+                recordings.purgeExpiredTrash()
+            } catch (_: StorageException) {
+                // Tried again at the next start.
+            }
+        }
+    }
+}

@@ -116,4 +116,14 @@ class WavTest {
         val info = parseWavHeader(repairedHeader(10_000_000_000L, AudioFormat()))
         assertEquals(0xFFFFFFFFL - 36 - 1, info?.dataBytes)
     }
+
+    @Test
+    fun durationIgnoresWhatTheFileDoesNotHold() {
+        val header = wavHeader(AudioFormat(), 88_200)
+        assertEquals(1000, wavDurationMs(header, 44 + 88_200L))
+        assertEquals(500, wavDurationMs(header, 44 + 44_100L))
+        assertEquals(1000, wavDurationMs(header, 1_000_000))
+        assertEquals(0, wavDurationMs(header, 10))
+        assertEquals(0, wavDurationMs(ByteArray(100), 100))
+    }
 }

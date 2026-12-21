@@ -9,4 +9,6 @@ Gelöschte Aufnahmen wandern in den versteckten Ordner `.trash` im Speicherort u
 
 ## Consequences
 
-Sync-Dienste und Dateimanager, die versteckte Ordner zeigen, sehen den Papierkorb. Eine `.nomedia`-Datei darin hält Musik-Apps fern. Der ursprüngliche Ort und der Zeitpunkt des Löschens müssen festgehalten werden, damit Zurückholen und die 30-Tage-Frist funktionieren.
+Sync-Dienste und Dateimanager, die versteckte Ordner zeigen, sehen den Papierkorb. Der Punkt im Namen hält Musik-Apps fern. Wo Android es zulässt, legt die App zusätzlich eine `.nomedia`-Datei hinein; im Standardort lehnt Android 16 das ab. Der ursprüngliche Ort und der Zeitpunkt des Löschens müssen festgehalten werden, damit Zurückholen und die 30-Tage-Frist funktionieren.
+
+Fehlen diese Angaben, etwa nach einer Neuinstallation, zählt das Änderungsdatum der Datei als Zeitpunkt des Löschens, und Zurückholen legt sie direkt in den Speicherort. Im Standardort sieht die App den Papierkorb einer früheren Installation gar nicht, auch nicht mit Leseberechtigung. Er bleibt liegen, bis man den Ordner in der Ordnerauswahl des Systems wählt.

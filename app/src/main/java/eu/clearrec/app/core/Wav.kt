@@ -88,3 +88,12 @@ fun repairedHeader(fileSize: Long, format: AudioFormat): ByteArray {
     val data = (fileSize - WAV_HEADER_SIZE).coerceIn(0, MAX_DATA_BYTES)
     return wavHeader(format, data - data % format.bytesPerFrame)
 }
+
+/**
+ * Duration of a WAV file of [fileSize] bytes that starts with [start]; 0 if it cannot be
+ * parsed. A declared length beyond the end of the file does not count.
+ */
+fun wavDurationMs(start: ByteArray, fileSize: Long): Long {
+    val info = parseWavHeader(start) ?: return 0
+    return info.format.bytesToMs(info.dataBytes.coerceIn(0, (fileSize - info.dataOffset).coerceAtLeast(0)))
+}

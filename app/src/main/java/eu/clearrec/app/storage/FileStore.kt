@@ -1,0 +1,117 @@
+package eu.clearrec.app.storage
+
+import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.ParcelFileDescriptor
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import androidx.core.content.FileProvider
+import java.io.File
+
+/** Direct file access, for the default location. [uriOf] must keep the file name as last segment. */
+class FileStore(private val root: File, private val uriOf: (File) -> Uri) : TreeStore<File>() {
+
+    override fun findFolder(folder: FolderPath): File? =
+        folder.segments.fold(root) { parent, name -> File(parent, name) }.takeIf { it.isDirectory }
+
+    override fun createRoot(): File {
+        fun create(folder: File) {
+            if (folder.isDirectory) return
+            folder.parentFile?.let(::create)
+            try {
+                Os.mkdir(folder.path, FOLDER_MODE)
+            } catch (e: ErrnoException) {
+                // Someone else may have been faster.
+                if (!folder.isDirectory) throw e
+            }
+        }
+        create(root)
+        return root
+    }
+
+    override fun findFile(ref: RecordingRef, folder: File) =
+        File(folder, ref.uri.lastPathSegment ?: throw ErrnoException("find", OsConstants.ENOENT))
+
+    override fun children(folder: File): List<File> =
+        folder.listFiles()?.toList() ?: throw ErrnoException("list", OsConstants.EACCES)
+
+    override fun create(folder: File, fileName: String, isFolder: Boolean): File? {
+        val file = File(folder, fileName)
+        try {
+            if (isFolder) {
+                Os.mkdir(file.path, FOLDER_MODE)
+            } else {
+                val flags = OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_RDWR
+                Os.close(Os.open(file.path, flags, FILE_MODE))
+            }
+        } catch (e: ErrnoException) {
+            if (e.errno == OsConstants.EEXIST) return null
+            throw e
+        }
+        return file
+    }
+
+    override fun rename(node: File, folder: File, fileName: String): File? = move(node, folder, folder, fileName)
+
+    override fun move(node: File, from: File, to: File, fileName: String): File? {
+        val target = File(to, fileName)
+        // rename() would silently replace it.
+        if (target.exists()) return null
+        Os.rename(node.path, target.path)
+        return target
+    }
+
+    override fun remove(node: File) = try {
+        Os.remove(node.path)
+    } catch (e: ErrnoException) {
+        // Android reports a file of another owner as missing.
+        val hidden = e.errno == OsConstants.ENOENT && node.exists()
+        throw if (hidden) ErrnoException("remove", OsConstants.EACCES, e) else e
+    }
+
+    override fun removeFolder(folder: File): Boolean {
+        if (children(folder).isNotEmpty()) return false
+        return try {
+            Os.remove(folder.path)
+            true
+        } catch (e: ErrnoException) {
+            // It holds files the app cannot see.
+            if (e.errno != OsConstants.ENOTEMPTY && e.errno != OsConstants.EEXIST) throw e
+            false
+        }
+    }
+
+    override fun open(node: File, writable: Boolean): ParcelFileDescriptor {
+        val descriptor = Os.open(node.path, if (writable) OsConstants.O_RDWR else OsConstants.O_RDONLY, 0)
+        try {
+            return ParcelFileDescriptor.dup(descriptor)
+        } finally {
+            Os.close(descriptor)
+        }
+    }
+
+    override fun isReachable() = Environment.getExternalStorageState(root) == Environment.MEDIA_MOUNTED
+
+    override val File.fileName: String get() = name
+    override val File.isFolder: Boolean get() = isDirectory
+    override val File.size: Long get() = length()
+    override val File.modified: Long get() = lastModified()
+    override val File.uri: Uri get() = uriOf(this)
+
+    companion object {
+        private const val FOLDER_MODE = 0x1FD // 0775
+        private const val FILE_MODE = 0x1B4 // 0664
+
+        /** `Recordings` exists since Android 12. */
+        fun default(context: Context): FileStore {
+            val parent =
+                if (Build.VERSION.SDK_INT >= 31) Environment.DIRECTORY_RECORDINGS else Environment.DIRECTORY_MUSIC
+            @Suppress("DEPRECATION") // The replacement, MediaStore, cannot hold hidden or empty folders.
+            val root = File(Environment.getExternalStoragePublicDirectory(parent), "clearrec")
+            return FileStore(root) { FileProvider.getUriForFile(context, "${context.packageName}.files", it) }
+        }
+    }
+}
