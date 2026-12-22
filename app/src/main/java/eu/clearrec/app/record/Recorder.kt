@@ -1,0 +1,215 @@
+package eu.clearrec.app.record
+
+import android.os.Build
+import android.system.ErrnoException
+import android.system.Os
+import android.system.OsConstants
+import android.util.Log
+import eu.clearrec.app.core.AudioFormat
+import eu.clearrec.app.core.defaultName
+import eu.clearrec.app.core.level
+import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingRef
+import eu.clearrec.app.storage.RecordingStore
+import eu.clearrec.app.storage.StorageError
+import eu.clearrec.app.storage.StorageException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
+import java.io.FileOutputStream
+import java.io.IOException
+import java.time.LocalDateTime
+
+private const val TAG = "Recorder"
+
+/** What the user wants. */
+internal enum class Command { RECORD, PAUSE, STOP }
+
+internal enum class CaptureEnd { STOPPED, FULL, MIC_FAILED }
+
+/** Moves audio from the microphone into the file until told to stop. */
+internal class Capture(
+    private val microphone: Microphone,
+    private val writer: WavWriter,
+    format: AudioFormat,
+    private val command: StateFlow<Command>,
+    private val onAudio: (level: Float) -> Unit,
+    private val onPaused: () -> Unit,
+) {
+    /** 100 ms. */
+    private val samples = ShortArray(format.sampleRate / 10 * format.channels)
+    private var listening = false
+
+    /** Throws an IOException if the file cannot be written. */
+    suspend fun run(): CaptureEnd {
+        while (!writer.isFull) {
+            when (command.value) {
+                Command.STOP -> {
+                    stopListening()
+                    return CaptureEnd.STOPPED
+                }
+                Command.PAUSE -> {
+                    stopListening()
+                    writer.force()
+                    onPaused()
+                    command.first { it != Command.PAUSE }
+                }
+                Command.RECORD -> if (!listen()) return CaptureEnd.MIC_FAILED
+            }
+        }
+        return CaptureEnd.FULL
+    }
+
+    private fun listen(): Boolean {
+        if (!listening && !microphone.start()) return false
+        listening = true
+        val count = microphone.read(samples)
+        if (count < 0) return false
+        writer.write(samples, count)
+        onAudio(level(samples, count))
+        return true
+    }
+
+    /** If the storage was slow, there may be more waiting than the last piece. */
+    private fun stopListening() {
+        if (!listening) return
+        do {
+            val count = microphone.readAvailable(samples)
+            if (count > 0) writer.write(samples, count)
+        } while (count == samples.size && !writer.isFull)
+        microphone.stop()
+        listening = false
+    }
+}
+
+/** Makes one recording. [onState] gets Recording and Paused, on the thread of [run]. */
+class Recorder(
+    private val folder: FolderPath,
+    private val currentStore: suspend () -> RecordingStore,
+    private val active: ActiveRecordings,
+    private val microphone: Microphone,
+    private val format: AudioFormat = AudioFormat(),
+    private val now: () -> LocalDateTime = LocalDateTime::now,
+    private val onState: (RecorderState) -> Unit,
+) {
+    private class Target(val store: RecordingStore, val ref: RecordingRef, val note: ActiveRecordings.Note)
+
+    private val command = MutableStateFlow(Command.RECORD)
+
+    fun pause() = command.update { if (it == Command.STOP) it else Command.PAUSE }
+    fun resume() = command.update { if (it == Command.STOP) it else Command.RECORD }
+
+    /** For good. */
+    fun stop() {
+        command.value = Command.STOP
+    }
+
+    /**
+     * Blocks its thread and must not be cancelled. Returns how it ended: Finished, Failed, or
+     * Idle if it was stopped before there was any audio.
+     */
+    suspend fun run(): RecorderState {
+        val target = try {
+            create()
+        } catch (e: Exception) {
+            Log.w(TAG, "Recording not created", e)
+            return RecorderState.Failed(failReason(e))
+        }
+        var failure: FailReason? = null
+        var hasAudio = false
+        var complete = true
+        try {
+            target.store.openWrite(target.ref).use { descriptor ->
+                val writer = WavWriter(FileOutputStream(descriptor.fileDescriptor).channel, format)
+                // From now on there may be audio in the file.
+                complete = false
+                failure = capture(writer, target.ref)
+                hasAudio = writer.finish()
+                complete = true
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Recording not completed", e)
+            failure = failure ?: failReason(e)
+        }
+        when {
+            !complete -> active.release(target.note)
+            hasAudio -> active.remove(target.note)
+            else -> discard(target)
+        }
+        return failure?.let(RecorderState::Failed)
+            ?: if (hasAudio) RecorderState.Finished(target.ref) else RecorderState.Idle
+    }
+
+    private suspend fun create(): Target {
+        val store = currentStore()
+        return active.locked(store.location) {
+            val name = defaultName(now())
+            val ref = try {
+                store.createRecording(folder, name)
+            } catch (e: StorageException) {
+                // The folder was deleted or the storage location changed; better there than not at all.
+                if (e.error != StorageError.NOT_FOUND || folder.isRoot) throw e
+                store.createRecording(FolderPath.ROOT, name)
+            }
+            val note = active.register(
+                ActiveRecording(store.location, ref.folder.toString(), ref.name, ref.uri.toString()),
+            )
+            try {
+                active.save(note)
+            } catch (e: IOException) {
+                Log.w(TAG, "Recording is not protected against a crash", e)
+            }
+            Target(store, ref, note)
+        }
+    }
+
+    private suspend fun capture(writer: WavWriter, ref: RecordingRef): FailReason? = try {
+        writer.start()
+        val end = microphone.use {
+            Capture(
+                microphone, writer, format, command,
+                onAudio = { onState(RecorderState.Recording(ref, writer.elapsedMs, it, microphone.silenced)) },
+                onPaused = { onState(RecorderState.Paused(ref, writer.elapsedMs)) },
+            ).run()
+        }
+        if (end == CaptureEnd.MIC_FAILED) FailReason.MIC_BUSY else null
+    } catch (e: Exception) {
+        Log.w(TAG, "Recording ended early", e)
+        failReason(e)
+    }
+
+    private suspend fun discard(target: Target) {
+        try {
+            target.store.delete(target.ref)
+        } catch (e: StorageException) {
+            if (e.error != StorageError.NOT_FOUND) {
+                Log.w(TAG, "Empty recording not deleted, tried again at the next start", e)
+                active.release(target.note)
+                return
+            }
+        }
+        active.remove(target.note)
+    }
+}
+
+internal fun failReason(e: Exception): FailReason = when {
+    e is StorageException -> when (e.error) {
+        StorageError.STORAGE_FULL -> FailReason.STORAGE_FULL
+        // Newer versions of Android need no permission for new files.
+        StorageError.NO_ACCESS if Build.VERSION.SDK_INT <= 29 -> FailReason.PERMISSION
+        else -> FailReason.STORAGE_GONE
+    }
+    e is IOException -> if (e.isStorageFull()) FailReason.STORAGE_FULL else FailReason.STORAGE_GONE
+    e is SecurityException -> FailReason.PERMISSION
+    else -> FailReason.MIC_BUSY
+}
+
+private fun IOException.isStorageFull(): Boolean {
+    val errors = listOf(OsConstants.ENOSPC, OsConstants.EDQUOT)
+    return generateSequence<Throwable>(this) { it.cause }.any { cause ->
+        // A FileChannel only passes on the text of the error.
+        if (cause is ErrnoException) cause.errno in errors
+        else errors.any { cause.message?.contains(Os.strerror(it)) == true }
+    }
+}

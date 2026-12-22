@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Database and settings stay on the device: not in the cloud backup, but they move along in a direct phone-to-phone transfer. -->
+<!-- Database and settings stay on the device: not in the cloud backup, but they move along in a direct phone-to-phone transfer. Notes about unfinished recordings make no sense anywhere else. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />
         <exclude domain="file" path="datastore" />
+        <exclude domain="file" path="active-recording" />
     </cloud-backup>
-    <device-transfer />
+    <device-transfer>
+        <exclude domain="file" path="active-recording" />
+    </device-transfer>
 </data-extraction-rules>

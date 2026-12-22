@@ -1,3 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="recording">Aufnahme läuft</string>
+    <string name="paused_at">Pausiert bei %1$s</string>
+    <string name="action_record">Aufnehmen</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Fortsetzen</string>
+    <string name="action_stop">Stopp</string>
+    <string name="channel_recording">Laufende Aufnahme</string>
 </resources>

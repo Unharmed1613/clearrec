@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.IOException
 
 private const val TAG = "StoreProvider"
@@ -27,7 +28,7 @@ enum class LocationProblem {
     ACCESS_LOST,
 }
 
-class StoreProvider(context: Context, private val settings: Settings) {
+class StoreProvider(private val context: Context, private val settings: Settings) {
     private val resolver = context.contentResolver
     private val default = FileStore.default(context)
     private val lock = Mutex()
@@ -71,6 +72,10 @@ class StoreProvider(context: Context, private val settings: Settings) {
             }
         }
     }
+
+    /** The store of a [RecordingStore.location] used earlier, whether it can be reached or not. */
+    fun at(location: String): RecordingStore =
+        if (location.startsWith("/")) FileStore.at(context, File(location)) else SafStore(resolver, Uri.parse(location))
 
     /**
      * [tree] is the picker's answer, null means back to the default. Throws [StorageException]

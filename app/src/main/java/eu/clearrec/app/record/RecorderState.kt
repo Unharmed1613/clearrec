@@ -1,0 +1,54 @@
+package eu.clearrec.app.record
+
+import eu.clearrec.app.storage.RecordingRef
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+enum class FailReason {
+    MIC_BUSY,
+    STORAGE_FULL,
+    STORAGE_GONE,
+
+    /**
+     * The microphone permission is missing, up to Android 10 also the storage permission, or
+     * the app was not visible when the recording should start.
+     */
+    PERMISSION,
+}
+
+/** The times count what is in the file. */
+sealed interface RecorderState {
+    data object Idle : RecorderState
+
+    /** [silenced]: another app or a call has the microphone, so only silence is recorded. */
+    data class Recording(
+        val ref: RecordingRef,
+        val elapsedMs: Long,
+        val level: Float,
+        val silenced: Boolean = false,
+    ) : RecorderState
+
+    data class Paused(val ref: RecordingRef, val elapsedMs: Long) : RecorderState
+    data class Finished(val ref: RecordingRef) : RecorderState
+
+    /** Whatever was recorded until then is kept. */
+    data class Failed(val reason: FailReason) : RecorderState
+}
+
+/** What [RecorderService] is doing, for the whole app. */
+object RecorderStateHolder {
+    private val _state = MutableStateFlow<RecorderState>(RecorderState.Idle)
+    val state: StateFlow<RecorderState> = _state.asStateFlow()
+
+    internal fun set(state: RecorderState) {
+        _state.value = state
+    }
+
+    /** Back to idle once the user has seen [seen], which is Finished or Failed. */
+    fun acknowledge(seen: RecorderState) {
+        if (seen is RecorderState.Finished || seen is RecorderState.Failed) {
+            _state.compareAndSet(seen, RecorderState.Idle)
+        }
+    }
+}

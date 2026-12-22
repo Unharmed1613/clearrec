@@ -127,7 +127,10 @@ class FileStore(private val root: File, private val uriOf: (File) -> Uri) : Tree
                 if (Build.VERSION.SDK_INT >= 31) Environment.DIRECTORY_RECORDINGS else Environment.DIRECTORY_MUSIC
             @Suppress("DEPRECATION") // The replacement, MediaStore, cannot hold hidden or empty folders.
             val root = File(Environment.getExternalStoragePublicDirectory(parent), "clearrec")
-            return FileStore(root) { FileProvider.getUriForFile(context, "${context.packageName}.files", it) }
+            return at(context, root)
         }
+
+        fun at(context: Context, root: File) =
+            FileStore(root) { FileProvider.getUriForFile(context, "${context.packageName}.files", it) }
     }
 }
