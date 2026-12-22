@@ -15,7 +15,7 @@ Beim Start und wenn die App in den Vordergrund kommt, werden übrig gebliebene N
 - Fehlt der Vermerk, wird die temporäre Datei nur gelöscht, wenn sich das Original über seine Adresse wirklich öffnen lässt und Größe und Datum stimmen. Die Dateiliste eines Anbieters reicht nicht, sie kann veraltet sein.
 - Die Notiz verschwindet erst, wenn das Original oder der Ersatz wirklich da ist. Im Zweifel bleiben beide Dateien und die Notiz.
 - Lässt sich die temporäre Datei nach dem Löschen nicht umbenennen, entsteht beim nächsten Aufräumen eine geprüfte Kopie unter dem richtigen Namen. Ihre Adresse steht vor dem Schreiben in der Notiz. Endet der Prozess dabei, wird genau diese Datei gelöscht, aber nur, wenn ihr Inhalt ein Anfang der temporären Datei ist.
-- Ist die Notiz beschädigt, bekommt die temporäre Datei beim Aufräumen oder vor einer Änderung ihres Ordners einen sichtbaren Namen. Ob sie gebraucht wird, entscheidet dann der Mensch. Ist die Notiz nur gerade nicht lesbar, wird die Änderung des Ordners abgelehnt.
+- Ist die Notiz beschädigt, bekommt die temporäre Datei beim Aufräumen oder vor einer Änderung ihres Ordners einen sichtbaren Namen. Ob sie gebraucht wird, entscheidet dann der Mensch. Ist die Notiz nur gerade nicht lesbar oder stammt sie von einer neueren Version der App, bleibt sie, und die Änderung des Ordners wird abgelehnt.
 - Lässt sich ein Ersetzen nicht abschließen, wird sein Ordner weder umbenannt noch gelöscht, auch wenn er leer aussieht. Damit niemand für immer festhängt, kann man das Zuschneiden nach einer Rückfrage aufgeben. Das entfernt nur die Notiz, nie eine Datei.
 
 Gefunden wird die temporäre Datei nur über die Kennung oder ihre notierte Adresse, fremde versteckte Dateien bleiben deshalb unberührt.

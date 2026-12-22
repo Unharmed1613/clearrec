@@ -10,7 +10,7 @@ A plain voice recorder for Android. Press record, stop to save, then name it. No
 - Trash that keeps deleted recordings for 30 days
 - Light and dark, English and German
 
-Kotlin and Jetpack Compose, Android 8.0 and newer. Work in progress: nothing is built yet.
+Kotlin and Jetpack Compose, Android 8.0 and newer.
 
 ## License
 

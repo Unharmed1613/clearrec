@@ -1,6 +1,6 @@
 # Aufnahmen als echte Dateien, Ordner als echte Ordner
 
-Jede Aufnahme ist eine Datei im Speicherort, jeder Ordner ein echter Unterordner, der Name einer Aufnahme ist ihr Dateiname. Standard-Speicherort ist `Recordings/clearrec`, auf Android 8 bis 11 `Music/clearrec`, weil es den Ordner `Recordings` erst ab Android 12 gibt. Wählt man einen anderen Speicherort, greift die App über die Ordnerfreigabe des Systems (Storage Access Framework) darauf zu. So sehen Dateimanager und Sync-Dienste die Aufnahmen ohne Export, und sie überleben eine Neuinstallation der App.
+Jede Aufnahme ist eine Datei im Speicherort, jeder Ordner ein echter Unterordner, der Name einer Aufnahme ist ihr Dateiname. Standard-Speicherort ist `Recordings/clearrec`, auf Android 8 bis 11 `Music/clearrec`, weil es den Ordner `Recordings` erst ab Android 12 gibt. Wurde das Gerät von Android 11 aktualisiert und gibt es nur `Music/clearrec`, bleibt es dabei, sonst wäre die Liste nach dem Update leer. Wählt man einen anderen Speicherort, greift die App über die Ordnerfreigabe des Systems (Storage Access Framework) darauf zu. So sehen Dateimanager und Sync-Dienste die Aufnahmen ohne Export, und sie überleben eine Neuinstallation der App.
 
 ## Considered Options
 

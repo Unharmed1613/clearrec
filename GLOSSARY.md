@@ -8,7 +8,7 @@ Ein schlichtes Diktiergerät für Android: **Aufnahmen** machen, anhören und in
 Eine WAV-Datei im **Speicherort**, die mit Record begonnen und mit Stopp abgeschlossen wurde. Die Datei ist die Wahrheit; was die App sonst über sie weiß (z. B. **Wiedergabeposition**), ist Zusatz.
 _Avoid_: Memo, Datei, Clip, Track
 
-**Laufende Aufnahme** (`ActiveRecording`):
+**Laufende Aufnahme** (`RecorderState`):
 Eine **Aufnahme** zwischen Record und Stopp, auch wenn sie gerade **pausiert** ist. Es gibt höchstens eine.
 _Avoid_: Session
 
@@ -23,9 +23,13 @@ _Avoid_: Lautstärke (das ist die Wiedergabe)
 **Automatischer Name** (`defaultName`):
 Der Name, den jede **Aufnahme** beim Start bekommt, aus Datum und Uhrzeit, z. B. `2026-12-20 14-32`. Der Name ist der Dateiname ohne Endung.
 
-**Unterbrochene Aufnahme** (`InterruptedRecording`):
-Eine **laufende Aufnahme**, die ohne Stopp endete (Absturz, Akku leer, vom System beendet). Die App repariert sie beim nächsten Start zu einer normalen **Aufnahme**.
+**Unterbrochene Aufnahme** (`interrupted`):
+Eine **laufende Aufnahme**, die ohne Stopp endete (Absturz, Akku leer, vom System beendet). Die App repariert sie beim nächsten Start zu einer normalen **Aufnahme**. Es kann mehrere geben, zum Beispiel solange ihre Speicherkarte fehlt.
 _Avoid_: kaputte Aufnahme, Wiederherstellung
+
+**Notiz** (`Note`, `TrimNote`):
+Eine kleine Datei im privaten Speicher der App über etwas, das noch nicht fertig ist: eine **laufende** oder **unterbrochene Aufnahme** (Inhalt: `ActiveRecording`) oder ein **Zuschneiden**. Mit ihr macht die App nach einem Absturz weiter. Ihr erstes Byte ist die Version; eine Notiz mit neuerer Version bleibt unberührt.
+_Avoid_: Marker, Log
 
 ## Anhören
 
@@ -39,10 +43,14 @@ Das Bild des Lautstärkeverlaufs einer **Aufnahme**. Antippen springt an diese S
 Anfang und Ende einer **Aufnahme** abschneiden. Das Ergebnis wird entweder als Kopie eine neue Aufnahme oder es ersetzt das Original endgültig, ohne **Papierkorb**.
 _Avoid_: Schneiden, Bearbeiten, Zerlegen (Zerlegen teilt in zwei, kommt später)
 
+**Temporäre Datei** (`temporary`):
+Die versteckte Datei `.<Name> <Kennung>.tmp.wav`, in die das **Zuschneiden** schreibt, bevor sie ihren endgültigen Namen bekommt. Nach dem Löschen des Originals ist sie kurz die einzige Kopie.
+_Avoid_: Zwischenspeicher, Cache
+
 ## Ordnen
 
-**Speicherort** (`StorageLocation`):
-Der Ordner, in dem alle **Aufnahmen** und **Ordner** liegen. Standard ist `Recordings/clearrec` (vor Android 12 `Music/clearrec`); man kann einen anderen wählen.
+**Speicherort** (`location`):
+Der Ordner, in dem alle **Aufnahmen** und **Ordner** liegen. Standard ist `Recordings/clearrec` (vor Android 12 `Music/clearrec`, und danach auch, solange es nur diesen Ordner gibt); man kann einen anderen wählen.
 _Avoid_: Bibliothek, Archiv
 
 **Ordner** (`Folder`):
@@ -50,7 +58,7 @@ Ein echter Unterordner im **Speicherort**. Eine **Aufnahme** liegt in genau eine
 _Avoid_: Tag, Kategorie, Album
 
 **Papierkorb** (`Trash`):
-Der versteckte Ordner `.trash` im **Speicherort**. Gelöschte **Aufnahmen** liegen dort 30 Tage, dann löscht die App sie endgültig. Zurückholen legt sie an ihren alten Ort.
+Der versteckte Ordner `.trash` im **Speicherort**. Gelöschte **Aufnahmen** liegen dort 30 Tage, dann löscht die App sie endgültig. Zurückholen legt sie an ihren alten Ort und gibt ihr den alten Namen zurück, wenn er dort frei ist.
 _Avoid_: gelöscht, Archiv
 
 **Teilen** (`share`):
