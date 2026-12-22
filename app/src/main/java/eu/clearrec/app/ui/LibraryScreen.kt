@@ -28,6 +28,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.Dialog
 import eu.clearrec.app.LibraryContent
+import eu.clearrec.app.NoticeAction
 import eu.clearrec.app.R
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
@@ -68,7 +70,7 @@ import kotlinx.coroutines.flow.map
 val RECORD_AREA = 116.dp
 
 @Composable
-fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, onRecord: () -> Unit, onAllowAccess: () -> Unit) {
+fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, onRecord: () -> Unit, ways: WaysOut) {
     val current by viewModel.library.collectAsStateWithLifecycle()
     // For a moment it may still be the folder before.
     val content = current.takeIf { it.folder == folder } ?: LibraryContent(folder)
@@ -83,7 +85,7 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, onRecord: () -> U
                 Path(folder, viewModel::open, Modifier.weight(1f))
                 Menu(viewModel, folder, active)
             }
-            Content(viewModel, content, onAllowAccess, Modifier.weight(1f).fillMaxWidth())
+            Content(viewModel, content, ways, Modifier.weight(1f).fillMaxWidth())
         }
     }
     val record = @Composable { modifier: Modifier ->
@@ -144,6 +146,7 @@ private fun Path(folder: FolderPath, onOpen: (FolderPath) -> Unit, modifier: Mod
 @Composable
 private fun Menu(viewModel: AppViewModel, folder: FolderPath, recording: Boolean) {
     var open by remember { mutableStateOf(false) }
+    val mayChange by viewModel.mayChange.collectAsStateWithLifecycle()
 
     @Composable
     fun Item(text: Int, enabled: Boolean = true, hint: Int? = null, onClick: () -> Unit) = DropdownMenuItem(
@@ -159,10 +162,10 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, recording: Boolean
     Box {
         IconAction(R.drawable.ic_more, stringResource(R.string.menu), { open = true })
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            Item(R.string.new_folder) { viewModel.open(Dialog.NewFolder(folder)) }
+            Item(R.string.new_folder, mayChange) { viewModel.open(Dialog.NewFolder(folder)) }
             if (!folder.isRoot) {
-                Item(R.string.rename_folder) { viewModel.open(Dialog.RenameFolder(folder)) }
-                Item(R.string.delete_folder) { viewModel.deleteFolder(folder) }
+                Item(R.string.rename_folder, mayChange) { viewModel.open(Dialog.RenameFolder(folder)) }
+                Item(R.string.delete_folder, mayChange) { viewModel.deleteFolder(folder) }
             }
             Item(
                 R.string.storage_location, enabled = !recording,
@@ -174,7 +177,7 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, recording: Boolean
 }
 
 @Composable
-private fun Content(viewModel: AppViewModel, content: LibraryContent, onAllowAccess: () -> Unit, modifier: Modifier) {
+private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: WaysOut, modifier: Modifier) {
     val app = LocalContext.current.applicationContext as ClearRecApp
     val running by viewModel.running.collectAsStateWithLifecycle()
     val playing by remember {
@@ -182,7 +185,7 @@ private fun Content(viewModel: AppViewModel, content: LibraryContent, onAllowAcc
     }.collectAsStateWithLifecycle(null)
     when {
         !content.loaded -> Box(modifier)
-        content.error != null -> ListError(viewModel, content.error, onAllowAccess, modifier)
+        content.error != null -> ListError(viewModel, content.error, ways, modifier)
         content.folders.isEmpty() && content.recordings.isEmpty() ->
             if (content.folder.isRoot) {
                 Hint(stringResource(R.string.empty_title), stringResource(R.string.empty_text), modifier)
@@ -290,18 +293,31 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     colors = ButtonDefaults.buttonColors(LocalClearColors.current.action, LocalClearColors.current.onAction),
 ) { Text(text, fontSize = 16.sp, textAlign = TextAlign.Center) }
 
+/** In place of a list that could not be read, with what helps. */
 @Composable
-private fun ListError(viewModel: AppViewModel, error: StorageError, onAllowAccess: () -> Unit, modifier: Modifier) {
+fun ListError(viewModel: AppViewModel, error: StorageError, ways: WaysOut, modifier: Modifier) {
     if (error == StorageError.NO_ACCESS && !viewModel.hasStorageAccess()) {
         Hint(null, stringResource(R.string.list_no_storage), modifier) {
-            MainButton(stringResource(R.string.allow_access), onAllowAccess)
+            MainButton(stringResource(R.string.allow_access), ways.allowAccess)
         }
-    } else {
-        Hint(null, stringResource(error.text().text), modifier) {
+        return
+    }
+    val recording by viewModel.recorderActive.collectAsStateWithLifecycle()
+    val message = error.text()
+    Hint(null, stringResource(message.text), modifier) {
+        if (message.action == NoticeAction.CHOOSE_FOLDER) {
+            MainButton(stringResource(R.string.choose_folder), { ways.chooseFolder() }, enabled = !recording)
+            TextButton(viewModel::refresh, Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.try_again), fontSize = 16.sp)
+            }
+        } else {
             MainButton(stringResource(R.string.try_again), viewModel::refresh)
         }
     }
 }
+
+/** Questions to the system. [chooseFolder] is false if that is not possible now. */
+class WaysOut(val allowAccess: () -> Unit, val chooseFolder: () -> Boolean)
 
 /** Takes the place of the record button and leads back to the recording. */
 @Composable

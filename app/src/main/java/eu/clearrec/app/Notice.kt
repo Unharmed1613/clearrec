@@ -45,7 +45,8 @@ data class NoticeText(
 
 fun Notice.text(): NoticeText = when (this) {
     is Notice.StorageFailed -> error.text().let {
-        if (keptName == null) it else it.copy(title = R.string.not_renamed)
+        // What is no longer there keeps no name.
+        if (keptName == null || error == StorageError.NOT_FOUND) it else it.copy(title = R.string.not_renamed)
     }
     is Notice.RecordingFailed -> reason.text()
     is Notice.NotPlayable -> when (problem) {
@@ -94,6 +95,6 @@ private fun FailReason.text(): NoticeText = when (this) {
     FailReason.STORAGE_FULL -> NoticeText(R.string.recording_ended, R.string.recording_storage_full)
     FailReason.STORAGE_GONE -> NoticeText(R.string.recording_ended, R.string.recording_storage_gone)
     FailReason.PERMISSION ->
-        NoticeText(R.string.recording_not_started, R.string.recording_not_allowed, NoticeAction.APP_SETTINGS)
+        NoticeText(R.string.recording_not_possible, R.string.recording_not_allowed, NoticeAction.APP_SETTINGS)
     FailReason.FAILED -> NoticeText(R.string.recording_ended, R.string.recording_failed)
 }

@@ -96,7 +96,7 @@ private const val NAME_KEY = "name"
  * that was another one after turning, because the dialog is then there from the start.
  */
 @Composable
-fun rememberName(initial: String): MutableState<TextFieldValue> {
+private fun rememberName(initial: String): MutableState<TextFieldValue> {
     val registry = LocalSaveableStateRegistry.current
     val name = remember(initial) {
         val saved = registry?.consumeRestored(NAME_KEY) as? List<*>

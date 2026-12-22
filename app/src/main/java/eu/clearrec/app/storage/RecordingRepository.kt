@@ -122,6 +122,8 @@ class RecordingRepository(
         }
     }
 
+    suspend fun createFolder(parent: FolderPath, name: String): FolderPath = change { it.createFolder(parent, name) }
+
     suspend fun renameFolder(folder: FolderPath, newName: String) = change { store ->
         val before = store.recordingsBelow(folder)
         store.withFinished(folder) { store.renameFolder(folder, newName) }.also { renamed ->

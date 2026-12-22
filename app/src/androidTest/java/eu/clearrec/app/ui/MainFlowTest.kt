@@ -29,30 +29,40 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.TextRange
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearrec.app.AppState
 import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.ClearRecApp
+import eu.clearrec.app.LibraryContent
 import eu.clearrec.app.MainActivity
+import eu.clearrec.app.Notice
 import eu.clearrec.app.R
 import eu.clearrec.app.Screen
+import eu.clearrec.app.TrashContent
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
+import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.context
 import eu.clearrec.app.storage.names
 import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.record
 import eu.clearrec.app.storage.shell
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -151,6 +161,7 @@ class MainFlowTest {
         waitFor(R.string.action_pause).performClick()
         waitUntil("paused") { !app.player.state.value.isPlaying }
 
+        waitUntilPossible()
         compose.onNodeWithText(text(R.string.delete)).performClick()
         waitFor(R.string.moved_to_trash)
         assertEquals(emptySet<String>(), names())
@@ -176,12 +187,12 @@ class MainFlowTest {
     }
 
     @Test
-    fun ifNamingFailsTheUserIsToldThatTheNameStays() {
+    fun ifNamingFailsTheUserIsTold() {
         val name = recordAndStop()
         assertTrue(File("${store.location}/${folder.name}/$name.wav").delete())
         compose.onNode(hasSetTextAction()).performTextReplacement("New")
         compose.onNode(hasSetTextAction()).performImeAction()
-        waitFor(R.string.not_renamed)
+        waitFor(R.string.failed)
         waitFor(R.string.storage_not_found)
         waitFor(R.string.ok).performClick()
         waitUntil("told once") { viewModel.notice.value == null }
@@ -318,6 +329,7 @@ class MainFlowTest {
         waitFor(hasText("Work"))
 
         compose.onNodeWithText("a").performClick()
+        waitUntilPossible()
         waitFor(R.string.move).performClick()
         waitFor(R.string.move_here).assertIsNotEnabled()
         waitFor(hasText("Work")).performClick()
@@ -341,7 +353,11 @@ class MainFlowTest {
         assertEquals(emptyList<String>(), runBlocking { store.listFolders(folder) })
     }
 
+    /** After a change the next one is only offered when its result has been seen. */
+    private fun waitUntilPossible() = waitUntil("may change") { viewModel.mayChange.value }
+
     private fun menu(@StringRes item: Int) {
+        waitUntilPossible()
         waitFor(R.string.menu).performClick()
         waitFor(item).performClick()
     }
@@ -356,6 +372,7 @@ class MainFlowTest {
         menu(R.string.trash)
         waitFor(text(R.string.restore_named, "kept")).performClick()
         waitUntil("restored") { names() == setOf("kept") }
+        waitUntilPossible()
         waitFor(text(R.string.delete_forever_named, "gone")).performClick()
         waitFor(R.string.delete_forever_title)
         compose.onNodeWithText(text(R.string.delete_forever)).performClick()
@@ -393,7 +410,175 @@ class MainFlowTest {
     fun thePlayerIsFoundAgainAfterTheEndOfTheProcess() {
         val ref = listed("a", 1000)
         val state = AppState(Screen.Library(folder)).at(Screen.Player(ref))
-        assertEquals(state, AppState.restore(state.save()))
-        assertNull(viewModel.recording.value)
+        val store = ViewModelStore()
+        val factory = viewModelFactory { initializer { AppViewModel(app, SavedStateHandle(mapOf("state" to state.save()))) } }
+        try {
+            lateinit var restored: AppViewModel
+            onMain { restored = ViewModelProvider(store, factory)[AppViewModel::class.java].apply { onStart() } }
+            assertEquals(state, restored.state.value)
+            waitUntil("loaded") { restored.recording.value?.ref == ref }
+        } finally {
+            onMain(store::clear)
+        }
     }
+
+    @Test
+    fun aSecondTapOnDeleteIsNoSecondDeletion() {
+        val ref = listed("a", 1000)
+        waitFor("a").performClick()
+        waitFor(R.string.delete)
+        onMain {
+            viewModel.moveToTrash(ref)
+            viewModel.moveToTrash(ref)
+        }
+        waitFor(R.string.undo)
+        waitUntil("done") { !viewModel.working.value }
+        compose.waitForIdle()
+        assertNull(viewModel.notice.value)
+        assertEquals(listOf("a"), trashed())
+    }
+
+    @Test
+    fun aSecondTapOnRestoreDoesNotReachTheNextRecording() {
+        val a = inTrash("a")
+        val b = inTrash("b")
+        onMain {
+            viewModel.restore(a)
+            viewModel.restore(b)
+        }
+        waitUntil("restored") { "a" in names() }
+        waitUntil("done") { !viewModel.working.value }
+        assertEquals(setOf("a"), names())
+        assertEquals(listOf("b"), trashed())
+    }
+
+    @Test
+    fun whenTheListMovesUpTheNextRestoreCannotBeTappedYet() {
+        inTrash("a")
+        inTrash("b")
+        onMain(viewModel::openTrash)
+        waitFor(text(R.string.restore_named, "b")).performClick()
+        var enabled = true
+        waitUntil("moved up") {
+            val gone = nodes(has(text(R.string.restore_named, "b"))).isEmpty()
+            val next = nodes(has(text(R.string.restore_named, "a"))).singleOrNull()
+            if (gone && next != null) enabled = SemanticsProperties.Disabled !in next.config
+            gone && next != null
+        }
+        assertFalse(enabled)
+        waitUntil("can be tapped again") {
+            nodes(has(text(R.string.restore_named, "a"))).any { SemanticsProperties.Disabled !in it.config }
+        }
+        waitFor(text(R.string.restore_named, "a")).performClick()
+        waitUntil("both restored") { names() == setOf("a", "b") }
+    }
+
+    @Test
+    fun afterAFailedChangeTheNextOneIsPossible() {
+        val ref = listed("a", 1000)
+        assertTrue(File("${store.location}/${folder.name}/a.wav").delete())
+        onMain { viewModel.moveToTrash(ref) }
+        waitFor(R.string.storage_not_found)
+        waitFor(R.string.ok).performClick()
+        waitUntil("possible") {
+            onMain { viewModel.createFolder(folder, "later") }
+            runBlocking { store.listFolders(folder) } == listOf("later")
+        }
+    }
+
+    @Test
+    fun afterNamingTheOpenPlayerShowsTheNewName() {
+        val name = recordAndStop()
+        val entry = runBlocking { store.listRecordings(folder) }.single { it.ref.name == name }
+        onMain { viewModel.openRecording(entry) }
+        compose.onNode(hasSetTextAction()).performTextReplacement("New")
+        compose.onNodeWithText(text(R.string.save)).performClick()
+        waitUntil("renamed") { names() == setOf("New") }
+        waitUntil("done") { !viewModel.working.value }
+        compose.waitForIdle()
+        assertEquals("New", (viewModel.state.value.screen as? Screen.Player)?.ref?.name)
+    }
+
+    @Test
+    fun anEmptyRecordingIsAlsoReportedOnAnotherScreen() {
+        onMain { RecorderStateHolder.setBusy(true) }
+        waitUntil("seen") { viewModel.recorderActive.value }
+        compose.waitForIdle()
+        onMain { RecorderStateHolder.setBusy(false) }
+        waitFor(R.string.nothing_recorded)
+    }
+
+    @Test
+    fun typedTextOutlivesWhatAppearsOnTop() {
+        val ref = listed("a", 1000)
+        menu(R.string.new_folder)
+        waitFor(hasSetTextAction()).performTextInput("Wor")
+        onMain { viewModel.report(Notice.FolderNotEmpty) }
+        waitFor(R.string.folder_not_empty)
+        waitFor(R.string.ok).performClick()
+        waitFor(hasSetTextAction()).assert(hasText("Wor"))
+
+        onMain { RecorderStateHolder.set(RecorderState.Finished(ref)) }
+        waitFor(R.string.skip).performClick()
+        waitFor(R.string.create)
+        waitFor(hasSetTextAction()).assert(hasText("Wor"))
+
+        waitFor(R.string.cancel).performClick()
+        waitUntil("closed") { viewModel.dialog.value == null }
+        menu(R.string.new_folder)
+        waitFor(hasSetTextAction()).assert(hasText("Wor").not())
+    }
+
+    @Test
+    fun noOtherFolderIsOfferedDuringARecording() {
+        onMain { viewModel.report(Notice.FolderRefused) }
+        waitFor(R.string.choose_folder)
+        onMain { RecorderStateHolder.setBusy(true) }
+        try {
+            waitUntil("not offered") { nodes(has(text(R.string.choose_folder))).isEmpty() }
+            waitFor(R.string.folder_refused)
+        } finally {
+            onMain { RecorderStateHolder.setBusy(false) }
+        }
+        waitFor(R.string.choose_folder)
+    }
+
+    @Test
+    fun whatCannotBeListedComesWithTheWayOut() {
+        for (trash in listOf(false, true)) {
+            onMain { if (trash) viewModel.openTrash() }
+            waitUntil("loaded") { if (trash) viewModel.trash.value.loaded else viewModel.library.value.loaded }
+            compose.waitForIdle()
+            fail(trash, StorageError.LOCATION_GONE)
+            waitFor(R.string.storage_location_gone)
+            waitFor(R.string.choose_folder)
+            waitFor(R.string.try_again)
+            fail(trash, StorageError.NO_ACCESS)
+            if (viewModel.hasStorageAccess()) {
+                waitFor(R.string.storage_no_access)
+                waitFor(R.string.choose_folder)
+            } else {
+                waitFor(R.string.list_no_storage)
+                waitFor(R.string.allow_access)
+            }
+        }
+    }
+
+    /** As if the storage had answered with [error], which cannot be brought about here. */
+    private fun fail(trash: Boolean, error: StorageError) = onMain {
+        val content: Any =
+            if (trash) TrashContent(loaded = true, error = error) else LibraryContent(folder, loaded = true, error = error)
+        val field = AppViewModel::class.java.getDeclaredField(if (trash) "_trash" else "_library")
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        (field.get(viewModel) as MutableStateFlow<Any>).value = content
+    }
+
+    private fun nodes(what: SemanticsMatcher) =
+        compose.onAllNodes(what).fetchSemanticsNodes(atLeastOneRootRequired = false)
+
+    private fun inTrash(name: String) = listed(name, 1000).let { runBlocking { app.recordings.moveToTrash(it) } }
+
+    private fun trashed() = runBlocking { app.recordings.listTrash() }
+        .filter { it.originalFolder == folder }.map { it.entry.ref.name }
 }

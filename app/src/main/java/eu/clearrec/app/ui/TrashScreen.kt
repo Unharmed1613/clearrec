@@ -32,13 +32,13 @@ import eu.clearrec.app.Dialog
 import eu.clearrec.app.R
 import eu.clearrec.app.core.daysLeft
 import eu.clearrec.app.storage.TrashEntry
-import eu.clearrec.app.text
 import eu.clearrec.app.ui.theme.LocalClearColors
 import java.time.Instant
 
 @Composable
-fun TrashScreen(viewModel: AppViewModel) {
+fun TrashScreen(viewModel: AppViewModel, ways: WaysOut) {
     val content by viewModel.trash.collectAsStateWithLifecycle()
+    val mayChange by viewModel.mayChange.collectAsStateWithLifecycle()
     val colors = LocalClearColors.current
     Column(Modifier.fillMaxSize()) {
         TopBar(stringResource(R.string.trash), viewModel::back)
@@ -46,9 +46,7 @@ fun TrashScreen(viewModel: AppViewModel) {
         val error = content.error
         when {
             !content.loaded -> Box(rest)
-            error != null -> Hint(null, stringResource(error.text().text), rest) {
-                MainButton(stringResource(R.string.try_again), viewModel::refresh)
-            }
+            error != null -> ListError(viewModel, error, ways, rest)
             content.entries.isEmpty() ->
                 Hint(stringResource(R.string.trash_empty), stringResource(R.string.trash_hint), rest)
             else -> LazyColumn(
@@ -60,17 +58,18 @@ fun TrashScreen(viewModel: AppViewModel) {
                     Text(stringResource(R.string.trash_hint), color = colors.body, fontSize = 15.sp)
                     TextButton(
                         { viewModel.open(Dialog.EmptyTrash(content.entries.map { it.entry.ref })) },
-                        Modifier.heightIn(min = 48.dp), contentPadding = PaddingValues(0.dp),
-                    ) { Text(stringResource(R.string.empty_trash), color = colors.mark, fontSize = 16.sp) }
+                        Modifier.heightIn(min = 48.dp), enabled = mayChange, contentPadding = PaddingValues(0.dp),
+                    ) { Text(stringResource(R.string.empty_trash), fontSize = 16.sp) }
                 }
-                items(content.entries) { TrashRow(viewModel, it) }
+                // With keys, so that a tap begun on one recording does not end on the next.
+                items(content.entries, { it.entry.ref.uri.toString() }) { TrashRow(viewModel, it, mayChange) }
             }
         }
     }
 }
 
 @Composable
-private fun TrashRow(viewModel: AppViewModel, item: TrashEntry) {
+private fun TrashRow(viewModel: AppViewModel, item: TrashEntry, enabled: Boolean) {
     val colors = LocalClearColors.current
     val ref = item.entry.ref
     Row(
@@ -91,11 +90,11 @@ private fun TrashRow(viewModel: AppViewModel, item: TrashEntry) {
             )
         }
         IconAction(
-            R.drawable.ic_restore, stringResource(R.string.restore_named, ref.name), { viewModel.restore(ref) },
+            R.drawable.ic_restore, stringResource(R.string.restore_named, ref.name), { viewModel.restore(ref) }, enabled,
         )
         IconAction(
             R.drawable.ic_delete, stringResource(R.string.delete_forever_named, ref.name),
-            { viewModel.open(Dialog.DeleteForever(ref)) },
+            { viewModel.open(Dialog.DeleteForever(ref)) }, enabled,
         )
     }
 }

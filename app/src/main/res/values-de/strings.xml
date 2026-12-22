@@ -131,11 +131,11 @@
     <string name="folder_not_empty_title">Ordner ist nicht leer</string>
     <string name="folder_not_empty">Verschieb oder lösch zuerst, was darin liegt. Es können auch Dateien darin sein, die clearrec nicht zeigt.</string>
     <string name="recording_ended">Aufnahme vorzeitig beendet</string>
-    <string name="recording_not_started">Aufnahme nicht gestartet</string>
+    <string name="recording_not_possible">Aufnahme nicht möglich</string>
     <string name="recording_mic_busy">Das Mikrofon ist nicht verfügbar. Vielleicht benutzt es eine andere App. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
     <string name="recording_storage_full">Der Speicher ist voll. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
     <string name="recording_storage_gone">Die Aufnahme wurde an ihrem Platz nicht gefunden. Vielleicht wurde sie verschoben oder umbenannt, oder die Speicherkarte fehlt. Falls schon etwas aufgenommen wurde, such dort danach.</string>
-    <string name="recording_not_allowed">Android hat die Aufnahme nicht erlaubt. Prüf in den Einstellungen, ob clearrec das Mikrofon benutzen darf, und versuch es dann noch mal.</string>
+    <string name="recording_not_allowed">clearrec fehlt eine Berechtigung. Prüf in den Einstellungen unter „Berechtigungen“, ob es das Mikrofon und bis Android 10 auch den Speicher benutzen darf.</string>
     <string name="recording_failed">Etwas ist schiefgegangen. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
     <string name="not_playable">Lässt sich nicht abspielen</string>
     <string name="playback_missing">„%1$s“ gibt es nicht mehr. Vielleicht hat eine andere App die Aufnahme verschoben, umbenannt oder gelöscht.</string>

@@ -68,15 +68,18 @@ fun AppRoot(viewModel: AppViewModel) {
         if (it != null) viewModel.chooseLocation(it)
     }
     val chooseLocation = {
-        if (viewModel.mayChooseLocation()) {
-            try {
-                pickFolder.launch(defaultFolder())
-            } catch (_: ActivityNotFoundException) {
-                viewModel.report(Notice.NoFolderPicker)
+        viewModel.mayChooseLocation().also { possible ->
+            if (possible) {
+                try {
+                    pickFolder.launch(defaultFolder())
+                } catch (_: ActivityNotFoundException) {
+                    viewModel.report(Notice.NoFolderPicker)
+                }
             }
         }
     }
     val allowStorage = { askForStorage.launch(storagePermissions(Build.VERSION.SDK_INT).toTypedArray()) }
+    val ways = WaysOut(allowStorage, chooseLocation)
 
     val askForOldRecordings by viewModel.askForOldRecordings.collectAsStateWithLifecycle()
     LaunchedEffect(askForOldRecordings) {
@@ -101,11 +104,11 @@ fun AppRoot(viewModel: AppViewModel) {
                         val missing = viewModel.missingToRecord()
                         if (missing.isEmpty()) viewModel.record() else askToRecord.launch(missing.toTypedArray())
                     },
-                    onAllowAccess = allowStorage,
+                    ways = ways,
                 )
                 Screen.Recording -> RecordingScreen(viewModel)
                 is Screen.Player -> PlayerScreen(viewModel, screen.ref)
-                Screen.Trash -> TrashScreen(viewModel)
+                Screen.Trash -> TrashScreen(viewModel, ways)
             }
         }
         Working(viewModel, Modifier.align(Alignment.TopCenter))
@@ -122,22 +125,26 @@ fun AppRoot(viewModel: AppViewModel) {
 
 /** One at a time. */
 @Composable
-private fun OnTop(viewModel: AppViewModel, onChooseLocation: () -> Unit) {
+private fun OnTop(viewModel: AppViewModel, onChooseLocation: () -> Boolean) {
     val context = LocalContext.current
     val naming by viewModel.naming.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+    val active by viewModel.recorderActive.collectAsStateWithLifecycle()
     val recording = naming
     val told = notice
     if (recording != null) {
         NameSheet(recording, viewModel::endNaming)
     } else if (told != null) {
         NoticeDialog(
-            told,
+            told, active,
             onAction = {
                 when (it) {
                     NoticeAction.CHOOSE_FOLDER -> onChooseLocation()
-                    NoticeAction.APP_SETTINGS -> openAppSettings(context)
+                    NoticeAction.APP_SETTINGS -> {
+                        openAppSettings(context)
+                        true
+                    }
                 }
             },
             onDismiss = { viewModel.dismiss(told) },
@@ -196,7 +203,7 @@ private fun Messages(viewModel: AppViewModel, modifier: Modifier) {
             duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
         )
         viewModel.messageShown(now)
-        if (undo != null && result == SnackbarResult.ActionPerformed) viewModel.restore(undo)
+        if (undo != null && result == SnackbarResult.ActionPerformed) viewModel.restore(undo, undo = true)
     }
     SnackbarHost(host, modifier) {
         Snackbar(it, containerColor = colors.action, contentColor = colors.onAction, actionColor = colors.onAction)

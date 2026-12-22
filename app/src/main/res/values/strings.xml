@@ -133,11 +133,11 @@
     <string name="folder_not_empty_title">Folder is not empty</string>
     <string name="folder_not_empty">Move or delete what is in it first. There may also be files in it that clearrec doesn\'t show.</string>
     <string name="recording_ended">Recording ended early</string>
-    <string name="recording_not_started">Recording not started</string>
+    <string name="recording_not_possible">Recording not possible</string>
     <string name="recording_mic_busy">The microphone is not available. Another app may be using it. If something was recorded, it is in the list.</string>
     <string name="recording_storage_full">The storage is full. If something was recorded, it is in the list.</string>
     <string name="recording_storage_gone">The recording was not found at its place. Maybe it was moved or renamed, or the memory card is out. If something was recorded, look for it there.</string>
-    <string name="recording_not_allowed">Android didn\'t allow the recording. Check in the settings whether clearrec may use the microphone, then try again.</string>
+    <string name="recording_not_allowed">clearrec is missing a permission. Check in the settings under “Permissions” whether it may use the microphone and, up to Android 10, the storage.</string>
     <string name="recording_failed">Something went wrong. If something was recorded, it is in the list.</string>
     <string name="not_playable">Can\'t be played</string>
     <string name="playback_missing">“%1$s” is no longer there. Maybe another app moved, renamed or deleted it.</string>

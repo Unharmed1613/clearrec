@@ -32,12 +32,12 @@ import eu.clearrec.app.R
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.ui.theme.LocalClearColors
 
-private const val DISABLED_ALPHA = 0.38f
+const val DISABLED_ALPHA = 0.38f
 
 /** [label] is what TalkBack says. */
 @Composable
-fun IconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    IconButton(onClick, modifier.size(48.dp)) {
+fun IconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit, enabled: Boolean = true) =
+    IconButton(onClick, Modifier.size(48.dp).alpha(if (enabled) 1f else DISABLED_ALPHA), enabled) {
         Icon(painterResource(icon), label, tint = LocalClearColors.current.heading)
     }
 

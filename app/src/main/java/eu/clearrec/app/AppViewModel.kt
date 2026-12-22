@@ -30,9 +30,12 @@ import java.io.File
 import java.io.IOException
 import java.text.Collator
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -125,8 +128,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private val _running = MutableStateFlow(emptySet<String>())
     val running: StateFlow<Set<String>> = _running.asStateFlow()
 
+    /** Changes of files at work. */
     private val changing = MutableStateFlow(0)
     val working: StateFlow<Boolean> = changing.map { it > 0 }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    /** The same, until the user has seen the result. */
+    private val held = MutableStateFlow(0)
+
+    /** While false, nothing that changes files may be offered, see [change]. */
+    val mayChange: StateFlow<Boolean> = held.map { it == 0 }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     private val _askForOldRecordings = MutableStateFlow(false)
     val askForOldRecordings: StateFlow<Boolean> = _askForOldRecordings.asStateFlow()
@@ -317,11 +327,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return
         }
         _stopping.value = false
+        // Stopped before there was any audio.
+        if (state is RecorderState.Idle && wasActive) _message.value = Message(R.string.nothing_recorded)
         if (_state.value.screen != Screen.Recording) {
             refresh()
         } else {
-            // Stopped before there was any audio, or this screen was restored without a recording.
-            if (state is RecorderState.Idle && wasActive) _message.value = Message(R.string.nothing_recorded)
             show(Screen.Library((state as? RecorderState.Finished)?.ref?.folder ?: _state.value.folder))
         }
         wasActive = false
@@ -340,24 +350,41 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             if (it is RecorderState.Finished && it.ref == ref) RecorderStateHolder.acknowledge(it)
         }
         val wanted = name?.let(::sanitizeName) ?: return
-        change(keptName = ref.name) { app.recordings.rename(ref, wanted) }
+        change(keptName = ref.name, queued = true) { follow(ref, Screen.Player(app.recordings.rename(ref, wanted))) }
     }
 
     // Changes. Names have been checked with sanitizeName.
 
-    private fun change(keptName: String? = null, action: suspend () -> Unit) {
-        changes.launch {
-            changing.update { it + 1 }
+    /**
+     * One at a time: false if another one is still running, for example after a double tap. Only
+     * called on the main thread, so the second call already sees the first.
+     *
+     * [queued]: must not be refused and waits in the repository instead.
+     */
+    private fun change(keptName: String? = null, queued: Boolean = false, action: suspend () -> Unit): Boolean {
+        if (!queued && changing.value > 0) return false
+        changing.update { it + 1 }
+        held.update { it + 1 }
+        // Undispatched, so that it reaches the finally blocks in any case.
+        changes.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                action()
-            } catch (e: StorageException) {
-                Log.w(TAG, "Not changed", e)
-                report(Notice.StorageFailed(e.error, keptName))
+                try {
+                    action()
+                } catch (e: StorageException) {
+                    Log.w(TAG, "Not changed", e)
+                    report(Notice.StorageFailed(e.error, keptName))
+                } finally {
+                    changing.update { it - 1 }
+                }
+                refresh()
+                // Another recording may now be where the finger still is.
+                loading?.join()
+                delay(DOUBLE_TAP_MS)
             } finally {
-                changing.update { it - 1 }
+                held.update { it - 1 }
             }
-            refresh()
         }
+        return true
     }
 
     /** The user may have gone elsewhere while the file was changed. */
@@ -365,7 +392,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if ((_state.value.screen as? Screen.Player)?.ref == from) show(to)
     }
 
-    fun createFolder(parent: FolderPath, name: String) = change { app.stores.current().createFolder(parent, name) }
+    fun createFolder(parent: FolderPath, name: String) = change { app.recordings.createFolder(parent, name) }
 
     fun renameFolder(folder: FolderPath, name: String) = change {
         val renamed = app.recordings.renameFolder(folder, name)
@@ -392,12 +419,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun moveToTrash(ref: RecordingRef) = change {
-        val trashed = app.recordings.moveToTrash(ref)
+        val trashed = coroutineScope {
+            // The record button comes to where Delete was; a double tap must not start a recording.
+            launch { delay(DOUBLE_TAP_MS) }
+            app.recordings.moveToTrash(ref)
+        }
         _message.value = Message(R.string.moved_to_trash, undo = trashed)
         follow(ref, Screen.Library(ref.folder))
     }
 
-    fun restore(ref: RecordingRef) = change {
+    /** [undo]: offered only once, so it is not refused. */
+    fun restore(ref: RecordingRef, undo: Boolean = false) = change(queued = undo) {
         val restored = app.recordings.restore(ref)
         _message.value = Message(R.string.restored_to, restored.folder.label())
     }
@@ -425,11 +457,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // Dialogs
 
+    /** What was typed in the open dialog, in case something else is shown for a while. */
+    var typedName: String? = null
+
     fun open(dialog: Dialog) {
+        typedName = null
         _dialog.value = dialog
     }
 
     fun closeDialog() {
+        typedName = null
         _dialog.value = null
     }
 
@@ -456,7 +493,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 report(Notice.StorageFailed(e.error))
                 return@launch
             }
-            _dialog.value = Dialog.Location(withContext(Dispatchers.IO) { locationName(store.location) }, store is FileStore)
+            val location = Dialog.Location(withContext(Dispatchers.IO) { locationName(store.location) }, store is FileStore)
+            _dialog.compareAndSet(null, location)
         }
     }
 
@@ -559,6 +597,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     private companion object {
         const val STATE = "state"
+
+        /** A little longer than what Android takes for a double tap. */
+        const val DOUBLE_TAP_MS = 400L
         const val NAMING = "naming"
         const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"
     }

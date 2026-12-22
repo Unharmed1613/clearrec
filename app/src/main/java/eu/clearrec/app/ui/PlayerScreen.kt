@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -95,6 +96,7 @@ private fun Playback(
     val loaded = playerState.takeIf { it.ref?.uri == ref.uri }
     // The player knows it even for files that clearrec cannot read itself.
     val duration = loaded?.durationMs?.takeIf { it > 0 } ?: entry?.durationMs ?: 0
+    val known = loaded != null || duration > 0
     var scrubbed by remember(ref) { mutableStateOf<Float?>(null) }
     val position = scrubbed?.let { (it * duration).toLong() } ?: loaded?.positionMs ?: 0
 
@@ -117,7 +119,7 @@ private fun Playback(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.raised).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val spokenPosition = spokenDuration(position)
+                val spokenPosition = if (known) spokenDuration(position) else ""
                 Waveform(
                     peaks = waveform(viewModel, entry),
                     progress = if (duration > 0) position.toFloat() / duration else 0f,
@@ -137,7 +139,8 @@ private fun Playback(
                 )
                 // Said by the waveform already.
                 Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatDuration(position), color = colors.heading, fontSize = 16.sp)
+                    // Without a length and not loaded, a time would mean nothing.
+                    Text(if (known) formatDuration(position) else "", color = colors.heading, fontSize = 16.sp)
                     if (duration > 0) Text(formatDuration(duration), color = colors.body, fontSize = 16.sp)
                 }
             }
@@ -200,22 +203,24 @@ private fun SkipButton(text: Int, label: Int, enabled: Boolean, onClick: () -> U
 private fun Actions(viewModel: AppViewModel, ref: RecordingRef, modifier: Modifier) {
     val context = LocalContext.current
     val title = stringResource(R.string.share)
+    val enabled by viewModel.mayChange.collectAsStateWithLifecycle()
     Column(modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Action(R.drawable.ic_edit, R.string.rename) { viewModel.open(Dialog.RenameRecording(ref)) }
-        Action(R.drawable.ic_folder, R.string.move) { viewModel.chooseFolderFor(ref) }
-        Action(R.drawable.ic_share, R.string.share) { share(context, ref, title) }
-        Action(R.drawable.ic_delete, R.string.delete) { viewModel.moveToTrash(ref) }
+        Action(R.drawable.ic_edit, R.string.rename, enabled) { viewModel.open(Dialog.RenameRecording(ref)) }
+        Action(R.drawable.ic_folder, R.string.move, enabled) { viewModel.chooseFolderFor(ref) }
+        Action(R.drawable.ic_share, R.string.share, enabled) { share(context, ref, title) }
+        Action(R.drawable.ic_delete, R.string.delete, enabled) { viewModel.moveToTrash(ref) }
     }
 }
 
 @Composable
-private fun Action(@DrawableRes icon: Int, text: Int, onClick: () -> Unit) {
+private fun Action(@DrawableRes icon: Int, text: Int, enabled: Boolean, onClick: () -> Unit) {
     val colors = LocalClearColors.current
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled, role = Role.Button, onClick = onClick)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .heightIn(min = 52.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

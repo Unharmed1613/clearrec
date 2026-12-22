@@ -15,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,8 +24,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.Dialog
 import eu.clearrec.app.Notice
@@ -34,44 +39,56 @@ import eu.clearrec.app.text
 import eu.clearrec.app.ui.theme.LocalClearColors
 
 @Composable
-fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> Unit) {
+fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> Boolean) {
     val close = viewModel::closeDialog
+    val mayChange by viewModel.mayChange.collectAsStateWithLifecycle()
+
+    @Composable
+    fun NameDialog(title: Int, initial: String, confirm: Int, onConfirm: (String) -> Boolean) =
+        NameDialog(viewModel, title, initial, confirm, mayChange, onConfirm)
+
     when (dialog) {
-        is Dialog.NewFolder -> NameDialog(R.string.new_folder, "", R.string.create, close) {
+        is Dialog.NewFolder -> NameDialog(R.string.new_folder, "", R.string.create) {
             viewModel.createFolder(dialog.parent, it)
         }
-        is Dialog.RenameFolder -> NameDialog(R.string.rename_folder, dialog.folder.name, R.string.rename, close) {
+        is Dialog.RenameFolder -> NameDialog(R.string.rename_folder, dialog.folder.name, R.string.rename) {
             viewModel.renameFolder(dialog.folder, it)
         }
-        is Dialog.RenameRecording -> NameDialog(R.string.rename_recording, dialog.ref.name, R.string.rename, close) {
+        is Dialog.RenameRecording -> NameDialog(R.string.rename_recording, dialog.ref.name, R.string.rename) {
             viewModel.rename(dialog.ref, it)
         }
-        is Dialog.Move -> MoveDialog(dialog, viewModel, close)
+        is Dialog.Move -> MoveDialog(dialog, viewModel, mayChange, close)
         is Dialog.DeleteForever -> ConfirmDialog(
             R.string.delete_forever_title, stringResource(R.string.delete_forever_text, dialog.ref.name),
-            R.string.delete_forever, close,
+            R.string.delete_forever, mayChange, close,
         ) { viewModel.deleteForever(listOf(dialog.ref)) }
         is Dialog.EmptyTrash -> ConfirmDialog(
             R.string.empty_trash_title,
             pluralStringResource(R.plurals.empty_trash_text, dialog.refs.size, dialog.refs.size),
-            R.string.empty_trash, close,
+            R.string.empty_trash, mayChange, close,
         ) { viewModel.deleteForever(dialog.refs) }
         is Dialog.Location -> LocationDialog(dialog, viewModel, onChooseLocation, close)
     }
 }
 
 @Composable
-private fun NameDialog(title: Int, initial: String, confirm: Int, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var name by rememberName(initial)
+private fun NameDialog(
+    viewModel: AppViewModel, title: Int, initial: String, confirm: Int, enabled: Boolean, onConfirm: (String) -> Boolean,
+) {
+    val onDismiss = viewModel::closeDialog
+    var name by remember {
+        val typed = viewModel.typedName
+        mutableStateOf(TextFieldValue(typed ?: initial, if (typed == null) TextRange(0, initial.length) else TextRange(typed.length)))
+    }
     fun done() {
-        sanitizeName(name.text)?.let(onConfirm)
-        onDismiss()
+        val wanted = sanitizeName(name.text) ?: return
+        if (onConfirm(wanted)) onDismiss()
     }
     ClearDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { NameField(name, { name = it }, ::done) } },
-        confirmButton = { DialogButton(confirm, ::done, enabled = isName(name.text)) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { NameField(name, { name = it; viewModel.typedName = it.text }, ::done) } },
+        confirmButton = { DialogButton(confirm, ::done, enabled = enabled && isName(name.text)) },
         dismissButton = { DialogButton(R.string.cancel, onDismiss) },
     )
 }
@@ -97,16 +114,18 @@ private fun DialogButton(text: Int, onClick: () -> Unit, enabled: Boolean = true
     TextButton(onClick, Modifier.heightIn(min = 48.dp), enabled) { Text(stringResource(text)) }
 
 @Composable
-private fun ConfirmDialog(title: Int, text: String, confirm: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) = ClearDialog(
+private fun ConfirmDialog(
+    title: Int, text: String, confirm: Int, enabled: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit,
+) = ClearDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(title)) },
     text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
-    confirmButton = { DialogButton(confirm, { onDismiss(); onConfirm() }) },
+    confirmButton = { DialogButton(confirm, { onDismiss(); onConfirm() }, enabled) },
     dismissButton = { DialogButton(R.string.cancel, onDismiss) },
 )
 
 @Composable
-private fun MoveDialog(dialog: Dialog.Move, viewModel: AppViewModel, onDismiss: () -> Unit) {
+private fun MoveDialog(dialog: Dialog.Move, viewModel: AppViewModel, enabled: Boolean, onDismiss: () -> Unit) {
     val folder = dialog.folder
     ClearDialog(
         onDismissRequest = onDismiss,
@@ -133,7 +152,7 @@ private fun MoveDialog(dialog: Dialog.Move, viewModel: AppViewModel, onDismiss: 
         confirmButton = {
             DialogButton(
                 R.string.move_here, { onDismiss(); viewModel.move(dialog.ref, folder) },
-                enabled = folder != dialog.ref.folder,
+                enabled = enabled && folder != dialog.ref.folder,
             )
         },
         dismissButton = { DialogButton(R.string.cancel, onDismiss) },
@@ -154,7 +173,7 @@ private fun FolderRow(icon: Int, name: String, onClick: () -> Unit) = Row(
 private fun LocationDialog(
     dialog: Dialog.Location,
     viewModel: AppViewModel,
-    onChooseLocation: () -> Unit,
+    onChooseLocation: () -> Boolean,
     onDismiss: () -> Unit,
 ) = ClearDialog(
     onDismissRequest = onDismiss,
@@ -167,14 +186,16 @@ private fun LocationDialog(
             }
         }
     },
-    confirmButton = { DialogButton(R.string.choose_folder, { onDismiss(); onChooseLocation() }) },
+    confirmButton = { DialogButton(R.string.choose_folder, { if (onChooseLocation()) onDismiss() }) },
     dismissButton = { DialogButton(R.string.cancel, onDismiss) },
 )
 
+/** It stays open if [onAction] is refused. */
 @Composable
-fun NoticeDialog(notice: Notice, onAction: (NoticeAction) -> Unit, onDismiss: () -> Unit) {
+fun NoticeDialog(notice: Notice, recording: Boolean, onAction: (NoticeAction) -> Boolean, onDismiss: () -> Unit) {
     val message = notice.text()
-    val action = message.action
+    // The storage location stays as it is during a recording.
+    val action = message.action.takeUnless { recording && it == NoticeAction.CHOOSE_FOLDER }
     ClearDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(message.title)) },
@@ -190,7 +211,7 @@ fun NoticeDialog(notice: Notice, onAction: (NoticeAction) -> Unit, onDismiss: ()
                     NoticeAction.CHOOSE_FOLDER -> R.string.choose_folder
                     NoticeAction.APP_SETTINGS -> R.string.app_settings
                 }
-                DialogButton(label, { onDismiss(); onAction(action) })
+                DialogButton(label, { if (onAction(action)) onDismiss() })
             }
         },
         dismissButton = if (action == null) null else ({ DialogButton(R.string.ok, onDismiss) }),

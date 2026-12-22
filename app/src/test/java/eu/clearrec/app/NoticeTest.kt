@@ -38,10 +38,15 @@ class NoticeTest {
 
     @Test
     fun afterAFailedNamingTheTitleSaysThatTheNameStays() {
-        for (error in StorageError.entries) {
+        for (error in StorageError.entries - StorageError.NOT_FOUND) {
             val text = Notice.StorageFailed(error, keptName = "a").text()
             assertEquals(error.text().copy(title = R.string.not_renamed), text)
         }
+    }
+
+    @Test
+    fun whatIsGoneDoesNotKeepItsName() {
+        assertEquals(StorageError.NOT_FOUND.text(), Notice.StorageFailed(StorageError.NOT_FOUND, keptName = "a").text())
     }
 
     @Test
