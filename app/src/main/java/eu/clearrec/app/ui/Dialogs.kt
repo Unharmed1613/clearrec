@@ -39,6 +39,7 @@ import eu.clearrec.app.NoticeAction
 import eu.clearrec.app.R
 import eu.clearrec.app.core.sanitizeName
 import eu.clearrec.app.edit.TrimMode
+import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.text
 import eu.clearrec.app.ui.theme.LocalClearColors
 
@@ -75,9 +76,35 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
         is Dialog.LeaveTrim -> ClearDialog(
             onDismissRequest = close,
             title = { Text(stringResource(R.string.trim_unfinished_title)) },
-            text = { Scrolling { Text(stringResource(R.string.leave_trim)) } },
+            text = {
+                Scrolling {
+                    Text(stringResource(R.string.leave_trim))
+                    DialogButton(
+                        R.string.give_up_trim,
+                        { viewModel.open(Dialog.GiveUpTrim(dialog.location, FolderPath.ROOT, dialog)) },
+                    )
+                }
+            },
             confirmButton = {
                 DialogButton(R.string.change_anyway, { close(); viewModel.chooseLocation(dialog.tree, despiteTrim = true) })
+            },
+            dismissButton = { DialogButton(R.string.cancel, close) },
+        )
+        is Dialog.BlockedByTrim -> ClearDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(R.string.trim_unfinished_title)) },
+            text = { Scrolling { Text(stringResource(R.string.trim_blocks_folder)) } },
+            confirmButton = {
+                DialogButton(R.string.give_up_trim, { viewModel.open(Dialog.GiveUpTrim(dialog.location, dialog.folder)) })
+            },
+            dismissButton = { DialogButton(R.string.cancel, close) },
+        )
+        is Dialog.GiveUpTrim -> ClearDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(R.string.give_up_trim_title)) },
+            text = { Scrolling { Text(stringResource(R.string.give_up_trim_text)) } },
+            confirmButton = {
+                DialogButton(R.string.give_up, { if (viewModel.giveUpTrim(dialog)) close() }, mayChange)
             },
             dismissButton = { DialogButton(R.string.cancel, close) },
         )

@@ -22,6 +22,7 @@ import eu.clearrec.app.storage.RecordingRepository
 import eu.clearrec.app.storage.RecordingStore
 import eu.clearrec.app.storage.SafStore
 import eu.clearrec.app.storage.StorageError
+import eu.clearrec.app.storage.StorageException
 import eu.clearrec.app.storage.assertFails
 import eu.clearrec.app.storage.automation
 import eu.clearrec.app.storage.bytes
@@ -34,6 +35,7 @@ import eu.clearrec.app.storage.shell
 import eu.clearrec.app.storage.testRoot
 import eu.clearrec.app.waveform.WaveformCache
 import eu.clearrec.app.waveform.WaveformKey
+import java.io.FileNotFoundException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -60,7 +62,7 @@ abstract class TrimTest {
     protected lateinit var store: RecordingStore
     private val trims = unfinishedTrims()
     private lateinit var positions: PositionSaver
-    private lateinit var repository: RecordingRepository
+    protected lateinit var repository: RecordingRepository
     protected lateinit var trimmer: Trimmer
 
     /** Whether the storage lets the app set the date of a file. */
@@ -254,19 +256,77 @@ class SafStoreTrimTest : TrimTest() {
 
     private fun saf(tree: Uri = grantedTree()) = object : SafStore(context.contentResolver, tree) {
         override fun children(folder: Doc) = super.children(folder).also { now -> now.filterTo(seen) { it.name == "a.wav" } }
+            .filter { !(hidesTemporary && ".tmp" in it.name) }
             .let { now -> if (stale) now + seen.filter { old -> now.none { it.uri == old.uri } }.distinctBy { it.uri } else now }
 
         override fun flags(cursor: Cursor) =
             super.flags(cursor).let { if (cannotRename) it and Document.FLAG_SUPPORTS_RENAME.inv() else it }
 
         override fun rename(node: Doc, folder: Doc, fileName: String): Doc? =
-            if (refusesRename) throw UnsupportedOperationException() else super.rename(node, folder, fileName)
+            if (refusesRename) {
+                throw UnsupportedOperationException()
+            } else {
+                if (renameOverwrites) shell("rm -f ${testRoot.path}/$fileName")
+                super.rename(node, folder, fileName)
+            }
+
+        override fun open(node: Doc, writable: Boolean): ParcelFileDescriptor =
+            if (hidesTemporary && ".tmp" in node.name) throw FileNotFoundException() else super.open(node, writable)
     }
 
     private val seen = mutableSetOf<Doc>()
     private var stale = false
     private var cannotRename = false
     private var refusesRename = false
+    private var renameOverwrites = false
+    private var hidesTemporary = false
+
+    /** The original is deleted, but the trimmed recording is still hidden. */
+    private suspend fun leaveUnfinished(source: RecordingEntry) {
+        store = saf()
+        refusesRename = true
+        assertFails(StorageError.TRIM_UNFINISHED) { trimmer.trim(source, range, TrimMode.REPLACE) }
+        refusesRename = false
+    }
+
+    /** Its uri is the same as that of the original. */
+    @Test
+    fun aNewRecordingWithTheOldNameIsNotOverwritten() = runBlocking {
+        val source = old("a")
+        val expected = part(source)
+        leaveUnfinished(source)
+        val other = store.record(root, "a", 300)
+        assertEquals(source.ref, other)
+        val content = store.bytes(other)
+        renameOverwrites = true
+        restart()
+        assertEquals(setOf("a.wav", "a (2).wav"), files())
+        assertArrayEquals(content, store.bytes(other))
+        assertArrayEquals(expected, store.bytes(entry("a (2)").ref))
+    }
+
+    /** Then [change] must not go ahead: the folder looks empty, and the copy would be lost with it. */
+    private fun assertStays(change: suspend (FolderPath) -> Any) = runBlocking {
+        val folder = store.createFolder(root, "f")
+        store.record(folder, "a")
+        leaveUnfinished(store.listRecordings(folder).single())
+        hidesTemporary = true
+        val result = try {
+            "changed: ${change(folder)}"
+        } catch (e: StorageException) {
+            e.error.name
+        }
+        assertEquals("TRIM_BLOCKS", result)
+        hidesTemporary = false
+        restart()
+        assertEquals(500L, store.listRecordings(folder).single().durationMs)
+    }
+
+    @Test
+    fun aFolderIsNotRenamedWhileTheOnlyCopyInItCannotBeFound() = assertStays { repository.renameFolder(it, "g") }
+
+    @Test
+    fun aFolderIsNotDeletedWhileTheOnlyCopyInItCannotBeFound() = assertStays { repository.deleteFolder(it) }
 
     /** The provider still lists the original after it was deleted. */
     @Test

@@ -117,6 +117,7 @@ class Trimmer(
             store to unfinished.begin(store, source)
         }
         var note = begun
+        var copyName: String? = null
         return try {
             val temporary = write(store, source, range, mode, note)
             access.exclusively(source.ref) { now ->
@@ -132,7 +133,11 @@ class Trimmer(
                         unfinished.save(note)
                         store.takePlace(temporary.ref, note.name, note.uri)
                     } else {
-                        store.rename(temporary.ref, suffixedName(source.ref.name, " (${copyMark()})"))
+                        val name = suffixedName(source.ref.name, " (${copyMark()})")
+                        // Only for [settle]; after a restart it does not matter any more.
+                        note = note.describing(temporary)
+                        copyName = name
+                        store.rename(temporary.ref, name)
                     }.also {
                         syncName(store, it)
                         unfinished.remove(note)
@@ -140,19 +145,27 @@ class Trimmer(
                 }
             }
         } catch (e: Exception) {
-            withContext(NonCancellable) { settle(store, note, e) }
+            withContext(NonCancellable) { settle(store, note, copyName, e) }
         } finally {
             unfinished.release(note)
-        }.also { if (mode == TrimMode.REPLACE) withContext(NonCancellable) { access.forgetPosition(source.ref) } }
+        }.also { if (mode == TrimMode.REPLACE) withContext(NonCancellable) { forgetPosition(source.ref) } }
+    }
+
+    /** The recording is replaced, whatever happens here. */
+    private suspend fun forgetPosition(ref: RecordingRef) = try {
+        access.forgetPosition(ref)
+    } catch (e: Exception) {
+        Log.w(TAG, "Old position not forgotten", e)
     }
 
     /**
      * After [cause], what counts is what is on the storage: throws [cause] if the original is
-     * still there, and returns the new recording if that has taken its place.
+     * still there, and returns the new recording if that has taken its place. A copy counts if it
+     * got its name, [copyName].
      */
-    private suspend fun settle(store: RecordingStore, note: TrimNote, cause: Exception): RecordingRef {
+    private suspend fun settle(store: RecordingStore, note: TrimNote, copyName: String?, cause: Exception): RecordingRef {
         val outcome = try {
-            unfinished.settleNow(note, store)
+            unfinished.settleNow(note, store, copyName)
         } catch (e: Exception) {
             Log.w(TAG, "Trim not ended, tried again later", e)
             TrimOutcome.Unknown

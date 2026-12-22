@@ -39,16 +39,18 @@ class ClearRecApp : Application() {
 
     val db by lazy { AppDb.open(this) }
     val settings by lazy { Settings(this) }
-    val stores: StoreProvider by lazy { StoreProvider(this, settings) { unfinishedTrims.needs(it) } }
+    val stores: StoreProvider by lazy { 
+        StoreProvider(this, settings) { unfinishedTrims.needs(it) || activeRecordings.needs(it) }
+    }
     val recordings by lazy { RecordingRepository(db, recovery, positions = positions) { stores.current() } }
     val positions by lazy { PositionSaver(db.meta()) { fileExists(it.uri) } }
     val player by lazy { PlayerConnection(this, positions) }
     val waveforms by lazy { WaveformCache(File(cacheDir, "waveforms")) }
     val activeRecordings by lazy { ActiveRecordings(File(filesDir, "active-recording")) }
     val unfinishedTrims: UnfinishedTrims by lazy {
-        UnfinishedTrims(File(filesDir, "trimming"), activeRecordings, ::onTrimEnded) { stores.at(it) }
+        UnfinishedTrims(File(filesDir, "trimming"), activeRecordings, ::onTrimEnded, { stores.current() }) { stores.at(it) }
     }
-    val recovery by lazy { Recovery(activeRecordings, unfinishedTrims) { stores.at(it) } }
+    val recovery by lazy { Recovery(activeRecordings, unfinishedTrims, stores::releaseUnneeded) { stores.at(it) } }
     val trimmer by lazy { Trimmer(recordings, unfinishedTrims) { getString(R.string.trimmed_mark) } }
 
     override fun onCreate() {

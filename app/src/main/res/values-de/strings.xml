@@ -125,7 +125,13 @@
     <string name="not_while_recording">Nicht während einer Aufnahme</string>
     <string name="location_locked">Während einer Aufnahme kannst du den Speicherort nicht ändern.</string>
     <string name="location_locked_by_trim">Während eine gekürzte Aufnahme gespeichert wird, kannst du den Speicherort nicht ändern.</string>
-    <string name="leave_trim">Im bisherigen Ordner ist eine gekürzte Aufnahme noch nicht fertig, und der Ordner ist gerade nicht richtig erreichbar. Wechsle den Speicherort am besten erst später. Wenn du ihn jetzt wechselst, macht clearrec die Aufnahme im alten Ordner fertig, sobald er wieder erreichbar ist.</string>
+    <string name="leave_trim">Im bisherigen Ordner ist eine gekürzte Aufnahme noch nicht fertig. clearrec kann sie dort gerade nicht finden oder nicht fertigstellen. Wechsle den Speicherort am besten erst später. Wenn du ihn jetzt wechselst, versucht clearrec es im alten Ordner weiter.</string>
+    <string name="trim_blocks_folder">In diesem Ordner ist eine gekürzte Aufnahme noch nicht fertig. clearrec kann sie dort gerade nicht finden oder nicht fertigstellen. Der Ordner bleibt, wie er ist, damit die Aufnahme nicht verloren geht. clearrec versucht es bei jedem Öffnen noch mal.</string>
+    <string name="give_up_trim">Zuschneiden aufgeben…</string>
+    <string name="give_up_trim_title">Zuschneiden aufgeben?</string>
+    <string name="give_up_trim_text">Das Original ist vielleicht schon gelöscht. Wenn du aufgibst, sucht clearrec nicht mehr nach der gekürzten Aufnahme, und sie kann endgültig verloren sein. clearrec löscht jetzt keine Datei.</string>
+    <string name="give_up">Aufgeben</string>
+    <string name="trim_given_up">Zuschneiden aufgegeben. Du kannst den Ordner jetzt ändern.</string>
     <string name="change_anyway">Trotzdem wechseln</string>
     <string name="no_folder_picker">Auf diesem Gerät gibt es keine App, mit der du Ordner wählen kannst.</string>
     <string name="folder_refused_title">Ordner geht nicht</string>

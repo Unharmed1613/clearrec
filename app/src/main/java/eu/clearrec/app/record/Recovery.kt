@@ -2,6 +2,7 @@ package eu.clearrec.app.record
 
 import android.net.Uri
 import android.util.Log
+import eu.clearrec.app.edit.TrimNote
 import eu.clearrec.app.edit.UnfinishedTrims
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
@@ -88,6 +89,10 @@ class ActiveRecordings(private val dir: File) {
         live.remove(note.file)
     }
 
+    /** The access to [location] must not be given up. A note that cannot be read now may be about any. */
+    fun needs(location: String): Boolean =
+        all().any { if (it.recording == null) !it.damaged else it.recording.location == location }
+
     /** False if it was dealt with since it was listed. */
     fun isOpen(note: Note): Boolean = note.file.exists()
 
@@ -144,11 +149,13 @@ internal fun saveNote(file: File, write: DataOutputStream.() -> Unit) {
 
 /**
  * Turns interrupted recordings into normal ones and ends interrupted [trims]. [storeAt] gives the
- * store of a location.
+ * store of a location. [onRepaired] is called without its lock when a recording there no longer
+ * waits for the recovery.
  */
 class Recovery(
     private val active: ActiveRecordings,
     private val trims: UnfinishedTrims? = null,
+    private val onRepaired: suspend (location: String) -> Unit = {},
     private val storeAt: (location: String) -> RecordingStore,
 ) : UnfinishedRecordings {
     private val running = Mutex()
@@ -175,6 +182,7 @@ class Recovery(
                     val store = storeAt(recording.location)
                     val rescued = active.locked(recording.location) { recover(note, recording, store) }
                     if (rescued != null) _rescued.update { it + rescued }
+                    onRepaired(recording.location)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -189,6 +197,22 @@ class Recovery(
     override suspend fun <T> withFinished(
         store: RecordingStore,
         affects: (folder: FolderPath, uri: String) -> Boolean,
+        below: FolderPath?,
+        change: suspend () -> T,
+    ): T {
+        val ended = mutableListOf<Pair<TrimNote, Boolean>>()
+        try {
+            return locked(store, affects, below, { note, replaced -> ended += note to replaced }, change)
+        } finally {
+            trims?.tellEnded(ended)
+        }
+    }
+
+    private suspend fun <T> locked(
+        store: RecordingStore,
+        affects: (folder: FolderPath, uri: String) -> Boolean,
+        below: FolderPath?,
+        onTrimEnded: (TrimNote, Boolean) -> Unit,
         change: suspend () -> T,
     ): T = active.locked(store.location) {
         fun ActiveRecording.isAffected() = location == store.location && affects(FolderPath.parse(folder), uri)
@@ -205,7 +229,7 @@ class Recovery(
                 note.recording?.takeIf { it.isAffected() }?.let { recover(note, it, store) }
             }
             // A temporary file may be the only copy, so its folder must not be renamed.
-            trims?.settle(store, affects)
+            if (below != null) trims?.settle(store, below, onTrimEnded)
         }
         change()
     }

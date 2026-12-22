@@ -1,7 +1,12 @@
 package eu.clearrec.app.storage
 
 import android.provider.DocumentsContract
+import eu.clearrec.app.ClearRecApp
+import eu.clearrec.app.core.AudioFormat
+import eu.clearrec.app.core.wavHeader
 import eu.clearrec.app.data.Settings
+import eu.clearrec.app.record.ActiveRecording
+import java.io.FileOutputStream
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -100,6 +105,34 @@ class StoreProviderTest {
         provider.releaseUnneeded(granted.toString())
         assertFalse(isGranted())
         clearTestRoot()
+    }
+
+    /** With what the app itself uses. */
+    @Test
+    fun theAccessIsKeptUntilAnInterruptedRecordingIsRepaired() = runBlocking {
+        val app = context.applicationContext as ClearRecApp
+        clearTestRoot()
+        testRoot.mkdirs()
+        val granted = grantedTree()
+        fun isGranted() = context.contentResolver.persistedUriPermissions.any { it.uri == granted }
+        app.stores.choose(granted)
+        val store = app.stores.current()
+        val ref = store.record(FolderPath.ROOT, "a")
+        store.openWrite(ref).use { FileOutputStream(it.fileDescriptor).write(wavHeader(AudioFormat(), 0)) }
+        val note = app.activeRecordings.register(ActiveRecording(store.location, "", ref.name, ref.uri.toString()))
+        app.activeRecordings.save(note)
+        try {
+            app.stores.choose(null)
+            assertTrue(isGranted())
+            app.activeRecordings.release(note)
+            app.recovery.run()
+            assertEquals(listOf("a"), app.recovery.rescued.value.map { it.name })
+            assertFalse(isGranted())
+        } finally {
+            app.activeRecordings.remove(note)
+            app.recovery.acknowledgeRescued()
+            clearTestRoot()
+        }
     }
 
     @Test

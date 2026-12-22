@@ -10,9 +10,12 @@ data class FolderPath(val segments: List<String>) {
 
     operator fun plus(name: String) = FolderPath(segments + name)
 
+    /** Also true for [folder] itself. */
+    fun isIn(folder: FolderPath): Boolean = segments.take(folder.segments.size) == folder.segments
+
     /** This path after [from] became [to]; null if it is neither [from] nor below it. */
     fun rebased(from: FolderPath, to: FolderPath): FolderPath? {
-        if (segments.take(from.segments.size) != from.segments) return null
+        if (!isIn(from)) return null
         return FolderPath(to.segments + segments.drop(from.segments.size))
     }
 

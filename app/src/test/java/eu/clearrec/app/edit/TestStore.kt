@@ -11,6 +11,7 @@ import eu.clearrec.app.storage.RecordingStore
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StorageException
 import eu.clearrec.app.storage.StoredFile
+import eu.clearrec.app.storage.takenNames
 import java.io.File
 import java.io.RandomAccessFile
 import java.time.Instant
@@ -45,6 +46,16 @@ class TestStore(
     var cannotLookUpTemporary = false
     var cannotRename = false
 
+    /** Like a plain rename of files: whatever has the name is replaced. */
+    var renameOverwrites = false
+
+    /** Name of a file that exists but is not listed yet. */
+    var unlisted: String? = null
+
+    /** Beside the root, which holds all files. */
+    var folders = emptyList<String>()
+    var unlistableFolder: String? = null
+
     private val ids = mutableMapOf<String, Int>()
     private var nextId = 0
 
@@ -72,7 +83,9 @@ class TestStore(
 
     override suspend fun listFiles(folder: FolderPath): List<StoredFile> {
         onStep("list")
-        return files().filter { !(hidesTemporary && ".tmp" in it.name) }.map(::storedOf) +
+        if (folder.toString() == unlistableFolder) throw StorageException(StorageError.FAILED)
+        if (!folder.isRoot) return emptyList()
+        return files().filter { !(hidesTemporary && ".tmp" in it.name) && it.name != unlisted }.map(::storedOf) +
             deleted.filter { staleListing }.map { StoredFile(it.ref, it.sizeBytes, it.modified) }
     }
 
@@ -87,7 +100,7 @@ class TestStore(
         StoredFile(refOf(file), file.length(), Instant.ofEpochMilli(file.lastModified()))
 
     override suspend fun createRecording(folder: FolderPath, name: String): RecordingRef = step("create") {
-        refOf(File(dir, onCreate(name) + ".wav").also { check(it.createNewFile()) })
+        refOf(File(dir, uniqueName(onCreate(name), names()) + ".wav").also { check(it.createNewFile()) })
     }
 
     override suspend fun openRead(ref: RecordingRef): ParcelFileDescriptor {
@@ -102,14 +115,25 @@ class TestStore(
     }
 
     override suspend fun rename(ref: RecordingRef, newName: String): RecordingRef = step("rename") {
-        val file = fileOf(ref)
-        val target = File(dir, uniqueName(newName, files().map { it.name.removeSuffix(".wav") }.toSet()) + ".wav")
-        check(file.renameTo(target))
-        ids.remove(file.name)?.let { ids[target.name] = it }
-        refOf(target)
+        relabel(ref, newName, names())
     }
 
-    override suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String) = rename(ref, newName)
+    private fun names() = files().map { it.name.removeSuffix(".wav") }.toSet()
+
+    private fun relabel(ref: RecordingRef, newName: String, taken: Set<String>): RecordingRef {
+        val file = fileOf(ref)
+        val used = if (renameOverwrites) taken else taken + names()
+        val target = File(dir, uniqueName(newName, used) + ".wav")
+        if (renameOverwrites) target.delete()
+        check(file.renameTo(target))
+        ids.remove(file.name)?.let { ids[target.name] = it }
+        return refOf(target)
+    }
+
+    override suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String): RecordingRef {
+        val taken = takenNames(listFiles(ref.folder).map { it.ref }, deletedUri) { lookUp(ref.folder, deletedUri) }
+        return step("rename") { relabel(ref, newName, taken) }
+    }
 
     override suspend fun checkRenamable(ref: RecordingRef) {
         if (cannotRename) throw StorageException(StorageError.CANNOT_RENAME)
@@ -135,7 +159,11 @@ class TestStore(
         override fun close() = open.close()
     }
 
-    override suspend fun listFolders(folder: FolderPath) = emptyList<String>()
+    override suspend fun listFolders(folder: FolderPath): List<String> {
+        if (folder.toString() == unlistableFolder) throw StorageException(StorageError.FAILED)
+        return if (folder.isRoot) folders else emptyList()
+    }
+
     override suspend fun createFolder(parent: FolderPath, name: String) = throw UnsupportedOperationException()
     override suspend fun renameFolder(folder: FolderPath, newName: String) = throw UnsupportedOperationException()
     override suspend fun deleteFolder(folder: FolderPath) = throw UnsupportedOperationException()

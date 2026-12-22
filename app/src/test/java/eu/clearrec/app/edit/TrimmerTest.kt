@@ -58,6 +58,8 @@ class TrimmerTest {
     private lateinit var recovery: Recovery
     private var playable = true
     private var forgotten = false
+    private var positionsFail = false
+    private val ended = mutableListOf<String>()
     private var sync: (FileDescriptor) -> Unit = { it.sync() }
 
     @Before
@@ -68,7 +70,7 @@ class TrimmerTest {
         this.store = store
         store.onStep = {}
         active = ActiveRecordings(File(folder.root, "active"))
-        trims = UnfinishedTrims(notes, active) { store }
+        trims = UnfinishedTrims(notes, active, { note, replaced -> if (replaced) ended += note.name }, { store }) { store }
         recovery = Recovery(active, trims) { store }
         playable = true
         forgotten = false
@@ -79,6 +81,7 @@ class TrimmerTest {
             recovery.withFinished(store, { _, uri -> uri == ref.uri.toString() }) { change(store) }
 
         override suspend fun forgetPosition(ref: RecordingRef) {
+            if (positionsFail) throw StorageException(StorageError.FAILED)
             forgotten = true
         }
 
@@ -345,7 +348,10 @@ class TrimmerTest {
         assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
         start()
         runBlocking { recovery.run() }
-        assertReplaced()
+        // The name does not look free, and overwriting would be worse.
+        assertEquals(setOf("a (2).wav"), files())
+        assertArrayEquals(expected, content("a (2)"))
+        assertEquals(emptyList<String>(), openNotes())
     }
 
     @Test
@@ -433,12 +439,202 @@ class TrimmerTest {
     fun aFileWithADamagedNoteIsNeitherHiddenNorDeleted() {
         dieBetweenDeletionAndName()
         File(notes, openNotes().single()).writeBytes(ByteArray(3))
-        runBlocking { recovery.run() }
-        assertEquals(1, files().size)
         changeFolder()
         assertEquals(setOf("a.wav"), files())
         assertArrayEquals(expected, content("a"))
         assertEquals(emptyList<String>(), openNotes())
+    }
+
+    /** No change of a folder reaches the root. */
+    @Test
+    fun theRecoveryShowsAFileWithADamagedNote() {
+        dieBetweenDeletionAndName()
+        File(notes, openNotes().single()).writeBytes(ByteArray(3))
+        store.folders = listOf("x")
+        store.unlistableFolder = "x"
+        runBlocking { recovery.run() }
+        assertEquals(setOf("a.wav"), files())
+        assertArrayEquals(expected, content("a"))
+        assertEquals(emptyList<String>(), openNotes())
+    }
+
+    @Test
+    fun aDamagedNoteDoesNotStopOtherChanges() {
+        val source = record()
+        notes.mkdirs()
+        File(notes, "0f8fad5b-d9cb-469f-a165-70867728950e").writeBytes(ByteArray(3))
+        store.folders = listOf("x")
+        store.unlistableFolder = "x"
+        trim(source, TrimMode.REPLACE)
+        assertArrayEquals(expected, content("a"))
+    }
+
+    /** With such uris a new file with the old name looks like the one that was deleted. */
+    @Test
+    fun anotherFileWithTheOldNameIsNeverOverwritten() {
+        val other = expected.copyOf(1000)
+        for (unlisted in listOf(null, "a.wav")) {
+            start(TestStore(dir).apply { renameOverwrites = true })
+            dir.listFiles()!!.forEach { it.delete() }
+            dieBetweenDeletionAndName()
+            record(content = other)
+            store.unlisted = unlisted
+            runBlocking { recovery.run() }
+            assertEquals("$unlisted", setOf("a.wav", "a (2).wav"), files())
+            assertArrayEquals(other, content("a"))
+            assertArrayEquals(expected, content("a (2)"))
+        }
+    }
+
+    /** It would hide the only copy for good, or delete it. */
+    @Test
+    fun aFolderIsNotChangedWhileTheOnlyCopyInItCannotBeFound() {
+        dieBetweenDeletionAndName()
+        store.hidesTemporary = true
+        store.cannotLookUpTemporary = true
+        var changed = false
+        val error = errorOf { runBlocking { recovery.withFinished(store, { _, _ -> true }, FolderPath.ROOT) { changed = true } } }
+        assertFalse(changed)
+        assertEquals(StorageError.TRIM_BLOCKS, error)
+        assertEquals(1, openNotes().size)
+        // Another folder is not affected, nor is a single file.
+        runBlocking { recovery.withFinished(store, { _, _ -> false }, FolderPath("x")) { changed = true } }
+        assertTrue(changed)
+        changed = false
+        runBlocking { recovery.withFinished(store, { _, uri -> uri == "b" }) { changed = true } }
+        assertTrue(changed)
+    }
+
+    /** What cannot be found stays lost, but nothing is deleted, and the folder is free again. */
+    @Test
+    fun givingUpRemovesOnlyTheNote() {
+        dieBetweenDeletionAndName()
+        val hidden = files()
+        store.hidesTemporary = true
+        store.cannotLookUpTemporary = true
+        runBlocking { trims.giveUp(store.location, FolderPath("x")) }
+        runBlocking { trims.giveUp("elsewhere", FolderPath.ROOT) }
+        assertEquals(1, openNotes().size)
+        runBlocking { trims.giveUp(store.location, FolderPath.ROOT) }
+        assertEquals(emptyList<String>(), openNotes())
+        changeFolder()
+        assertEquals(hidden, files())
+    }
+
+    @Test
+    fun aTrimEndedByAFolderChangeIsTold() {
+        dieBetweenDeletionAndName()
+        assertEquals(emptyList<String>(), ended)
+        changeFolder()
+        assertReplaced()
+        assertEquals(listOf("a"), ended)
+    }
+
+    /** Where the folder that is changed is not the one with the damaged note. */
+    @Test
+    fun aDamagedNoteIsOnlyLookedForWhereSomethingChanges() {
+        notes.mkdirs()
+        File(notes, "0f8fad5b-d9cb-469f-a165-70867728950e").writeBytes(ByteArray(3))
+        store.folders = listOf("x", "y")
+        store.unlistableFolder = "x"
+        var changed = false
+        runBlocking { recovery.withFinished(store, { _, _ -> true }, FolderPath("y")) { changed = true } }
+        assertTrue(changed)
+    }
+
+    @Test
+    fun aCopyThatGotItsNameCountsEvenIfThatFailed() {
+        for (stable in listOf(false, true)) {
+            start(TestStore(dir, stable))
+            dir.listFiles()!!.forEach { it.delete() }
+            store.onStep = { if (it == "rename done") throw StorageException(StorageError.FAILED) }
+            assertEquals("a (trimmed)", trim(record(), TrimMode.COPY).name)
+            assertEquals(setOf("a.wav", "a (trimmed).wav"), files())
+            assertArrayEquals(expected, content("a (trimmed)"))
+            assertEquals(emptyList<String>(), openNotes())
+        }
+    }
+
+    @Test
+    fun aPositionThatCannotBeForgottenDoesNotHideTheSuccess() {
+        positionsFail = true
+        assertEquals("a", trim(record(), TrimMode.REPLACE).name)
+        assertReplaced()
+    }
+
+    private fun refuseToRename() {
+        store.onStep = { if (it == "rename") throw StorageException(StorageError.FAILED) }
+    }
+
+    /** Dies at every step of the recovery that has to copy; [cut] as if in the middle of writing. */
+    @Test
+    fun whereverTheProcessEndsNoIncompleteCopyIsLeft() {
+        for (stable in listOf(false, true)) for (cut in listOf(false, true)) {
+            var step = 0
+            while (true) {
+                start(TestStore(dir, stable))
+                dir.listFiles()!!.forEach { it.delete() }
+                refuseToRename()
+                assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
+                start()
+                var count = 0
+                var last = ""
+                var checked = false
+                store.onStep = {
+                    last = it
+                    if (it == "date") checked = true
+                    if (count++ >= step) throw ProcessDeath()
+                    if (it == "rename") throw StorageException(StorageError.FAILED)
+                }
+                val died = try {
+                    runBlocking { recovery.run() }
+                    false
+                } catch (_: ProcessDeath) {
+                    true
+                }
+                val what = "stable $stable, cut $cut, step $step $last"
+                assertTrue(what, dir.listFiles()!!.any { it.readBytes().contentEquals(expected) })
+                val hasBoth = files().any { ".tmp" in it } && "a.wav" in files()
+                if (cut && hasBoth && !checked) RandomAccessFile(File(dir, "a.wav"), "rw").use { it.setLength(minOf(it.length(), 100_000)) }
+                start()
+                refuseToRename()
+                runBlocking { recovery.run() }
+                assertEquals(what, emptyList<String>(), openNotes())
+                // Before its uri is noted, the new file is still empty, and nobody knows whose it is.
+                val name = if (last == "create done") "a (2)" else "a"
+                if (last == "create done") assertEquals(0, content("a").size)
+                assertEquals(what, setOf("a.wav", "$name.wav"), files())
+                assertArrayEquals(what, expected, content(name))
+                if (!died) break
+                step++
+            }
+            assertTrue("$step steps", step >= 9)
+        }
+    }
+
+    /** The incomplete copy is gone, and a new recording has its name and uri. */
+    @Test
+    fun onlyTheOwnIncompleteCopyIsRemoved() {
+        refuseToRename()
+        assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
+        start()
+        store.onStep = {
+            if (it == "write") throw ProcessDeath()
+            if (it == "rename") throw StorageException(StorageError.FAILED)
+        }
+        try {
+            runBlocking { recovery.run() }
+        } catch (_: ProcessDeath) {
+        }
+        assertEquals(2, files().size)
+        val other = wavHeader(AudioFormat(), 1000) + ByteArray(1000)
+        record(content = other)
+        start()
+        refuseToRename()
+        runBlocking { recovery.run() }
+        assertEquals(setOf("a.wav", "a (2).wav"), files())
+        assertArrayEquals(other, content("a"))
+        assertArrayEquals(expected, content("a (2)"))
     }
 
     @Test
@@ -488,7 +684,7 @@ class TrimmerTest {
         assertReplaced()
     }
 
-    private fun changeFolder() = runBlocking { recovery.withFinished(store, { _, _ -> true }) { } }
+    private fun changeFolder() = runBlocking { recovery.withFinished(store, { _, _ -> true }, FolderPath.ROOT) { } }
 
     @Test
     fun aFileThatIsNoLongerTheSameIsLeftAlone() {

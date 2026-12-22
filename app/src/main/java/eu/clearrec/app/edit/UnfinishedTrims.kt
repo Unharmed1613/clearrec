@@ -29,6 +29,7 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.UTFDataFormatException
+import java.nio.ByteBuffer
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -43,7 +44,8 @@ private const val COPY_BYTES = 256 * 1024
  *
  * [replaces]: the temporary file is complete and is to take the place of the original, which may
  * be deleted already; the values that start with "temporary" describe it from then on. [deleted]:
- * the original certainly is, so the temporary file is the only copy.
+ * the original certainly is, so the temporary file is the only copy. [copyUri]: where that is
+ * being copied to because it cannot be renamed; empty if it is not.
  */
 data class TrimNote(
     val id: String,
@@ -58,14 +60,20 @@ data class TrimNote(
     val temporaryBytes: Long = 0,
     val temporaryModified: Long = 0,
     val deleted: Boolean = false,
-)
+    val copyUri: String = "",
+) {
+    internal fun describing(temporary: StoredFile) = copy(
+        temporaryUri = temporary.ref.uri.toString(),
+        temporaryBytes = temporary.sizeBytes, temporaryModified = temporary.modified.toEpochMilli(),
+    )
+}
 
 /** What is on the storage once a trim has ended. */
 internal sealed interface TrimOutcome {
     /** The original is still there and the temporary file gone. */
     data object Original : TrimOutcome
 
-    /** The original is gone, and [ref] has taken its place. */
+    /** The original is gone, and [ref] has taken its place; or [ref] is the copy that was wanted. */
     data class Replaced(val ref: RecordingRef) : TrimOutcome
 
     /** Neither the original nor what replaces it can be found. The note is kept. */
@@ -75,12 +83,13 @@ internal sealed interface TrimOutcome {
 /**
  * Notes in [dir], one file each, from before a temporary file is created until it has its final
  * name or is deleted. [recordings] has the lock of each location. [onEnded] is called without
- * that lock when [settleAll] has ended a trim.
+ * that lock when a trim was ended after a restart.
  */
 class UnfinishedTrims(
     private val dir: File,
     private val recordings: ActiveRecordings,
     private val onEnded: suspend (note: TrimNote, replaced: Boolean) -> Unit = { _, _ -> },
+    private val currentStore: suspend () -> RecordingStore? = { null },
     private val storeAt: (location: String) -> RecordingStore,
 ) {
     /** Ids of those this process is still working on. */
@@ -108,10 +117,8 @@ class UnfinishedTrims(
     }
 
     /** To be called when [temporary] is complete, before the original is deleted. */
-    fun replaces(note: TrimNote, temporary: StoredFile): TrimNote = note.copy(
-        replaces = true, temporaryUri = temporary.ref.uri.toString(),
-        temporaryBytes = temporary.sizeBytes, temporaryModified = temporary.modified.toEpochMilli(),
-    ).also(::save)
+    fun replaces(note: TrimNote, temporary: StoredFile): TrimNote =
+        note.describing(temporary).copy(replaces = true).also(::save)
 
     /** The temporary file has its final name or is gone. */
     fun remove(note: TrimNote) {
@@ -136,12 +143,25 @@ class UnfinishedTrims(
         }
     }
 
+    /**
+     * Forgets the trims in [folder] of [location] and below that may exist only as a temporary
+     * file. Deletes no other file, but if that one is hidden, nobody will show it any more.
+     */
+    suspend fun giveUp(location: String, folder: FolderPath) = withContext(Dispatchers.IO) {
+        recordings.locked(location) {
+            readable().filter { it.replaces && it.location == location && it.id !in live }
+                .filter { FolderPath.parse(it.folder).isIn(folder) }
+                .forEach(::remove)
+        }
+    }
+
     /** Never throws. What cannot be reached now is kept for the next call. */
     suspend fun settleAll() = withContext(Dispatchers.IO) {
         for (found in readable()) {
             if (found.id in live) continue
             try {
                 val store = storeAt(found.location)
+                if (found.copyUri.isNotEmpty()) removeIncompleteCopy(found, store)
                 // Another call may have been faster, or a trim just failed.
                 val (note, outcome) = recordings.locked(found.location) {
                     val now = read(found.id)?.takeIf { it.id !in live } ?: return@locked null
@@ -158,6 +178,18 @@ class UnfinishedTrims(
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Interrupted trim not ended, tried again later", e)
+            }
+        }
+        for (id in ids().filter { it !in live && isDamaged(it) }) uncoverAnywhere(id)
+    }
+
+    /** To be called for what [settle] returned, but without the lock. Never throws. */
+    internal suspend fun tellEnded(trims: List<Pair<TrimNote, Boolean>>) {
+        for ((note, replaced) in trims) {
+            try {
+                onEnded(note, replaced)
+            } catch (e: Exception) {
+                Log.w(TAG, "Not tidied up after a trim", e)
             }
         }
     }
@@ -179,6 +211,8 @@ class UnfinishedTrims(
         val temporary = temporary(note, store).firstOrNull() ?: throw StorageException(StorageError.NOT_FOUND)
         val copy = store.createRecording(temporary.folder, note.name)
         try {
+            // Without it, nobody could tell after a restart that the copy is incomplete.
+            save(note.copy(deleted = true, copyUri = copy.uri.toString()))
             copy(store, temporary, copy, note.temporaryBytes)
         } catch (e: Exception) {
             withContext(NonCancellable) { store.delete(copy) }
@@ -186,7 +220,7 @@ class UnfinishedTrims(
         }
         store.setModified(copy, Instant.ofEpochMilli(note.temporaryModified))
         // Now the temporary file is only a leftover, also after a restart.
-        val leftover = note.copy(replaces = false, deleted = false)
+        val leftover = note.copy(replaces = false, deleted = false, copyUri = "")
         save(leftover)
         try {
             recordings.locked(note.location) { settle(leftover, store) }
@@ -197,6 +231,42 @@ class UnfinishedTrims(
     } finally {
         live -= note.id
     }
+
+    /**
+     * The process ended while it was written. Another file may have got its uri since, so it is
+     * only removed if nothing is in it that is not in the temporary file, too.
+     */
+    private suspend fun removeIncompleteCopy(note: TrimNote, store: RecordingStore) {
+        val temporary = temporary(note, store).firstOrNull() ?: return
+        val copy = store.lookUp(temporary.folder, note.copyUri)
+        val isOwn = copy != null && isStartOf(store, copy.ref, temporary)
+        recordings.locked(note.location) {
+            // Folders may have changed, and a new recording is empty at first.
+            if (read(note.id) != note) return@locked
+            if (isOwn && !recordings.isLive(note.copyUri) && store.lookUp(temporary.folder, note.copyUri) == copy) {
+                store.delete(copy.ref)
+            }
+            save(note.copy(copyUri = ""))
+        }
+    }
+
+    private suspend fun isStartOf(store: RecordingStore, part: RecordingRef, whole: RecordingRef): Boolean =
+        store.openRead(part).use { a ->
+            store.openRead(whole).use { b ->
+                val first = FileInputStream(a.fileDescriptor)
+                val second = DataInputStream(FileInputStream(b.fileDescriptor))
+                val expected = ByteArray(COPY_BYTES)
+                val actual = ByteArray(COPY_BYTES)
+                try {
+                    generateSequence { first.read(actual).takeIf { it >= 0 } }.all { count ->
+                        second.readFully(expected, 0, count)
+                        ByteBuffer.wrap(actual, 0, count) == ByteBuffer.wrap(expected, 0, count)
+                    }
+                } catch (_: EOFException) {
+                    false // It is longer than the whole.
+                }
+            }
+        }
 
     private suspend fun copy(store: RecordingStore, from: RecordingRef, to: RecordingRef, size: Long) {
         store.openRead(from).use { source ->
@@ -216,48 +286,108 @@ class UnfinishedTrims(
     }
 
     /**
-     * For changes within the lock of the location: [affects] gets the folder and the id of each
-     * temporary file. Throws if one of them cannot be dealt with now.
+     * For a change of the folder [below] with all its content, within the lock of the location.
+     * Throws if a temporary file in there cannot be dealt with now. Calls [onSettled] for each
+     * trim that was ended, and whether the original was replaced.
      */
-    internal suspend fun settle(store: RecordingStore, affects: (folder: FolderPath, id: String) -> Boolean) {
+    internal suspend fun settle(store: RecordingStore, below: FolderPath, onSettled: (TrimNote, Boolean) -> Unit) {
         for (id in ids()) {
             val note = try {
                 read(id) ?: continue
             } catch (e: IOException) {
-                uncover(id, isDamaged = e is EOFException || e is UTFDataFormatException, store, affects)
+                val isDamaged = e.meansDamaged()
+                for (file in store.folders(below).flatMap { find(id, it, store) }) {
+                    // The note may well be readable next time.
+                    if (!isDamaged) throw StorageException(StorageError.FAILED)
+                    uncover(id, file, store)
+                }
                 continue
             }
-            if (note.location != store.location || !affects(FolderPath.parse(note.folder), id)) continue
+            if (note.location != store.location || !FolderPath.parse(note.folder).isIn(below)) continue
             if (id in live) throw StorageException(StorageError.IN_USE)
-            // If it is unknown, no temporary file is in the folder, so there is nothing to protect.
-            settle(note, store)
+            onSettled(note, settleOrBlock(note, store) is TrimOutcome.Replaced)
         }
     }
+
+    /** The folder may look empty although the only copy is in it. */
+    private suspend fun settleOrBlock(note: TrimNote, store: RecordingStore): TrimOutcome {
+        if (!note.replaces) return settle(note, store)
+        val outcome = try {
+            // The recovery has to look at an incomplete copy first, which takes too long here.
+            if (note.copyUri.isEmpty()) settle(note, store) else TrimOutcome.Unknown
+        } catch (e: StorageException) {
+            if (e.error == StorageError.LOCATION_GONE) throw e
+            throw StorageException(StorageError.TRIM_BLOCKS, e)
+        }
+        if (outcome == TrimOutcome.Unknown) throw StorageException(StorageError.TRIM_BLOCKS)
+        return outcome
+    }
+
+    private fun IOException.meansDamaged() = this is EOFException || this is UTFDataFormatException
+
+    private fun isDamaged(id: String): Boolean = try {
+        read(id)
+        false
+    } catch (e: IOException) {
+        e.meansDamaged()
+    }
+
+    /** In the present location, as the note does not tell its own. Searched without the lock. */
+    private suspend fun uncoverAnywhere(id: String) {
+        try {
+            val store = currentStore() ?: return
+            val found = store.folders(FolderPath.ROOT, skipsFailures = true).flatMap { folder ->
+                try {
+                    find(id, folder, store)
+                } catch (e: StorageException) {
+                    Log.w(TAG, "Folder not searched", e)
+                    emptyList()
+                }
+            }
+            if (found.isEmpty()) return
+            recordings.locked(store.location) { found.forEach { uncover(id, it, store) } }
+            _settled.update { it + 1 }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "File with a damaged note stays hidden, tried again later", e)
+        }
+    }
+
+    private suspend fun find(id: String, folder: FolderPath, store: RecordingStore): List<RecordingRef> =
+        store.listFiles(folder).map { it.ref }.filter { it.name.contains(id, ignoreCase = true) }
 
     /**
      * Without its note, a temporary file may be the only copy or a leftover. So it is not deleted,
-     * but shown under the name it still tells, before its folder is changed.
+     * but shown under the name it still tells.
      */
-    private suspend fun uncover(
-        id: String, isDamaged: Boolean, store: RecordingStore, affects: (folder: FolderPath, id: String) -> Boolean,
-    ) {
-        for (folder in store.folders().filter { affects(it, id) }) {
-            for (file in store.listFiles(folder).filter { it.ref.name.contains(id, ignoreCase = true) }) {
-                // The note may well be readable next time.
-                if (!isDamaged) throw StorageException(StorageError.FAILED)
-                val name = file.ref.name.replace(id, "", ignoreCase = true).removeSuffix(".tmp")
-                store.rename(file.ref, sanitizeName(name) ?: id)
-                file(id).delete()
-            }
-        }
+    private suspend fun uncover(id: String, file: RecordingRef, store: RecordingStore) {
+        val name = file.name.replace(id, "", ignoreCase = true).removeSuffix(".tmp")
+        store.rename(file, sanitizeName(name) ?: id)
+        file(id).delete()
     }
 
-    private suspend fun RecordingStore.folders(from: FolderPath = FolderPath.ROOT): List<FolderPath> =
-        listOf(from) + listFolders(from).flatMap { folders(from + it) }
+    private suspend fun RecordingStore.folders(from: FolderPath, skipsFailures: Boolean = false): List<FolderPath> {
+        val inside = try {
+            listFolders(from)
+        } catch (e: StorageException) {
+            if (!skipsFailures) throw e
+            Log.w(TAG, "Folder not searched", e)
+            emptyList()
+        }
+        return listOf(from) + inside.flatMap { folders(from + it, skipsFailures) }
+    }
 
-    /** For the trim itself, when something went wrong. */
-    internal suspend fun settleNow(note: TrimNote, store: RecordingStore): TrimOutcome =
-        recordings.locked(note.location) { settle(note, store) }
+    /** For the trim itself, when something went wrong; [copyName] if a copy was to get that name. */
+    internal suspend fun settleNow(note: TrimNote, store: RecordingStore, copyName: String? = null): TrimOutcome =
+        recordings.locked(note.location) {
+            val copy = if (copyName == null || lookUpTemporary(note, store)?.isTemporary(note) == true) {
+                null
+            } else {
+                named(note, copyName, store)
+            }
+            if (copy == null) settle(note, store) else TrimOutcome.Replaced(copy).also { remove(note) }
+        }
 
     /**
      * Only within the lock of the location. The temporary file is deleted only if it was never to
@@ -282,7 +412,7 @@ class UnfinishedTrims(
         }
         // More than one should not exist, but none of them may stay hidden.
         val ref = temporary.map { store.takePlace(it, note.name, note.uri) }.firstOrNull()
-            ?: replacement(note, store)
+            ?: named(note, note.name, store)
             ?: return TrimOutcome.Unknown
         remove(note)
         return TrimOutcome.Replaced(ref)
@@ -290,12 +420,13 @@ class UnfinishedTrims(
 
     /** Found by its uri if it is not listed. */
     private suspend fun temporary(note: TrimNote, store: RecordingStore): List<RecordingRef> {
-        fun StoredFile.isTemporary() = ref.name.contains(note.id, ignoreCase = true)
         val folder = FolderPath.parse(note.folder)
-        return files(folder, store).filter { it.isTemporary() }
-            .ifEmpty { listOfNotNull(lookUpTemporary(note, store)?.takeIf { it.isTemporary() }) }
+        return files(folder, store).filter { it.isTemporary(note) }
+            .ifEmpty { listOfNotNull(lookUpTemporary(note, store)?.takeIf { it.isTemporary(note) }) }
             .map { it.ref }
     }
+
+    private fun StoredFile.isTemporary(note: TrimNote) = ref.name.contains(note.id, ignoreCase = true)
 
     private suspend fun lookUpTemporary(note: TrimNote, store: RecordingStore): StoredFile? =
         if (note.temporaryUri.isEmpty()) null else store.lookUp(FolderPath.parse(note.folder), note.temporaryUri)
@@ -313,11 +444,11 @@ class UnfinishedTrims(
         store.lookUp(FolderPath.parse(note.folder), note.uri)
             ?.let { it.sizeBytes == note.sizeBytes && it.modified.toEpochMilli() == note.modified } == true
 
-    /** The former temporary file, if it got its name before something went wrong. */
-    private suspend fun replacement(note: TrimNote, store: RecordingStore): RecordingRef? {
+    /** The former temporary file, if it got [name] before something went wrong. */
+    private suspend fun named(note: TrimNote, name: String, store: RecordingStore): RecordingRef? {
         // With some providers it keeps its uri.
         lookUpTemporary(note, store)?.takeIf { it.sizeBytes == note.temporaryBytes }?.let { return it.ref }
-        val names = Regex(Regex.escape(note.name) + """( \(\d+\))?""")
+        val names = Regex(Regex.escape(name) + """( \(\d+\))?""")
         val folder = FolderPath.parse(note.folder)
         return files(folder, store).firstOrNull {
             it.ref.name.matches(names) && it.sizeBytes == note.temporaryBytes &&
@@ -352,6 +483,7 @@ class UnfinishedTrims(
         writeLong(note.temporaryBytes)
         writeLong(note.temporaryModified)
         writeBoolean(note.deleted)
+        writeUTF(note.copyUri)
     }
 
     /** Null if it was dealt with. */
@@ -360,6 +492,7 @@ class UnfinishedTrims(
             TrimNote(
                 id, it.readUTF(), it.readUTF(), it.readUTF(), it.readUTF(), it.readLong(), it.readLong(),
                 it.readBoolean(), it.readUTF(), it.readLong(), it.readLong(), it.readBoolean(),
+                it.readUTF(),
             )
         }
     } catch (e: IOException) {

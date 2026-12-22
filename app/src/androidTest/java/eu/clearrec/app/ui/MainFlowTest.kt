@@ -49,6 +49,7 @@ import eu.clearrec.app.TrashContent
 import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.core.wavHeader
+import eu.clearrec.app.data.RecordingMeta
 import eu.clearrec.app.edit.TrimMode
 import eu.clearrec.app.edit.TrimNote
 import eu.clearrec.app.record.RecorderService
@@ -750,18 +751,68 @@ class MainFlowTest {
         assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
     }
 
-    /** Without a grant for [elsewhere], going on is refused, but it was tried. */
-    @Test
-    fun aLocationWithAnUnfinishedTrimIsNotLeftUnasked() {
-        val elsewhere = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Gone")
-        fun interruptedTrim(name: String, hidden: (TrimNote) -> StoredFile): TrimNote = runBlocking {
-            val original = store.listRecordings(folder).single { it.ref.name == name }
+    private fun interruptedTrim(name: String, inside: FolderPath = folder, hidden: (TrimNote) -> StoredFile): TrimNote =
+        runBlocking {
+            val original = store.listRecordings(inside).single { it.ref.name == name }
             val note = app.unfinishedTrims.begin(store, original)
             app.unfinishedTrims.replaces(note, hidden(note)).also {
                 store.delete(original.ref)
                 app.unfinishedTrims.release(it)
             }
         }
+
+    @Test
+    fun aFolderWithALostTrimStaysUntilThatIsGivenUp() {
+        val inner = runBlocking { store.createFolder(folder, "inner") }
+        val gone = StoredFile(runBlocking { store.record(inner, "gone") }, 1000, Instant.EPOCH)
+        val lost = interruptedTrim("gone", inner) { gone }
+        fun folders() = runBlocking { store.listFolders(folder) }
+        try {
+            onMain { viewModel.deleteFolder(inner) }
+            waitFor(R.string.trim_blocks_folder)
+            waitFor(R.string.cancel).performClick()
+            waitUntil("ready") { viewModel.mayChange.value }
+            onMain { viewModel.renameFolder(inner, "other") }
+            waitFor(R.string.trim_blocks_folder)
+            waitFor(R.string.give_up_trim).performClick()
+            waitFor(R.string.give_up_trim_text)
+            assertEquals(listOf("inner"), folders())
+            assertTrue(app.unfinishedTrims.isPending(store.location))
+            waitUntil("ready") { viewModel.mayChange.value }
+            waitFor(R.string.give_up).performClick()
+            waitFor(R.string.trim_given_up)
+            assertFalse(app.unfinishedTrims.isPending(store.location))
+            waitUntil("ready") { viewModel.mayChange.value }
+            onMain { viewModel.deleteFolder(inner) }
+            waitUntil("deleted") { folders().isEmpty() }
+        } finally {
+            app.unfinishedTrims.remove(lost)
+        }
+    }
+
+    /** Only the folder is changed, and the recovery does not run. */
+    @Test
+    fun aTrimEndedByAFolderChangeForgetsThePosition(): Unit = runBlocking {
+        val inner = store.createFolder(folder, "inner")
+        val original = store.record(inner, "a")
+        val key = original.uri.toString()
+        app.db.meta().put(RecordingMeta(key, 900))
+        interruptedTrim("a", inner) { note ->
+            runBlocking {
+                store.record(inner, ".a ${note.id}.tmp", 500)
+                store.listFiles(inner).single { note.id in it.ref.name }
+            }
+        }
+        val renamed = app.recordings.renameFolder(inner, "other")
+        assertEquals(500L, store.listRecordings(renamed).single().durationMs)
+        assertNull(app.db.meta().get(key))
+        assertNull(app.db.meta().get(store.listRecordings(renamed).single().ref.uri.toString()))
+    }
+
+    /** Without a grant for [elsewhere], going on is refused, but it was tried. */
+    @Test
+    fun aLocationWithAnUnfinishedTrimIsNotLeftUnasked() {
+        val elsewhere = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Gone")
         val gone = StoredFile(listed("gone", 1000), 1000, Instant.EPOCH)
         val lost = interruptedTrim("gone") { gone }
         try {
@@ -770,10 +821,26 @@ class MainFlowTest {
             waitFor(R.string.cancel).performClick()
             compose.waitForIdle()
             assertNull(viewModel.notice.value)
-            onMain { viewModel.chooseLocation(elsewhere) }
+            // As long as that takes, there is a sign of it.
+            runBlocking {
+                app.activeRecordings.locked(store.location) {
+                    onMain { viewModel.chooseLocation(elsewhere) }
+                    waitFor(hasContentDescription(text(R.string.working)))
+                    assertFalse(viewModel.mayChange.value)
+                }
+            }
             waitFor(R.string.change_anyway).performClick()
             waitFor(R.string.folder_refused)
             waitFor(R.string.ok).performClick()
+            assertTrue(app.unfinishedTrims.isPending(store.location))
+            onMain { viewModel.chooseLocation(elsewhere) }
+            waitFor(R.string.give_up_trim).performClick()
+            waitFor(R.string.give_up_trim_text)
+            waitUntil("ready") { viewModel.mayChange.value }
+            waitFor(R.string.give_up).performClick()
+            waitFor(R.string.folder_refused)
+            waitFor(R.string.ok).performClick()
+            assertFalse(app.unfinishedTrims.isPending(store.location))
         } finally {
             app.unfinishedTrims.remove(lost)
         }

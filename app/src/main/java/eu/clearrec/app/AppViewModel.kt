@@ -84,7 +84,13 @@ sealed interface Dialog {
     data class SaveTrim(val ref: RecordingRef) : Dialog
 
     /** The storage location is to become [tree], but a trim in the present one is not finished. */
-    data class LeaveTrim(val tree: Uri?) : Dialog
+    data class LeaveTrim(val location: String, val tree: Uri?) : Dialog
+
+    /** [folder] cannot be renamed or deleted now, see [StorageError.TRIM_BLOCKS]. */
+    data class BlockedByTrim(val location: String, val folder: FolderPath) : Dialog
+
+    /** Forget the unfinished trims in [folder] of [location]? [leave] is what it is for, if not for a folder. */
+    data class GiveUpTrim(val location: String, val folder: FolderPath, val leave: LeaveTrim? = null) : Dialog
     data class EmptyTrash(val refs: List<RecordingRef>) : Dialog
 
     /** [name] is null if the provider does not tell. */
@@ -487,17 +493,32 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun createFolder(parent: FolderPath, name: String) = change { app.recordings.createFolder(parent, name) }
 
     fun renameFolder(folder: FolderPath, name: String) = change {
-        val renamed = app.recordings.renameFolder(folder, name)
+        val renamed = unlessTrimBlocks(folder) { app.recordings.renameFolder(folder, name) } ?: return@change
         if (_state.value.screen == Screen.Library(folder)) show(Screen.Library(renamed))
     }
 
     fun deleteFolder(folder: FolderPath) = change {
-        if (app.recordings.deleteFolder(folder)) {
+        if (unlessTrimBlocks(folder) { app.recordings.deleteFolder(folder) } ?: return@change) {
             _message.value = Message(R.string.folder_deleted, folder.name)
             if (_state.value.screen == Screen.Library(folder)) show(Screen.Library(folder.parent))
         } else {
             report(Notice.FolderNotEmpty)
         }
+    }
+
+    /** Null if a trim is in the way; the user is told and can give it up. */
+    private suspend fun <T : Any> unlessTrimBlocks(folder: FolderPath, action: suspend () -> T): T? = try {
+        action()
+    } catch (e: StorageException) {
+        if (e.error != StorageError.TRIM_BLOCKS) throw e
+        Log.w(TAG, "Folder not changed", e)
+        _dialog.value = Dialog.BlockedByTrim(app.stores.current().location, folder)
+        null
+    }
+
+    fun giveUpTrim(question: Dialog.GiveUpTrim) = change {
+        app.unfinishedTrims.giveUp(question.location, question.folder)
+        if (question.leave != null) chooseLocation(question.leave.tree) else _message.value = Message(R.string.trim_given_up)
     }
 
     fun rename(ref: RecordingRef, name: String) = change {
@@ -623,11 +644,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
      */
     fun chooseLocation(tree: Uri?, despiteTrim: Boolean = false) {
         if (!mayChooseLocation()) return
-        changes.launch {
+        // It may take a while.
+        changing.update { it + 1 }
+        held.update { it + 1 }
+        changes.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                if (!despiteTrim && leavesTrim(tree)) {
-                    _dialog.value = Dialog.LeaveTrim(tree)
-                    return@launch
+                if (!despiteTrim) {
+                    leftTrim(tree)?.let {
+                        _dialog.value = Dialog.LeaveTrim(it, tree)
+                        return@launch
+                    }
                 }
                 // Something may have started meanwhile.
                 if (!mayChooseLocation()) return@launch
@@ -637,16 +663,20 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 Log.w(TAG, "Location not changed", e)
                 val refused = e.error == StorageError.NO_ACCESS
                 report(if (refused) Notice.FolderRefused else Notice.StorageFailed(e.error))
+            } finally {
+                changing.update { it - 1 }
+                held.update { it - 1 }
             }
         }
     }
 
-    private suspend fun leavesTrim(tree: Uri?): Boolean {
+    /** The present location if a trim there is not finished and cannot be now. */
+    private suspend fun leftTrim(tree: Uri?): String? {
         val present = app.stores.chosenLocation()
         fun isPending() = present != app.stores.locationOf(tree) && app.unfinishedTrims.isPending(present)
-        if (!isPending()) return false
+        if (!isPending()) return null
         app.recovery.run()
-        return isPending()
+        return present.takeIf { isPending() }
     }
 
     // Access to what this installation did not create

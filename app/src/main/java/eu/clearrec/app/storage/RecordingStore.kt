@@ -55,6 +55,9 @@ enum class StorageError {
     /** The original is deleted, or may be, but the trimmed recording does not have its name yet. */
     TRIM_UNFINISHED,
 
+    /** The folder may hold the only copy of a trimmed recording, which cannot be finished now. */
+    TRIM_BLOCKS,
+
     /** The provider of the folder cannot rename files. */
     CANNOT_RENAME,
     STORAGE_FULL,
@@ -66,6 +69,20 @@ class StorageException(val error: StorageError, cause: Throwable? = null) :
 
 /** A file as it is, also a hidden one. */
 data class StoredFile(val ref: RecordingRef, val sizeBytes: Long, val modified: Instant)
+
+/**
+ * The names of the [listed] files that are really taken, once the one with [deletedUri] was deleted.
+ * It may still be listed, but another file may also have got its name and uri. [lookUp] tells.
+ */
+internal inline fun takenNames(listed: List<RecordingRef>, deletedUri: String, lookUp: () -> StoredFile?): Set<String> {
+    val others = listed.filter { it.uri.toString() != deletedUri }.mapTo(mutableSetOf()) { it.name }
+    return try {
+        // It need not be listed yet.
+        lookUp()?.let { others + it.ref.name } ?: others
+    } catch (_: StorageException) {
+        listed.mapTo(mutableSetOf()) { it.name }
+    }
+}
 
 /**
  * Recordings and folders in one storage location. Every function throws [StorageException].
@@ -119,7 +136,7 @@ interface RecordingStore {
     /** Fails with [StorageError.CANNOT_RENAME] if [rename] certainly would. */
     suspend fun checkRenamable(ref: RecordingRef)
 
-    /** A [rename] to the name of a file that is deleted, even if [deletedUri] is still listed. */
+    /** A [rename] to the name of a file that was deleted, even if [deletedUri] is still listed. */
     suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String): RecordingRef
 
     /** Does nothing if the storage does not allow it. */
@@ -209,7 +226,9 @@ abstract class TreeStore<N : Any> : RecordingStore {
         childrenOf(folder).filter { !it.isFolder }.map { stored(folder, it, it.size) }
     }
 
-    override suspend fun lookUp(folder: FolderPath, uri: String) = io {
+    override suspend fun lookUp(folder: FolderPath, uri: String) = io { lookUpNow(folder, uri) }
+
+    private fun lookUpNow(folder: FolderPath, uri: String): StoredFile? =
         try {
             val file = findFile(
                 RecordingRef(folder, "", Uri.parse(uri)),
@@ -219,7 +238,6 @@ abstract class TreeStore<N : Any> : RecordingStore {
         } catch (e: Exception) {
             e.toStorageException().let { if (it.error == StorageError.NOT_FOUND) null else throw it }
         }
-    }
 
     /** Not every provider hands out a file with a size, but then something has to come out of it. */
     private fun ParcelFileDescriptor.sizeOr(listed: Long): Long {
@@ -290,7 +308,8 @@ abstract class TreeStore<N : Any> : RecordingStore {
 
     override suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String) = change {
         val folder = require(ref.folder)
-        val taken = children(folder).filter { it.uri.toString() != deletedUri }.names(EXTENSION)
+        val listed = children(folder).filter { it.fileName.endsWith(EXTENSION, ignoreCase = true) }
+        val taken = takenNames(listed.map { ref(ref.folder, it) }, deletedUri) { lookUpNow(ref.folder, deletedUri) }
         ref(ref.folder, relabel(findFile(ref, folder), folder, newName, EXTENSION, taken))
     }
 
@@ -353,9 +372,7 @@ abstract class TreeStore<N : Any> : RecordingStore {
         throw StorageException(StorageError.FAILED)
     }
 
-    private fun N.names(extension: String): Set<String> = children(this).names(extension)
-
-    private fun List<N>.names(extension: String): Set<String> = map { it.fileName }
+    private fun N.names(extension: String): Set<String> = children(this).map { it.fileName }
         .filter { it.endsWith(extension, ignoreCase = true) }
         .mapTo(mutableSetOf()) { it.dropLast(extension.length) }
 

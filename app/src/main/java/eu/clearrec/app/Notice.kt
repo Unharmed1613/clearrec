@@ -89,6 +89,7 @@ fun StorageError.text(): NoticeText = when (this) {
         NoticeText(R.string.failed, R.string.storage_location_gone, NoticeAction.CHOOSE_FOLDER)
     StorageError.IN_USE -> NoticeText(R.string.failed, R.string.storage_in_use)
     StorageError.CHANGED -> NoticeText(R.string.failed, R.string.storage_changed)
+    StorageError.TRIM_BLOCKS -> NoticeText(R.string.trim_unfinished_title, R.string.trim_blocks_folder)
     StorageError.CANNOT_RENAME -> NoticeText(R.string.failed, R.string.storage_cannot_rename)
     StorageError.TRIM_UNFINISHED -> NoticeText(R.string.trim_unfinished_title, R.string.trim_unfinished)
     StorageError.STORAGE_FULL -> NoticeText(R.string.failed, R.string.storage_full)

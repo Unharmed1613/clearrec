@@ -24,12 +24,15 @@ interface UnfinishedRecordings {
      * recordings are repaired for that; one without any audio is gone afterwards. No recording
      * starts in this location until [change] is through, so it has to be quick.
      *
+     * [below] is the folder that is changed with all its content; null if it is a single file.
+     *
      * Throws without calling [change] if one is being recorded ([StorageError.IN_USE]) or
      * cannot be repaired now.
      */
     suspend fun <T> withFinished(
         store: RecordingStore,
         affects: (folder: FolderPath, uri: String) -> Boolean,
+        below: FolderPath? = null,
         change: suspend () -> T,
     ): T
 }
@@ -193,11 +196,11 @@ class RecordingRepository(
     }
 
     private suspend fun <T> RecordingStore.withFinished(ref: RecordingRef, change: suspend () -> T): T =
-        unfinished.withFinished(this, { _, uri -> uri == ref.key }, change)
+        unfinished.withFinished(this, { _, uri -> uri == ref.key }, change = change)
 
     /** Everything in [folder] and below. */
     private suspend fun <T> RecordingStore.withFinished(folder: FolderPath, change: suspend () -> T): T =
-        unfinished.withFinished(this, { inside, _ -> inside.rebased(folder, folder) != null }, change)
+        unfinished.withFinished(this, { inside, _ -> inside.isIn(folder) }, below = folder, change)
 
     /** In the trash since now. */
     private fun RecordingStore.trashMeta(ref: RecordingRef, origin: FolderPath, size: Long, modified: Long) =
