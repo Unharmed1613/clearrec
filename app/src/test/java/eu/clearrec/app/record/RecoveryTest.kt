@@ -66,12 +66,24 @@ class RecoveryTest {
         File(dir, "a.tmp").writeText("x")
         assertEquals(emptyList<Any>(), afterRestart())
         // Cut off, and with bytes that are no text.
-        for (content in listOf(byteArrayOf(), byteArrayOf(0, 9, 65), byteArrayOf(0, 1, -1))) {
+        for (content in listOf(byteArrayOf(), byteArrayOf(1, 0, 9, 65), byteArrayOf(1, 0, 1, -1), ByteArray(9))) {
             File(dir, "b").writeBytes(content)
             val note = ActiveRecordings(dir).interrupted().single()
             assertNull(note.recording)
             assertTrue(note.damaged)
         }
+    }
+
+    /** It stands for a recording that a later version of the app can still repair. */
+    @Test
+    fun aNoteOfANewerVersionIsNotDamaged() {
+        ActiveRecordings(dir).begin(first)
+        val file = dir.listFiles()!!.single()
+        file.writeBytes(file.readBytes().also { it[0] = 2 })
+        val note = ActiveRecordings(dir).interrupted().single()
+        assertNull(note.recording)
+        assertFalse(note.damaged)
+        assertTrue(ActiveRecordings(dir).needs("/anywhere"))
     }
 
     @Test

@@ -169,7 +169,7 @@ class TestStore(
     override suspend fun deleteFolder(folder: FolderPath) = throw UnsupportedOperationException()
     override suspend fun move(ref: RecordingRef, target: FolderPath) = throw UnsupportedOperationException()
     override suspend fun moveToTrash(ref: RecordingRef) = throw UnsupportedOperationException()
-    override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath) =
+    override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath, name: String) =
         throw UnsupportedOperationException()
     override suspend fun listTrash() = throw UnsupportedOperationException()
 }

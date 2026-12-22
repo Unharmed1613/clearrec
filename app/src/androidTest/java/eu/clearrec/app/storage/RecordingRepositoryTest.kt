@@ -70,7 +70,7 @@ class RecordingRepositoryTest {
         assertEquals(42L, position(moved))
         val trashed = repository.moveToTrash(moved)
         assertEquals(42L, position(trashed))
-        assertEquals(TrashEntry(store.listTrash().single(), folder, Instant.ofEpochMilli(now.toEpochMilli())),
+        assertEquals(TrashEntry(store.listTrash().single(), folder, "b", Instant.ofEpochMilli(now.toEpochMilli())),
             repository.listTrash().single())
         assertEquals(moved, repository.restore(trashed))
         assertEquals(42L, position(moved))
@@ -99,6 +99,28 @@ class RecordingRepositoryTest {
         val restored = repository.restore(trashed)
         assertEquals(renamed + "b", restored.folder)
         assertEquals(8L, position(restored))
+    }
+
+    @Test
+    fun restoreRemembersTheOriginalName() = runBlocking {
+        val folder = store.createFolder(root, "f")
+        repository.moveToTrash(store.record(root, "a"))
+        val second = repository.moveToTrash(record(folder, "a", 9))
+        assertEquals("a (2)", second.name)
+        val restored = repository.restore(second)
+        assertEquals("a" to folder, restored.name to restored.folder)
+        assertEquals(9L, position(restored))
+    }
+
+    @Test
+    fun aFolderIsOnlyChangedWhereItWasSeen() = runBlocking {
+        val folder = store.createFolder(root, "f")
+        assertFails(StorageError.LOCATION_GONE) { repository.renameFolder(folder, "g", "/elsewhere") }
+        assertFails(StorageError.LOCATION_GONE) { repository.deleteFolder(folder, "/elsewhere") }
+        assertFails(StorageError.LOCATION_GONE) { repository.createFolder(root, "h", "/elsewhere") }
+        assertEquals(listOf("f"), store.listFolders(root))
+        assertEquals(FolderPath("g"), repository.renameFolder(folder, "g", store.location))
+        assertTrue(repository.deleteFolder(FolderPath("g"), store.location))
     }
 
     @Test
@@ -217,10 +239,10 @@ class RecordingRepositoryTest {
         val restoring = CompletableDeferred<Unit>()
         val go = CompletableDeferred<Unit>()
         store = object : RecordingStore by working {
-            override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath): RecordingRef {
+            override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath, name: String): RecordingRef {
                 restoring.complete(Unit)
                 go.await()
-                return working.restoreFromTrash(trashRef, target)
+                return working.restoreFromTrash(trashRef, target, name)
             }
         }
         val restore = async { repository.restore(trashed) }

@@ -89,8 +89,9 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
         // Providers number a taken name in their own way or append another extension.
         val renamed = try {
             rename(created, folder, fileName)
-        } catch (_: Exception) {
-            null
+        } catch (e: Exception) {
+            runCatching { remove(created) }
+            throw e
         }
         if (renamed == null) remove(created)
         return renamed
@@ -105,10 +106,15 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
     }
 
     private fun renamed(node: Doc, fileName: String): Doc {
-        // Null means that the document kept its uri.
-        val uri = DocumentsContract.renameDocument(resolver, node.uri, fileName) ?: node.uri
-        return find(uri) ?: throw FileNotFoundException(uri.toString())
+        val uri = renameDocument(node.uri, fileName)
+        val renamed = find(uri ?: node.uri) ?: throw FileNotFoundException((uri ?: node.uri).toString())
+        // Null means that it failed. That is no taken name, for which others would be tried.
+        if (uri == null && renamed.name == node.name && node.name != fileName) throw IOException("Not renamed")
+        return renamed
     }
+
+    internal open fun renameDocument(document: Uri, name: String): Uri? =
+        DocumentsContract.renameDocument(resolver, document, name)
 
     override fun move(node: Doc, from: Doc, to: Doc, fileName: String): Doc? {
         if (node.flags and Document.FLAG_SUPPORTS_MOVE == 0) return moveByCopy(node, to, fileName)

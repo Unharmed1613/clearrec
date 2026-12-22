@@ -17,6 +17,7 @@ data class RecordingMeta(@PrimaryKey val key: String, val playbackPositionMs: Lo
 
 /**
  * Where a recording in the trash came from; [key] is its uri in the trash of [location].
+ * [originalName]: in the trash it may have got a number.
  * [sizeBytes] and [modified] tell whether that uri still means the same file; both are
  * [UNKNOWN] if the store could not tell.
  */
@@ -25,6 +26,7 @@ data class TrashMeta(
     @PrimaryKey val key: String,
     val location: String,
     val originalFolder: String,
+    val originalName: String,
     val trashedAt: Long,
     val sizeBytes: Long,
     val modified: Long,
@@ -95,13 +97,13 @@ abstract class TrashDao {
     }
 }
 
-@Database(entities = [RecordingMeta::class, TrashMeta::class, LastLocation::class], version = 1, exportSchema = false)
+@Database(entities = [RecordingMeta::class, TrashMeta::class, LastLocation::class], version = 1, exportSchema = true)
 abstract class AppDb : RoomDatabase() {
     abstract fun meta(): MetaDao
     abstract fun trash(): TrashDao
 
     companion object {
         fun open(context: Context): AppDb =
-            Room.databaseBuilder(context.applicationContext, AppDb::class.java, "clearrec.db").build()
+            Room.databaseBuilder(context.applicationContext, AppDb::class.java, "recordings.db").build()
     }
 }

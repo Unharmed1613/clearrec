@@ -12,21 +12,36 @@ private const val MAX_BYTES = 240
 
 private const val FORBIDDEN = "/\\:*?\"<>|"
 
+private const val ENDING = ".wav"
+
 private val DEFAULT_NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm", Locale.ROOT)
 
 fun defaultName(time: LocalDateTime): String = time.format(DEFAULT_NAME)
 
-/** Turns user input into a file name without extension; null if nothing real is left. */
-fun sanitizeName(input: String): String? {
+/**
+ * Turns user input into a file name without extension; null if nothing real is left. Of a
+ * recording, people may type the extension along.
+ */
+fun sanitizeName(input: String, isRecording: Boolean = false): String? =
+    cleaned(input, isRecording)?.truncate(MAX_CHARS, MAX_BYTES)?.trimEnd(::isOuterJunk)
+
+/** [sanitizeName] would cut something off. */
+fun isNameTooLong(input: String, isRecording: Boolean = false): Boolean =
+    cleaned(input, isRecording)?.let { it.truncate(MAX_CHARS, MAX_BYTES) != it } == true
+
+/** Not shortened yet. */
+private fun cleaned(input: String, isRecording: Boolean): String? {
     fun replaced(c: Char) = c in FORBIDDEN || c.isISOControl()
 
-    if (input.all { replaced(it) || it.isWhitespace() || it == '.' }) return null
-    return input.trim()
+    var name = input.trimEnd(::isOuterJunk)
+    while (isRecording && name.endsWith(ENDING, ignoreCase = true)) {
+        name = name.dropLast(ENDING.length).trimEnd(::isOuterJunk)
+    }
+    if (name.all { replaced(it) || it.isWhitespace() || it == '.' }) return null
+    return name.trim()
         .map { if (replaced(it)) '_' else it }
         .joinToString("")
         .trim(::isOuterJunk)
-        .truncate(MAX_CHARS, MAX_BYTES)
-        .trimEnd(::isOuterJunk)
 }
 
 /** [wanted], or [wanted] with the first free " (n)"; [taken] is compared ignoring case. */

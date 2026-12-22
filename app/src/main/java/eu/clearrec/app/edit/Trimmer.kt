@@ -172,7 +172,7 @@ class Trimmer(
         }
         when (outcome) {
             is TrimOutcome.Replaced -> return outcome.ref
-            TrimOutcome.Original -> throw cause
+            is TrimOutcome.Original -> throw cause
             // Until the note says so, nothing is deleted.
             TrimOutcome.Unknown -> throw if (note.replaces) StorageException(StorageError.TRIM_UNFINISHED, cause) else cause
         }

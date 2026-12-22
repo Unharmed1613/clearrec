@@ -116,7 +116,9 @@ interface RecordingStore {
     /** Permanent. */
     suspend fun delete(ref: RecordingRef)
     suspend fun moveToTrash(ref: RecordingRef): RecordingRef
-    suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath): RecordingRef
+
+    /** It gets [name] if that is free in [target], and otherwise keeps the one it has in the trash. */
+    suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath, name: String): RecordingRef
 
     /**
      * All files in [folder], also hidden ones. Opens none of them. A provider may still list
@@ -326,8 +328,22 @@ abstract class TreeStore<N : Any> : RecordingStore {
         moveFile(ref, TRASH)
     }
 
-    override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath) =
-        change { moveFile(trashRef, target) }
+    override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath, name: String) =
+        change { namedIfFree(moveFile(trashRef, target), name) }
+
+    /** Not before moving, because in the trash the name may be taken. The recording is back in any case. */
+    private fun namedIfFree(ref: RecordingRef, name: String): RecordingRef {
+        if (ref.name == name) return ref
+        return try {
+            val folder = require(ref.folder)
+            val file = findFile(ref, folder)
+            if (folder.names(EXTENSION).any { it.equals(name, ignoreCase = true) }) return ref
+            rename(file, folder, name + file.fileName.takeLast(EXTENSION.length))?.let { ref(ref.folder, it) } ?: ref
+        } catch (e: Exception) {
+            Log.w(TAG, "Restored without its original name", e)
+            ref
+        }
+    }
 
     /** Android refuses this in its own media folders, where the leading dot does the job. */
     private fun hideFromMediaApps(trash: N) {

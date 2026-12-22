@@ -279,6 +279,10 @@ class TrimmerTest {
 
                     val what = "$mode, stale $stale, step $step, recovery step $recoveryStep"
                     assertEquals(what, emptyList<String>(), openNotes())
+                    if (trims.undone.value.isNotEmpty()) {
+                        assertEquals(what, setOf("a.wav"), files())
+                        assertArrayEquals(what, original, content("a"))
+                    }
                     if (mode == TrimMode.REPLACE) {
                         val replaced = content("a").contentEquals(expected)
                         outcomes += replaced
@@ -313,14 +317,18 @@ class TrimmerTest {
         }
     }
 
-    private fun dieBetweenDeletionAndName(source: RecordingEntry = record()) {
-        store.onStep = { if (it == "delete done") throw ProcessDeath() }
+    private fun dieAt(step: String, source: RecordingEntry, mode: TrimMode) {
+        store.onStep = { if (it == step) throw ProcessDeath() }
         try {
-            trim(source, TrimMode.REPLACE)
+            trim(source, mode)
         } catch (_: ProcessDeath) {
         }
-        assertFalse("a.wav" in files())
         start()
+    }
+
+    private fun dieBetweenDeletionAndName(source: RecordingEntry = record()) {
+        dieAt("delete done", source, TrimMode.REPLACE)
+        assertFalse("a.wav" in files())
     }
 
     @Test
@@ -443,6 +451,71 @@ class TrimmerTest {
         assertEquals(setOf("a.wav"), files())
         assertArrayEquals(expected, content("a"))
         assertEquals(emptyList<String>(), openNotes())
+    }
+
+    /** What it says is unknown, so nothing it may be about is touched. */
+    @Test
+    fun aNoteOfANewerVersionIsKept() {
+        dieBetweenDeletionAndName()
+        val note = File(notes, openNotes().single())
+        val content = note.readBytes().also { it[0] = 2 }
+        note.writeBytes(content)
+        val before = files()
+        runBlocking { recovery.run() }
+        assertEquals(StorageError.FAILED, errorOf { changeFolder() })
+        assertEquals(before, files())
+        assertArrayEquals(content, note.readBytes())
+        assertTrue(trims.needs("anywhere"))
+    }
+
+    @Test
+    fun anInterruptedTrimThatDidNotHappenIsToldOnce() {
+        for (mode in TrimMode.entries) {
+            dieAt("write", record(), mode)
+            assertEquals(emptyList<String>(), trims.undone.value)
+            runBlocking { recovery.run() }
+            assertUntouched("$mode")
+            assertEquals("$mode", listOf("a"), trims.undone.value)
+            trims.acknowledgeUndone()
+            runBlocking { recovery.run() }
+            assertEquals("$mode", emptyList<String>(), trims.undone.value)
+        }
+    }
+
+    @Test
+    fun aTrimUndoneByAFolderChangeIsTold() {
+        dieAt("write", record(), TrimMode.REPLACE)
+        changeFolder()
+        assertEquals(listOf("a"), trims.undone.value)
+    }
+
+    @Test
+    fun aTrimThatDidHappenIsNotToldAsUndone() {
+        dieAt("rename done", record(), TrimMode.COPY)
+        runBlocking { recovery.run() }
+        assertEquals(setOf("a.wav", "a (trimmed).wav"), files())
+        assertEquals(emptyList<String>(), trims.undone.value)
+        File(dir, "a (trimmed).wav").delete()
+
+        dieBetweenDeletionAndName()
+        runBlocking { recovery.run() }
+        assertReplaced()
+        assertEquals(emptyList<String>(), trims.undone.value)
+    }
+
+    /** The recording was replaced by a copy, and only the temporary file is left. */
+    @Test
+    fun aLeftoverIsNotToldAsUndone() {
+        refuseToRename()
+        assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
+        start()
+        store.onStep = { if (it == "rename" || it == "delete") throw StorageException(StorageError.FAILED) }
+        runBlocking { recovery.run() }
+        assertEquals(2, files().size)
+        start()
+        runBlocking { recovery.run() }
+        assertReplaced()
+        assertEquals(emptyList<String>(), trims.undone.value)
     }
 
     /** No change of a folder reaches the root. */

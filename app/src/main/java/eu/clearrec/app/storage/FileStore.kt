@@ -11,6 +11,16 @@ import android.system.OsConstants
 import androidx.core.content.FileProvider
 import java.io.File
 
+/**
+ * The shared folder that holds the default location. `Recordings` exists since Android 12. Whoever
+ * comes from an older version has everything in `Music`; [exists] tells whether clearrec has a folder there.
+ */
+internal fun defaultParent(sdk: Int, exists: (parent: String) -> Boolean): String {
+    val music = "Music"
+    val recordings = "Recordings"
+    return if (sdk < 31 || exists(music) && !exists(recordings)) music else recordings
+}
+
 /** Direct file access, for the default location. [uriOf] must keep the file name as last segment. */
 class FileStore(private val root: File, private val uriOf: (File) -> Uri) : TreeStore<File>() {
 
@@ -130,13 +140,10 @@ class FileStore(private val root: File, private val uriOf: (File) -> Uri) : Tree
         private const val FOLDER_MODE = 0x1FD // 0775
         private const val FILE_MODE = 0x1B4 // 0664
 
-        /** `Recordings` exists since Android 12. */
         fun default(context: Context): FileStore {
-            val parent =
-                if (Build.VERSION.SDK_INT >= 31) Environment.DIRECTORY_RECORDINGS else Environment.DIRECTORY_MUSIC
             @Suppress("DEPRECATION") // The replacement, MediaStore, cannot hold hidden or empty folders.
-            val root = File(Environment.getExternalStoragePublicDirectory(parent), "clearrec")
-            return at(context, root)
+            fun root(parent: String) = File(Environment.getExternalStoragePublicDirectory(parent), "clearrec")
+            return at(context, root(defaultParent(Build.VERSION.SDK_INT) { root(it).isDirectory }))
         }
 
         fun at(context: Context, root: File) =

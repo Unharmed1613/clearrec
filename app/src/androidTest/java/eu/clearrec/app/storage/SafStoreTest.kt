@@ -171,3 +171,47 @@ class SafStoreUnnamedTest : SafStoreTest() {
         assertTrue(File(testRoot, "f/unnamed").isDirectory)
     }
 }
+
+/** A provider that fails to rename, which Android up to version 9 only tells by null. */
+class SafStoreRenameTest : SafStoreTest() {
+    private var fails = false
+    private var attempts = 0
+
+    override fun safStore(tree: Uri) = object : SafStore(context.contentResolver, tree) {
+        override fun name(cursor: Cursor) = super.name(cursor).takeIf { it != "unlisted.wav" }
+
+        override fun renameDocument(document: Uri, name: String): Uri? {
+            attempts++
+            return if (fails) null else super.renameDocument(document, name)
+        }
+    }
+
+    @Test
+    fun aFailedRenameIsNoTakenName() = runBlocking {
+        val ref = store.record(FolderPath.ROOT, "a")
+        fails = true
+        attempts = 0
+        assertFails(StorageError.FAILED) { store.rename(ref, "b") }
+        assertEquals(1, attempts)
+        assertEquals(setOf("a"), store.names())
+    }
+
+    @Test
+    fun aFileThatCannotGetItsNameIsNotCreatedAgainAndAgain() = runBlocking {
+        // The provider gives the new file a number, because the name is taken.
+        shell("touch ${testRoot.path}/unlisted.wav")
+        fails = true
+        assertFails(StorageError.FAILED) { store.createRecording(FolderPath.ROOT, "unlisted") }
+        assertEquals(1, attempts)
+        assertEquals("unlisted.wav", shell("ls -A ${testRoot.path}").trim())
+    }
+
+    @Test
+    fun whatIsRestoredIsBackEvenWithoutItsName() = runBlocking {
+        store.moveToTrash(store.record(FolderPath.ROOT, "a"))
+        val second = store.moveToTrash(store.record(FolderPath.ROOT, "a"))
+        fails = true
+        assertEquals("a (2)", store.restoreFromTrash(second, FolderPath.ROOT, "a").name)
+        assertEquals(setOf("a (2)"), store.names())
+    }
+}

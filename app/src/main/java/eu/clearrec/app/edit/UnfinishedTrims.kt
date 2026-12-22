@@ -5,6 +5,7 @@ import eu.clearrec.app.core.parseWavHeader
 import eu.clearrec.app.core.sanitizeName
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.NOTE_TEMPORARY
+import eu.clearrec.app.record.readNote
 import eu.clearrec.app.record.saveNote
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingEntry
@@ -70,8 +71,11 @@ data class TrimNote(
 
 /** What is on the storage once a trim has ended. */
 internal sealed interface TrimOutcome {
-    /** The original is still there and the temporary file gone. */
-    data object Original : TrimOutcome
+    /**
+     * The original is still there and the temporary file gone. [undone]: that was all there was of
+     * the trim. If not, a copy may have got its name before, or the file was only a leftover.
+     */
+    data class Original(val undone: Boolean) : TrimOutcome
 
     /** The original is gone, and [ref] has taken its place; or [ref] is the copy that was wanted. */
     data class Replaced(val ref: RecordingRef) : TrimOutcome
@@ -98,6 +102,15 @@ class UnfinishedTrims(
 
     /** Goes up when files may have changed because a trim was ended after a restart. */
     val settled: StateFlow<Int> = _settled.asStateFlow()
+
+    private val _undone = MutableStateFlow<List<String>>(emptyList())
+
+    /** Names of recordings that were not trimmed after all, for the notice to the user, until acknowledged. */
+    val undone: StateFlow<List<String>> = _undone.asStateFlow()
+
+    fun acknowledgeUndone() {
+        _undone.value = emptyList()
+    }
 
     /** Only then may the temporary file be created. Not left to the recovery until [release]. */
     fun begin(store: RecordingStore, original: RecordingEntry): TrimNote {
@@ -175,6 +188,7 @@ class UnfinishedTrims(
                     continue
                 }
                 _settled.update { it + 1 }
+                tellIfUndone(note, ended)
                 onEnded(note, ended is TrimOutcome.Replaced)
             } catch (e: CancellationException) {
                 throw e
@@ -183,6 +197,10 @@ class UnfinishedTrims(
             }
         }
         for (id in ids().filter { it !in live && isDamaged(it) }) uncoverAnywhere(id)
+    }
+
+    private fun tellIfUndone(note: TrimNote, outcome: TrimOutcome) {
+        if (outcome is TrimOutcome.Original && outcome.undone) _undone.update { it + note.name }
     }
 
     /** To be called for what [settle] returned, but without the lock. Never throws. */
@@ -307,7 +325,9 @@ class UnfinishedTrims(
             }
             if (note.location != store.location || !FolderPath.parse(note.folder).isIn(below)) continue
             if (id in live) throw StorageException(StorageError.IN_USE)
-            onSettled(note, settleOrBlock(note, store) is TrimOutcome.Replaced)
+            val outcome = settleOrBlock(note, store)
+            tellIfUndone(note, outcome)
+            onSettled(note, outcome is TrimOutcome.Replaced)
         }
     }
 
@@ -398,12 +418,13 @@ class UnfinishedTrims(
      * files and the note stay.
      */
     internal suspend fun settle(note: TrimNote, store: RecordingStore): TrimOutcome {
-        if (!file(note.id).exists()) return TrimOutcome.Original
+        if (!file(note.id).exists()) return TrimOutcome.Original(undone = false)
         val temporary = temporary(note, store)
         if (!note.replaces || !note.deleted && hasOriginal(note, store)) {
             temporary.forEach { store.delete(it) }
             remove(note)
-            return TrimOutcome.Original
+            val isLeftover = !note.replaces && note.temporaryUri.isNotEmpty()
+            return TrimOutcome.Original(undone = note.replaces || temporary.isNotEmpty() && !isLeftover)
         }
         if (!note.deleted) {
             try {
@@ -490,11 +511,11 @@ class UnfinishedTrims(
 
     /** Null if it was dealt with. */
     private fun read(id: String): TrimNote? = try {
-        DataInputStream(FileInputStream(file(id))).use {
+        readNote(file(id)) {
             TrimNote(
-                id, it.readUTF(), it.readUTF(), it.readUTF(), it.readUTF(), it.readLong(), it.readLong(),
-                it.readBoolean(), it.readUTF(), it.readLong(), it.readLong(), it.readBoolean(),
-                it.readUTF(),
+                id, readUTF(), readUTF(), readUTF(), readUTF(), readLong(), readLong(),
+                readBoolean(), readUTF(), readLong(), readLong(), readBoolean(),
+                readUTF(),
             )
         }
     } catch (e: IOException) {

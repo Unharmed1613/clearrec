@@ -1,7 +1,9 @@
 package eu.clearrec.app.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 
@@ -34,6 +36,29 @@ class NamesTest {
             assertNull(input, sanitizeName(input))
         }
         assertEquals("_", sanitizeName("_"))
+    }
+
+    @Test
+    fun aTypedEndingOfARecordingIsNotDoubled() {
+        for (typed in listOf("Notiz.wav", "Notiz.WAV", " Notiz.Wav ", "Notiz.wav.wav", "Notiz.wav.", "Notiz .wav")) {
+            assertEquals(typed, "Notiz", sanitizeName(typed, isRecording = true))
+        }
+        assertNull(sanitizeName(".wav", isRecording = true))
+        assertEquals("Notizwav", sanitizeName("Notizwav", isRecording = true))
+        assertEquals("a.wav.b", sanitizeName("a.wav.b", isRecording = true))
+        assertEquals("Notiz.wav", sanitizeName("Notiz.wav"))
+    }
+
+    @Test
+    fun onlyNamesThatWouldBeCutAreTooLong() {
+        assertFalse(isNameTooLong("a".repeat(100)))
+        assertFalse(isNameTooLong("  " + "a".repeat(100) + " ."))
+        assertTrue(isNameTooLong("a".repeat(101)))
+        assertFalse(isNameTooLong("€".repeat(80)))
+        assertTrue(isNameTooLong("€".repeat(81)))
+        assertTrue(isNameTooLong("a".repeat(99) + smile))
+        assertFalse(isNameTooLong("a".repeat(100) + ".wav", isRecording = true))
+        assertFalse(isNameTooLong(" ".repeat(150)))
     }
 
     @Test

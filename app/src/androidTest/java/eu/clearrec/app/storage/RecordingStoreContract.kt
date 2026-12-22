@@ -123,9 +123,27 @@ abstract class RecordingStoreContract {
         assertEquals(1000L, store.listTrash().single().durationMs)
         assertTrue(File(testRoot, ".trash").isDirectory)
         assertEquals(listOf("f"), store.listFolders(root))
-        assertEquals(ref, store.restoreFromTrash(trashed, folder))
+        assertEquals(ref, store.restoreFromTrash(trashed, folder, "a"))
         assertEquals(setOf("a"), store.names(folder))
         assertEquals(0, store.listTrash().size)
+    }
+
+    @Test
+    fun restoringGivesTheOriginalNameBackIfItIsFree() = runBlocking {
+        val folder = store.createFolder(root, "f")
+        val first = store.moveToTrash(store.record(root, "a", ms = 100))
+        val second = store.moveToTrash(store.record(folder, "a", ms = 200))
+        assertEquals("a (2)", second.name)
+        // "a" is free in the folder, but not in the trash.
+        val restored = store.restoreFromTrash(second, folder, "a")
+        assertEquals("a", restored.name)
+        assertEquals(restored to 200L, store.listRecordings(folder).single().let { it.ref to it.durationMs })
+        assertEquals(first, store.listTrash().single().ref)
+
+        val again = store.moveToTrash(restored)
+        store.record(folder, "A")
+        assertEquals("a (2)", store.restoreFromTrash(again, folder, "a").name)
+        assertEquals(setOf("A", "a (2)"), store.names(folder))
     }
 
     @Test

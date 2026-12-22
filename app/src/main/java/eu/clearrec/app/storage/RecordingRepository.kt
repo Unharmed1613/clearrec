@@ -15,7 +15,9 @@ import java.time.Instant
 
 private const val TAG = "RecordingRepository"
 
-data class TrashEntry(val entry: RecordingEntry, val originalFolder: FolderPath, val trashedAt: Instant)
+data class TrashEntry(
+    val entry: RecordingEntry, val originalFolder: FolderPath, val originalName: String, val trashedAt: Instant,
+)
 
 /** Recordings without valid lengths yet: being recorded, or interrupted and not repaired. */
 interface UnfinishedRecordings {
@@ -109,7 +111,7 @@ class RecordingRepository(
                 }
                 trash.put(
                     store.trashMeta(
-                        trashed, ref.folder,
+                        trashed, ref.folder, ref.name,
                         listed?.sizeBytes ?: TrashMeta.UNKNOWN,
                         listed?.modified?.toEpochMilli() ?: TrashMeta.UNKNOWN,
                     ),
@@ -118,21 +120,24 @@ class RecordingRepository(
         }
     }
 
-    /** Back to the original folder, which is created again if it is gone. */
+    /** Back to the original folder, which is created again if it is gone, and to the original name if that is free. */
     suspend fun restore(trashRef: RecordingRef) = change { store ->
-        var origin = FolderPath.ROOT
-        remember {
-            store.trashEntries().firstOrNull { it.entry.ref.uri == trashRef.uri }?.let { origin = it.originalFolder }
-        }
-        store.restoreFromTrash(trashRef, store.ensureFolder(origin)).also {
+        var origin: TrashEntry? = null
+        remember { origin = store.trashEntries().firstOrNull { it.entry.ref.uri == trashRef.uri } }
+        val folder = store.ensureFolder(origin?.originalFolder ?: FolderPath.ROOT)
+        store.restoreFromTrash(trashRef, folder, origin?.originalName ?: trashRef.name).also {
             remember { trash.delete(trashRef.key) }
             remember { rekey(trashRef, it) }
         }
     }
 
-    suspend fun createFolder(parent: FolderPath, name: String): FolderPath = change { it.createFolder(parent, name) }
+    // A folder is only a path, and another location may have one of the same name. [location] is where
+    // the user saw it; if that is not the current one, nothing is changed. Null: wherever it is.
 
-    suspend fun renameFolder(folder: FolderPath, newName: String) = change { store ->
+    suspend fun createFolder(parent: FolderPath, name: String, location: String? = null): FolderPath =
+        change(location) { it.createFolder(parent, name) }
+
+    suspend fun renameFolder(folder: FolderPath, newName: String, location: String? = null) = change(location) { store ->
         val before = store.recordingsBelow(folder)
         store.withFinished(folder) { store.renameFolder(folder, newName) }.also { renamed ->
             remember {
@@ -151,7 +156,7 @@ class RecordingRepository(
     }
 
     /** False if the folder is not empty, see [RecordingStore.deleteFolder]. */
-    suspend fun deleteFolder(folder: FolderPath): Boolean = change { store ->
+    suspend fun deleteFolder(folder: FolderPath, location: String? = null): Boolean = change(location) { store ->
         store.withFinished(folder) { store.deleteFolder(folder) }
     }
 
@@ -189,9 +194,12 @@ class RecordingRepository(
             val row = old?.takeIf { it.sizeBytes == size && it.modified == modified } ?: run {
                 val unchecked = old?.takeIf { it.sizeBytes == TrashMeta.UNKNOWN }
                 val origin = unchecked?.originalFolder?.let(FolderPath::parse) ?: FolderPath.ROOT
-                trashMeta(entry.ref, origin, size, modified).also { trash.put(it) }
+                val name = unchecked?.originalName ?: entry.ref.name
+                trashMeta(entry.ref, origin, name, size, modified).also { trash.put(it) }
             }
-            TrashEntry(entry, FolderPath.parse(row.originalFolder), Instant.ofEpochMilli(row.trashedAt))
+            TrashEntry(
+                entry, FolderPath.parse(row.originalFolder), row.originalName, Instant.ofEpochMilli(row.trashedAt),
+            )
         }
     }
 
@@ -203,8 +211,9 @@ class RecordingRepository(
         unfinished.withFinished(this, { inside, _ -> inside.isIn(folder) }, below = folder, change)
 
     /** In the trash since now. */
-    private fun RecordingStore.trashMeta(ref: RecordingRef, origin: FolderPath, size: Long, modified: Long) =
-        TrashMeta(ref.key, location, origin.toString(), now().toEpochMilli(), size, modified)
+    private fun RecordingStore.trashMeta(
+        ref: RecordingRef, origin: FolderPath, name: String, size: Long, modified: Long,
+    ) = TrashMeta(ref.key, location, origin.toString(), name, now().toEpochMilli(), size, modified)
 
     /** Failing is safe: the trash is not trusted then, and its ages start anew next time. */
     private suspend fun enter(store: RecordingStore) {
@@ -252,10 +261,13 @@ class RecordingRepository(
     }
 
     /** Leaving the screen must not separate a change from its database entry. */
-    private suspend fun <T> change(block: suspend (RecordingStore) -> T): T = changes.withLock {
+    private suspend fun <T> change(
+        location: String? = null, block: suspend (RecordingStore) -> T,
+    ): T = changes.withLock {
         withContext(NonCancellable) {
             try {
                 val store = currentStore()
+                if (location != null && location != store.location) throw StorageException(StorageError.LOCATION_GONE)
                 // Every use counts, not only those that look at the trash.
                 remember { enter(store) }
                 block(store)

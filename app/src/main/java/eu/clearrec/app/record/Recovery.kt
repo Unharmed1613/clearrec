@@ -114,9 +114,7 @@ class ActiveRecordings(private val dir: File) {
         .map(::read)
 
     private fun read(file: File): Note = try {
-        DataInputStream(FileInputStream(file)).use {
-            Note(file, ActiveRecording(it.readUTF(), it.readUTF(), it.readUTF(), it.readUTF()))
-        }
+        Note(file, readNote(file) { ActiveRecording(readUTF(), readUTF(), readUTF(), readUTF()) })
     } catch (_: EOFException) {
         Note(file, null, damaged = true)
     } catch (_: UTFDataFormatException) {
@@ -129,13 +127,27 @@ class ActiveRecordings(private val dir: File) {
 /** Ends the names of notes that are just being written; they do not count. */
 internal const val NOTE_TEMPORARY = ".tmp"
 
+/** The first byte of every note. To be raised when the fields of any kind of note change. */
+private const val NOTE_VERSION = 1
+
+/**
+ * Throws [EOFException] or [UTFDataFormatException] if the note is damaged. One of a newer version
+ * is not: it only cannot be read by this one, so it has to stay.
+ */
+internal fun <T> readNote(file: File, read: DataInputStream.() -> T): T = DataInputStream(FileInputStream(file)).use {
+    val version = it.readUnsignedByte()
+    if (version == 0) throw UTFDataFormatException("Not a note")
+    if (version != NOTE_VERSION) throw IOException("Note of version $version")
+    read(it)
+}
+
 /** Writes or replaces [file]. Afterwards it lasts, also after a power failure. Atomic. */
 internal fun saveNote(file: File, write: DataOutputStream.() -> Unit) {
     val dir = file.absoluteFile.parentFile!!.toPath()
     Files.createDirectories(dir)
     val temporary = File(file.path + NOTE_TEMPORARY)
     FileOutputStream(temporary).use { stream ->
-        DataOutputStream(stream).apply(write).flush()
+        DataOutputStream(stream).apply { writeByte(NOTE_VERSION) }.apply(write).flush()
         stream.fd.sync()
     }
     Files.move(temporary.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
