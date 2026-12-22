@@ -36,7 +36,7 @@ android {
         // Upload key for Google Play, which signs the delivered app with its own key.
         // Key and password are kept outside the repo: appSigning.keystoreProperties in local.properties
         // names the file with storeFile (relative to that file), passwords and alias.
-        // Without that entry release builds are left unsigned.
+        // Without that entry release builds are left unsigned; if the file is missing, too, but with a warning.
         val releaseProps = localProperties.getProperty("appSigning.keystoreProperties")?.let { file(it) }
         if (releaseProps != null && releaseProps.exists()) {
             val p = Properties()
@@ -47,6 +47,12 @@ android {
                 keyAlias = p.getProperty("keyAlias")
                 keyPassword = p.getProperty("keyPassword")
             }
+        } else if (releaseProps != null) {
+            logger.warn(
+                "WARNING: release builds are not signed, because the file named by appSigning.keystoreProperties " +
+                    "in local.properties does not exist: $releaseProps\n" +
+                    "Write the path with / instead of \\, which is lost in a properties file.",
+            )
         }
     }
 

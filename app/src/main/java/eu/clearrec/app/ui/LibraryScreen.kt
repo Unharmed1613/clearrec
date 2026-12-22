@@ -148,6 +148,8 @@ private fun Path(folder: FolderPath, onOpen: (FolderPath) -> Unit, modifier: Mod
 private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?, recording: Boolean) {
     var open by remember { mutableStateOf(false) }
     val mayChange by viewModel.mayChange.collectAsStateWithLifecycle()
+    // Without the location, the folder of the same name in another one could be changed.
+    val mayChangeFolders = mayChange && location != null
 
     @Composable
     fun Item(text: Int, enabled: Boolean = true, hint: Int? = null, onClick: () -> Unit) = DropdownMenuItem(
@@ -167,10 +169,10 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?,
             // In the dark there is no shadow, and the rows behind it have the same color.
             border = BorderStroke(1.dp, LocalClearColors.current.mark),
         ) {
-            Item(R.string.new_folder, mayChange) { viewModel.open(Dialog.NewFolder(folder, location)) }
+            Item(R.string.new_folder, mayChangeFolders) { viewModel.open(Dialog.NewFolder(folder, location)) }
             if (!folder.isRoot) {
-                Item(R.string.rename_folder, mayChange) { viewModel.open(Dialog.RenameFolder(folder, location)) }
-                Item(R.string.delete_folder, mayChange) { viewModel.deleteFolder(folder, location) }
+                Item(R.string.rename_folder, mayChangeFolders) { viewModel.open(Dialog.RenameFolder(folder, location)) }
+                Item(R.string.delete_folder, mayChangeFolders) { viewModel.deleteFolder(folder, location) }
             }
             Item(
                 R.string.storage_location, enabled = !recording,

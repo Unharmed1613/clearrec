@@ -842,6 +842,20 @@ class MainFlowTest {
         waitUntil("named") { names() == setOf("Notiz") }
     }
 
+    /** Without it, a change would happen wherever the storage location is by then. */
+    @Test
+    fun foldersCanOnlyBeChangedOnceTheirLocationIsKnown() {
+        waitUntil("loaded") { viewModel.library.value.location != null }
+        compose.waitForIdle()
+        fail(trash = false, StorageError.FAILED)
+        waitFor(R.string.menu).performClick()
+        val items = listOf(R.string.new_folder, R.string.rename_folder, R.string.delete_folder)
+        for (item in items) waitFor(hasText(text(item))).assertIsNotEnabled()
+        waitFor(hasText(text(R.string.trash))).assertIsEnabled()
+        onMain(viewModel::refresh)
+        for (item in items) waitFor(hasText(text(item)) and isEnabled())
+    }
+
     @Test
     fun aFolderSeenInAnotherLocationIsNotChanged() {
         runBlocking { store.createFolder(folder, "inner") }

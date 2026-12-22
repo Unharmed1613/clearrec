@@ -157,7 +157,7 @@
     <string name="not_renamed">Aufnahme behält ihren Namen</string>
     <string name="storage_no_access">clearrec darf das nicht ändern, wahrscheinlich weil es aus einer früheren Installation stammt. Wähl den Ordner mit deinen Aufnahmen einmal aus, dann geht es.</string>
     <string name="storage_not_found">Das gibt es nicht mehr. Vielleicht hat es eine andere App verschoben, umbenannt oder gelöscht.</string>
-    <string name="storage_location_gone">Der Speicherort ist gerade nicht erreichbar. Falls er auf einer Speicherkarte liegt, prüf, ob sie steckt.</string>
+    <string name="storage_location_gone">Der Speicherort ist gerade nicht erreichbar oder hat sich eben geändert. Falls er auf einer Speicherkarte liegt, prüf, ob sie steckt. Versuch es dann noch mal.</string>
     <string name="storage_in_use">Das wird gerade aufgenommen. Stoppe zuerst die Aufnahme.</string>
     <string name="storage_changed">Die Aufnahme hat sich inzwischen geändert. Sieh sie dir noch mal an und versuch es dann erneut.</string>
     <string name="storage_cannot_rename">In diesem Ordner kannst du Aufnahmen nicht zuschneiden, weil die App, zu der er gehört, keine Dateien umbenennen kann. Es wurde nichts geändert.</string>
@@ -172,7 +172,7 @@
     <string name="recording_mic_busy">Das Mikrofon ist nicht verfügbar. Vielleicht benutzt es eine andere App. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
     <string name="recording_storage_full">Der Speicher ist voll. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
     <string name="recording_storage_gone">Die Aufnahme wurde an ihrem Platz nicht gefunden. Vielleicht wurde sie verschoben oder umbenannt, oder die Speicherkarte fehlt. Falls schon etwas aufgenommen wurde, such dort danach.</string>
-    <string name="recording_unreachable">Was aufgenommen wurde, bleibt in deinem gewählten Ordner erhalten. Der Ordner ist aber gerade nicht erreichbar, zum Beispiel weil die Speicherkarte fehlt. Sobald er wieder da ist, steht die Aufnahme in der Liste und du kannst ihr einen Namen geben.</string>
+    <string name="recording_unreachable">Dein gewählter Ordner ist gerade nicht erreichbar, zum Beispiel weil die Speicherkarte fehlt. Falls schon etwas aufgenommen wurde, bleibt es dort erhalten. Sobald der Ordner wieder da ist, findest du es in der Liste und kannst ihm einen Namen geben.</string>
     <string name="recording_not_allowed">clearrec fehlt eine Berechtigung. Prüf in den Einstellungen unter „Berechtigungen“, ob es das Mikrofon und bis Android 10 auch den Speicher benutzen darf.</string>
     <string name="recording_failed">Etwas ist schiefgegangen. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
     <string name="not_playable">Lässt sich nicht abspielen</string>
@@ -183,6 +183,6 @@
     <string name="rescued_one">Die Aufnahme „%1$s“ wurde unerwartet beendet. Sie ist in der Liste, bis kurz vor diesem Moment.</string>
     <string name="rescued_many">Diese Aufnahmen wurden unerwartet beendet. Sie sind in der Liste, bis kurz vor diesem Moment:\n\n%1$s</string>
     <string name="not_trimmed_title">Zuschneiden wurde unterbrochen</string>
-    <string name="not_trimmed_one">Die Aufnahme „%1$s“ wurde nicht zugeschnitten. Das Original ist unverändert.</string>
-    <string name="not_trimmed_many">Diese Aufnahmen wurden nicht zugeschnitten. Die Originale sind unverändert:\n\n%1$s</string>
+    <string name="not_trimmed_one">Die Aufnahme „%1$s“ wurde nicht zugeschnitten. clearrec hat das Original nicht ersetzt.</string>
+    <string name="not_trimmed_many">Diese Aufnahmen wurden nicht zugeschnitten. clearrec hat die Originale nicht ersetzt:\n\n%1$s</string>
 </resources>

@@ -14,7 +14,7 @@ sealed interface Notice {
     data class NotPlayable(val name: String, val problem: PlaybackProblem) : Notice
     data class Location(val problem: LocationProblem) : Notice
     data class Rescued(val names: List<String>) : Notice
-    /** Trimming was interrupted, and the originals are unchanged. */
+    /** Trimming was interrupted. The originals were not replaced, but another app may have changed them. */
     data class NotTrimmed(val names: List<String>) : Notice
     data class PermissionMissing(val access: Access) : Notice
     data object FolderNotEmpty : Notice

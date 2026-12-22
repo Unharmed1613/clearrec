@@ -160,7 +160,7 @@
     <string name="not_renamed">Recording keeps its name</string>
     <string name="storage_no_access">clearrec may not change this, probably because it comes from an earlier installation. Choose the folder with your recordings once, then it works.</string>
     <string name="storage_not_found">It is no longer there. Maybe another app moved, renamed or deleted it.</string>
-    <string name="storage_location_gone">The storage location can\'t be reached right now. If it is on a memory card, check that the card is in.</string>
+    <string name="storage_location_gone">The storage location can\'t be reached right now, or it has just changed. If it is on a memory card, check that the card is in. Then try again.</string>
     <string name="storage_in_use">This is being recorded right now. Stop the recording first.</string>
     <string name="storage_changed">The recording has changed in the meantime. Look at it again and then try once more.</string>
     <string name="storage_cannot_rename">Recordings can\'t be trimmed in this folder, because the app it belongs to can\'t rename files. Nothing was changed.</string>
@@ -175,7 +175,7 @@
     <string name="recording_mic_busy">The microphone is not available. Another app may be using it. If something was recorded, it is in the list.</string>
     <string name="recording_storage_full">The storage is full. If something was recorded, it is in the list.</string>
     <string name="recording_storage_gone">The recording was not found at its place. Maybe it was moved or renamed, or the memory card is out. If something was recorded, look for it there.</string>
-    <string name="recording_unreachable">What was recorded is kept in your chosen folder. But the folder can\'t be reached right now, for example because the memory card is out. As soon as it is back, the recording is in the list and you can give it a name.</string>
+    <string name="recording_unreachable">Your chosen folder can\'t be reached right now, for example because the memory card is out. If something was recorded, it is kept there. As soon as the folder is back, you find it in the list and can give it a name.</string>
     <string name="recording_not_allowed">clearrec is missing a permission. Check in the settings under “Permissions” whether it may use the microphone and, up to Android 10, the storage.</string>
     <string name="recording_failed">Something went wrong. If something was recorded, it is in the list.</string>
     <string name="not_playable">Can\'t be played</string>
@@ -186,6 +186,6 @@
     <string name="rescued_one">The recording “%1$s” ended unexpectedly. It is in the list, up to shortly before that moment.</string>
     <string name="rescued_many">These recordings ended unexpectedly. They are in the list, up to shortly before that moment:\n\n%1$s</string>
     <string name="not_trimmed_title">Trimming was interrupted</string>
-    <string name="not_trimmed_one">The recording “%1$s” was not trimmed. The original is unchanged.</string>
-    <string name="not_trimmed_many">These recordings were not trimmed. The originals are unchanged:\n\n%1$s</string>
+    <string name="not_trimmed_one">The recording “%1$s” was not trimmed. clearrec has not replaced the original.</string>
+    <string name="not_trimmed_many">These recordings were not trimmed. clearrec has not replaced the originals:\n\n%1$s</string>
 </resources>
