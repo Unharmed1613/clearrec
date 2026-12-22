@@ -3,6 +3,7 @@ package eu.clearrec.app.play
 import android.app.NotificationManager
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.media.session.PlaybackState
 import android.net.Uri
 import android.os.Bundle
 import android.os.Process
@@ -253,6 +254,29 @@ class PlaybackTest {
         main { RecorderStateHolder.setBusy(false) }
         delay(500)
         assertFalse("does not go on by itself", player.state.value.isPlaying)
+        shell("cmd media_session dispatch play")
+        state { it.isPlaying }
+        Unit
+    }
+
+    /** What the media card of the system offers, see PlaybackState.getActions. */
+    private fun offersPlay(): Boolean {
+        val session = shell("dumpsys media_session").substringAfter("package=${context.packageName}\n").substringBefore("package=")
+        val actions = Regex("actions=(\\d+)").find(session)!!.groupValues[1].toLong()
+        return actions and (PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_PAUSE) != 0L
+    }
+
+    /** The system shows Pause as soon as Play is tapped, even if nothing plays then. */
+    @Test
+    fun theSystemOffersNoPlayDuringARecording() = runBlocking {
+        val ref = tone("a")
+        playUntil(ref, 500)
+        pause()
+        until("offered") { offersPlay() }
+        main { RecorderStateHolder.setBusy(true) }
+        until("not offered") { !offersPlay() }
+        main { RecorderStateHolder.setBusy(false) }
+        until("offered again") { offersPlay() }
         shell("cmd media_session dispatch play")
         state { it.isPlaying }
         Unit

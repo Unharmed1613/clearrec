@@ -68,7 +68,8 @@ internal class RecordingWakeLock(context: Context) {
  * Records in the foreground, so that it goes on with the screen locked and without the
  * activity. Use [start] and [send]; [RecorderStateHolder] tells what happens.
  *
- * All methods run on the main thread, only [Recorder.run] has its own.
+ * All methods run on the main thread. [Recorder.run] has its own, and from there it also reports
+ * its state to [wakeLock] and [RecorderStateHolder].
  */
 class RecorderService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)

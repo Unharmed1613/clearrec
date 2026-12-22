@@ -18,6 +18,7 @@ import eu.clearrec.app.core.canTrim
 import eu.clearrec.app.core.sanitizeName
 import eu.clearrec.app.edit.RunningTrim
 import eu.clearrec.app.edit.TrimMode
+import eu.clearrec.app.play.PlaybackError
 import eu.clearrec.app.play.PlaybackProblem
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
@@ -56,13 +57,14 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "AppViewModel"
 
-/** Newest recording first. [error]: it could not be listed. */
+/** Newest recording first. [error]: it could not be listed. [location] is where it is, null as long as unknown. */
 data class LibraryContent(
     val folder: FolderPath,
     val folders: List<String> = emptyList(),
     val recordings: List<RecordingEntry> = emptyList(),
     val loaded: Boolean = false,
     val error: StorageError? = null,
+    val location: String? = null,
 )
 
 data class TrashContent(
@@ -72,8 +74,9 @@ data class TrashContent(
 )
 
 sealed interface Dialog {
-    data class NewFolder(val parent: FolderPath) : Dialog
-    data class RenameFolder(val folder: FolderPath) : Dialog
+    /** [location] is where [parent] was seen. */
+    data class NewFolder(val parent: FolderPath, val location: String?) : Dialog
+    data class RenameFolder(val folder: FolderPath, val location: String?) : Dialog
     data class RenameRecording(val ref: RecordingRef) : Dialog
 
     /** [folder] is the one looked into; [folders] is null while loading. */
@@ -93,8 +96,8 @@ sealed interface Dialog {
     data class GiveUpTrim(val location: String, val folder: FolderPath, val leave: LeaveTrim? = null) : Dialog
     data class EmptyTrash(val refs: List<RecordingRef>) : Dialog
 
-    /** [name] is null if the provider does not tell. */
-    data class Location(val name: String?, val isDefault: Boolean) : Dialog
+    /** [name] is null if the provider does not tell. [isUnreachable]: the default folder stands in for it. */
+    data class Location(val name: String?, val isDefault: Boolean, val isUnreachable: Boolean = false) : Dialog
 }
 
 /** Shown for a moment. [undo] is a recording in the trash that can be restored. */
@@ -180,17 +183,24 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         app.player.state.map { it.error }.distinctUntilChanged(),
         notices,
         app.stores.locationProblem,
-        app.recovery.rescued,
-    ) { failed, unplayable, own, location, rescued ->
+        combine(app.recovery.rescued, app.unfinishedTrims.undone, ::Pair),
+    ) { failed, unplayable, own, location, (rescued, undone) ->
         when {
             failed != null -> Notice.RecordingFailed(failed)
-            unplayable != null -> Notice.NotPlayable(unplayable.ref.name, unplayable.problem)
+            unplayable != null && !isToldGone(unplayable) -> Notice.NotPlayable(unplayable.ref.name, unplayable.problem)
             own.isNotEmpty() -> own.first()
             location != null -> Notice.Location(location)
             rescued.isNotEmpty() -> Notice.Rescued(rescued.map { it.name })
+            undone.isNotEmpty() -> Notice.NotTrimmed(undone)
             else -> null
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
+
+    /** Uri of the recording that the user knows is gone. The list and the player both find out. */
+    private var toldGone: Uri? = null
+
+    private fun isToldGone(error: PlaybackError) =
+        error.problem == PlaybackProblem.MISSING && error.ref.uri == toldGone
 
     private var loading: Job? = null
     private var turning = false
@@ -211,6 +221,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         viewModelScope.launch { app.unfinishedTrims.settled.drop(1).collect { refresh() } }
         viewModelScope.launch {
             app.trimmer.running.map { it == null }.distinctUntilChanged().drop(1).collect { if (it) refresh() }
+        }
+        viewModelScope.launch {
+            app.player.state.map { it.error }.distinctUntilChanged().collect {
+                if (it != null && isToldGone(it)) app.player.acknowledgeError()
+            }
         }
         viewModelScope.launch { checkForOldRecordings() }
     }
@@ -268,18 +283,22 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     private suspend fun loadFolder(folder: FolderPath) {
         if (_library.value.folder != folder) _library.value = LibraryContent(folder)
+        val seenIn = _library.value.location
+        var location: String? = null
         try {
             val store = app.stores.current()
+            location = store.location
             val folders = store.listFolders(folder).sortedWith(Collator.getInstance())
             val recordings = store.listRecordings(folder)
                 .sortedWith(compareByDescending<RecordingEntry> { it.modified }.thenByDescending { it.ref.name })
-            _library.value = LibraryContent(folder, folders, recordings, loaded = true)
+            _library.value = LibraryContent(folder, folders, recordings, loaded = true, location = location)
         } catch (e: StorageException) {
             if (e.error == StorageError.NOT_FOUND && !folder.isRoot) {
-                _message.value = Message(R.string.folder_gone)
+                // Otherwise it may well be there, only its location is not.
+                if (seenIn == null || seenIn == location) _message.value = Message(R.string.folder_gone)
                 show(Screen.Library(folder.parent))
             } else {
-                _library.value = LibraryContent(folder, loaded = true, error = e.error)
+                _library.value = LibraryContent(folder, loaded = true, error = e.error, location = location)
             }
         }
     }
@@ -301,9 +320,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             return
         }
         if (entry == null) {
-            _message.value = Message(R.string.recording_gone)
+            // Unless the player has just said so.
+            val error = app.player.state.value.error
+            val isTold = toldGone == ref.uri || error?.problem == PlaybackProblem.MISSING && error.ref.uri == ref.uri
+            if (!isTold) {
+                toldGone = ref.uri
+                _message.value = Message(R.string.recording_gone)
+            }
             show(Screen.Library(ref.folder))
         } else {
+            toldGone = null
             _recording.value = entry
             if (_state.value.screen is Screen.Trim) checkSelection(entry)
         }
@@ -389,7 +415,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         RecorderStateHolder.state.value.let {
             if (it is RecorderState.Finished && it.ref == ref) RecorderStateHolder.acknowledge(it)
         }
-        val wanted = name?.let(::sanitizeName) ?: return
+        val wanted = name?.let { sanitizeName(it, isRecording = true) } ?: return
         change(keptName = ref.name, queued = true) { follow(ref, Screen.Player(app.recordings.rename(ref, wanted))) }
     }
 
@@ -473,6 +499,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     action()
                 } catch (e: StorageException) {
                     Log.w(TAG, "Not changed", e)
+                    if (e.error == StorageError.NOT_FOUND) toldGone = _state.value.screen.ref?.uri
                     report(Notice.StorageFailed(e.error, keptName))
                 } finally {
                     changing.update { it - 1 }
@@ -493,15 +520,21 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if ((_state.value.screen as? Screen.Player)?.ref == from) show(to)
     }
 
-    fun createFolder(parent: FolderPath, name: String) = change { app.recordings.createFolder(parent, name) }
+    // For folders, [location] is where the user saw them, see RecordingRepository.
 
-    fun renameFolder(folder: FolderPath, name: String) = change {
-        val renamed = unlessTrimBlocks(folder) { app.recordings.renameFolder(folder, name) } ?: return@change
+    fun createFolder(parent: FolderPath, name: String, location: String? = null) =
+        change { app.recordings.createFolder(parent, name, location) }
+
+    fun renameFolder(folder: FolderPath, name: String, location: String? = null) = change {
+        val renamed = unlessTrimBlocks(folder, location) { app.recordings.renameFolder(folder, name, location) }
+            ?: return@change
         if (_state.value.screen == Screen.Library(folder)) show(Screen.Library(renamed))
     }
 
-    fun deleteFolder(folder: FolderPath) = change {
-        if (unlessTrimBlocks(folder) { app.recordings.deleteFolder(folder) } ?: return@change) {
+    fun deleteFolder(folder: FolderPath, location: String? = null) = change {
+        val deleted = unlessTrimBlocks(folder, location) { app.recordings.deleteFolder(folder, location) }
+            ?: return@change
+        if (deleted) {
             _message.value = Message(R.string.folder_deleted, folder.name)
             if (_state.value.screen == Screen.Library(folder)) show(Screen.Library(folder.parent))
         } else {
@@ -510,7 +543,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     /** Null if a trim is in the way that cannot be finished; the user is told and can give it up. */
-    private suspend fun <T : Any> unlessTrimBlocks(folder: FolderPath, action: suspend () -> T): T? {
+    private suspend fun <T : Any> unlessTrimBlocks(folder: FolderPath, location: String?, action: suspend () -> T): T? {
         suspend fun attempt(): T? = try {
             action()
         } catch (e: StorageException) {
@@ -522,7 +555,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         // It can do more than a change of the folder may wait for.
         app.recovery.run()
         attempt()?.let { return it }
-        _dialog.value = Dialog.BlockedByTrim(app.stores.current().location, folder)
+        _dialog.value = Dialog.BlockedByTrim(location ?: app.stores.current().location, folder)
         return null
     }
 
@@ -616,14 +649,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun openLocation() {
         viewModelScope.launch {
-            val store = try {
-                app.stores.current()
+            val dialog = try {
+                val current = app.stores.current().location
+                val chosen = app.stores.chosenLocation()
+                val name = withContext(Dispatchers.IO) { locationName(chosen) }
+                Dialog.Location(name, isDefault = chosen == app.stores.locationOf(null), isUnreachable = chosen != current)
             } catch (e: StorageException) {
                 report(Notice.StorageFailed(e.error))
                 return@launch
             }
-            val location = Dialog.Location(withContext(Dispatchers.IO) { locationName(store.location) }, store is FileStore)
-            _dialog.compareAndSet(null, location)
+            _dialog.compareAndSet(null, dialog)
         }
     }
 
@@ -698,7 +733,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** The present location if a trim there is not finished and cannot be now. */
     private suspend fun leftTrim(tree: Uri?): String? {
         val present = app.stores.chosenLocation()
-        fun isPending() = present != app.stores.locationOf(tree) && app.unfinishedTrims.isPending(present)
+        suspend fun isPending() = present != app.stores.locationOf(tree) &&
+            withContext(Dispatchers.IO) { app.unfinishedTrims.isPending(present) }
         if (!isPending()) return null
         app.recovery.run()
         return present.takeIf { isPending() }
@@ -753,11 +789,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         when (notice) {
             is Notice.RecordingFailed -> RecorderStateHolder.acknowledge(RecorderState.Failed(notice.reason))
             is Notice.NotPlayable -> {
+                if (notice.problem == PlaybackProblem.MISSING) toldGone = app.player.state.value.error?.ref?.uri
                 app.player.acknowledgeError()
                 if (notice.problem == PlaybackProblem.MISSING) refresh()
             }
             is Notice.Location -> app.stores.acknowledgeLocationProblem()
             is Notice.Rescued -> app.recovery.acknowledgeRescued()
+            is Notice.NotTrimmed -> app.unfinishedTrims.acknowledgeUndone()
             else -> notices.update { it - notice }
         }
     }

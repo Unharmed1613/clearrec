@@ -340,7 +340,23 @@ class RecorderTest {
         val unreadable = object : RecordingStore by store {
             override suspend fun openRead(ref: RecordingRef) = throw StorageException(StorageError.LOCATION_GONE)
         }
-        assertTrue(record(stopAt(1), unreadable) is RecorderState.Finished)
+        // Kept, but it can be neither listed nor named now.
+        assertEquals(RecorderState.Failed(FailReason.LOCATION_UNREACHABLE), record(stopAt(1), unreadable))
+        assertEquals(2, runBlocking { store.listRecordings(FolderPath.ROOT) }.count { it.durationMs == 100L })
+    }
+
+    /** As if the memory card was taken out: what is missing is repaired once it is back. */
+    @Test
+    fun anUnreachableLocationIsToldAndTheRecordingRepairedLater() = runBlocking {
+        var gone = false
+        val removed = object : RecordingStore by TroubledStore(store, { if (gone) throw ErrnoException("write", OsConstants.EIO) }) {
+            override suspend fun openRead(ref: RecordingRef) = throw StorageException(StorageError.LOCATION_GONE)
+        }
+        val end = record(FakeMicrophone { if (it == 4) gone = true }, removed)
+        assertEquals(RecorderState.Failed(FailReason.LOCATION_UNREACHABLE), end)
+        assertEquals(1, noteCount())
+        recoveryAfterRestart().run()
+        assertEquals(3 * 8820L, store.dataBytes(store.listRecordings(FolderPath.ROOT).single().ref))
     }
 
     /** The recording has its file, but is not registered yet when the folder is to be changed. */
@@ -386,7 +402,7 @@ class RecorderTest {
     @Test
     fun onlyDamagedNotesAreDropped() = runBlocking {
         File(notes, "unreadable").mkdirs()
-        File(notes, "damaged").writeText("x")
+        File(notes, "damaged").writeBytes(ByteArray(3))
         recoveryAfterRestart().run()
         assertEquals(listOf("unreadable"), notes.list()!!.toList())
     }

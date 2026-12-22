@@ -134,8 +134,13 @@ class Recorder(
             failure = failure ?: failReason(e)
         }
         // Another app may have deleted it. Depending on the storage, nothing before tells.
-        val gone = (hasAudio || !complete) && isGone(target)
-        if (gone) failure = FailReason.STORAGE_GONE
+        val missing = if (hasAudio || !complete) whyNotOpened(target) else null
+        val gone = missing == StorageError.NOT_FOUND
+        if (gone) {
+            failure = FailReason.STORAGE_GONE
+        } else if (missing == StorageError.LOCATION_GONE && (failure == null || failure == FailReason.STORAGE_GONE)) {
+            failure = FailReason.LOCATION_UNREACHABLE
+        }
         when {
             // Not deleted, in case it is there after all.
             gone -> active.remove(target.note)
@@ -185,13 +190,13 @@ class Recorder(
         failReason(e)
     }
 
-    /** Only if that is certain. */
-    private suspend fun isGone(target: Target): Boolean = try {
+    /** Null if it can be opened. */
+    private suspend fun whyNotOpened(target: Target): StorageError? = try {
         target.store.openRead(target.ref).close()
-        false
+        null
     } catch (e: Exception) {
         Log.w(TAG, "Recording cannot be opened again", e)
-        e is StorageException && e.error == StorageError.NOT_FOUND
+        (e as? StorageException)?.error ?: StorageError.FAILED
     }
 
     private suspend fun discard(target: Target) {

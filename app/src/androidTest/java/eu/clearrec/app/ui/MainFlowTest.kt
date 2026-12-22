@@ -343,7 +343,7 @@ class MainFlowTest {
         }
         onMain(viewModel::refresh)
         waitFor("odd")
-        assertTrue(compose.onAllNodes(hasText("0:00", substring = true)).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodes(hasText("00:00", substring = true)).fetchSemanticsNodes().isEmpty())
         compose.onNodeWithText("odd").performClick()
         waitFor(R.string.not_playable)
         waitFor(R.string.ok).performClick()
@@ -766,6 +766,127 @@ class MainFlowTest {
         onMain(viewModel::refresh)
         waitFor(R.string.recording_gone)
         assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+    }
+
+    private fun assertNoNotice() {
+        // The player tries more than once before it gives up.
+        val end = SystemClock.uptimeMillis() + 5000
+        while (SystemClock.uptimeMillis() < end) {
+            compose.waitForIdle()
+            assertNull(viewModel.notice.value)
+            SystemClock.sleep(50)
+        }
+    }
+
+    @Test
+    fun aRecordingThatIsGoneIsToldOnce() {
+        listed("a")
+        val entry = runBlocking { store.listRecordings(folder).single() }
+        val file = File("${store.location}/${folder.name}/a.wav")
+        assertTrue(file.delete())
+        onMain { viewModel.openRecording(entry) }
+        waitFor(R.string.recording_gone)
+        assertNoNotice()
+        assertNull(app.player.state.value.error)
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+
+        onMain { viewModel.message.value?.let(viewModel::messageShown) }
+        listed("b")
+        val other = runBlocking { store.listRecordings(folder).single() }
+        onMain { viewModel.openRecording(other) }
+        waitUntil("loaded") { viewModel.recording.value == other && app.player.state.value.durationMs > 0 }
+        assertTrue(File("${store.location}/${folder.name}/b.wav").delete())
+        onMain { viewModel.rename(other.ref, "c") }
+        waitFor(R.string.storage_not_found)
+        waitFor(R.string.ok).performClick()
+        waitUntil("back in the list") { viewModel.state.value == AppState(Screen.Library(folder)) }
+        waitUntil("done") { viewModel.mayChange.value }
+        assertNull(viewModel.message.value)
+    }
+
+    @Test
+    fun aTrimThatWasInterruptedIsTold() {
+        val original = runBlocking { listed("a", 1000).let { store.listRecordings(folder).single() } }
+        val note = app.unfinishedTrims.begin(store, original)
+        runBlocking { store.record(folder, ".a ${note.id}.tmp", 500) }
+        app.unfinishedTrims.release(note)
+        runBlocking { app.recovery.run() }
+        waitFor(text(R.string.not_trimmed_one, "a"))
+        waitFor(R.string.ok).performClick()
+        waitUntil("told once") { viewModel.notice.value == null }
+        assertEquals(listOf(original), runBlocking { store.listRecordings(folder) })
+        assertEquals(1, runBlocking { store.listFiles(folder) }.size)
+    }
+
+    @Test
+    fun namesThatCannotBeUsedSayWhy() {
+        onMain { viewModel.open(Dialog.NewFolder(folder, store.location)) }
+        val field = waitFor(hasSetTextAction())
+        val create = hasText(text(R.string.create)) and hasClickAction()
+        assertTrue(nodes(has(text(R.string.name_invalid))).isEmpty())
+        field.performTextReplacement("   ")
+        waitFor(R.string.name_invalid)
+        waitFor(create).assertIsNotEnabled()
+        field.performTextReplacement("x".repeat(101))
+        waitFor(R.string.name_too_long)
+        waitFor(create).assertIsNotEnabled()
+        field.performTextReplacement("x".repeat(100))
+        waitFor(create and isEnabled())
+    }
+
+    @Test
+    fun aTypedEndingIsNotDoubled() {
+        recordAndStop()
+        compose.onNode(hasSetTextAction()).performTextReplacement("Notiz.WAV")
+        compose.onNodeWithText(text(R.string.save)).performClick()
+        waitUntil("named") { names() == setOf("Notiz") }
+    }
+
+    @Test
+    fun aFolderSeenInAnotherLocationIsNotChanged() {
+        runBlocking { store.createFolder(folder, "inner") }
+        onMain { viewModel.deleteFolder(folder + "inner", "/elsewhere") }
+        waitFor(R.string.storage_location_gone)
+        assertEquals(listOf("inner"), runBlocking { store.listFolders(folder) })
+    }
+
+    @Test
+    fun aChosenFolderThatDisappearsWhileRecordingIsTold() {
+        val away = "${testRoot.path}-away"
+        clearTestRoot()
+        testRoot.mkdirs()
+        onMain { activity.finishAndRemoveTask() }
+        waitUntil("closed") { activity.isDestroyed }
+        val granted = grantedTree()
+        activity = openMainActivity()
+        try {
+            onMain { viewModel.chooseLocation(granted) }
+            waitUntil("chosen") { runBlocking { app.stores.chosenLocation() } == granted.toString() }
+            waitUntil("ready") { viewModel.mayChange.value }
+            waitFor(R.string.action_record).performClick()
+            waitForAudio(500)
+            shell("mv ${testRoot.path} $away")
+            waitFor(R.string.action_stop).performClick()
+            waitFor(R.string.recording_unreachable)
+            assertNull(viewModel.naming.value)
+            waitFor(R.string.ok).performClick()
+            waitFor(R.string.location_unreachable)
+            waitFor(R.string.ok).performClick()
+
+            onMain(viewModel::openLocation)
+            waitFor(text(R.string.storage_location_unreachable, "Recordings/${testRoot.name}"))
+            waitFor(R.string.use_default_folder)
+            onMain(viewModel::closeDialog)
+
+            shell("mv $away ${testRoot.path}")
+            onMain { viewModel.open(FolderPath.ROOT) }
+            waitUntil("back") { viewModel.library.value.run { location == granted.toString() && recordings.size == 1 } }
+            assertTrue(viewModel.library.value.recordings.single().durationMs >= 500)
+        } finally {
+            runBlocking { app.stores.choose(null) }
+            shell("rm -rf $away")
+            clearTestRoot()
+        }
     }
 
     private fun interruptedTrim(name: String, inside: FolderPath = folder, hidden: (TrimNote) -> StoredFile): TrimNote =

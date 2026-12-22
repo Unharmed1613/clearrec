@@ -14,6 +14,14 @@ sealed interface Screen {
     data object Trash : Screen
 }
 
+/** What it is about, if that is a single recording. */
+val Screen.ref: RecordingRef?
+    get() = when (this) {
+        is Screen.Player -> ref
+        is Screen.Trim -> ref
+        else -> null
+    }
+
 /** Where the user is. [folder] is the one seen last; new recordings go there. */
 data class AppState(
     val screen: Screen = Screen.Library(FolderPath.ROOT),

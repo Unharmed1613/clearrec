@@ -53,17 +53,18 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
     val mayConfirm = isPastDoubleTap(dialog)
 
     @Composable
-    fun NameDialog(title: Int, initial: String, confirm: Int, onConfirm: (String) -> Boolean) =
-        NameDialog(viewModel, title, initial, confirm, mayChange, onConfirm)
+    fun NameDialog(
+        title: Int, initial: String, confirm: Int, isRecording: Boolean = false, onConfirm: (String) -> Boolean,
+    ) = NameDialog(viewModel, title, initial, confirm, isRecording, mayChange, onConfirm)
 
     when (dialog) {
         is Dialog.NewFolder -> NameDialog(R.string.new_folder, "", R.string.create) {
-            viewModel.createFolder(dialog.parent, it)
+            viewModel.createFolder(dialog.parent, it, dialog.location)
         }
         is Dialog.RenameFolder -> NameDialog(R.string.rename_folder, dialog.folder.name, R.string.rename) {
-            viewModel.renameFolder(dialog.folder, it)
+            viewModel.renameFolder(dialog.folder, it, dialog.location)
         }
-        is Dialog.RenameRecording -> NameDialog(R.string.rename_recording, dialog.ref.name, R.string.rename) {
+        is Dialog.RenameRecording -> NameDialog(R.string.rename_recording, dialog.ref.name, R.string.rename, isRecording = true) {
             viewModel.rename(dialog.ref, it)
         }
         is Dialog.Move -> MoveDialog(dialog, viewModel, mayChange, close)
@@ -136,7 +137,8 @@ private fun isPastDoubleTap(dialog: Dialog): Boolean {
 
 @Composable
 private fun NameDialog(
-    viewModel: AppViewModel, title: Int, initial: String, confirm: Int, enabled: Boolean, onConfirm: (String) -> Boolean,
+    viewModel: AppViewModel, title: Int, initial: String, confirm: Int, isRecording: Boolean, enabled: Boolean,
+    onConfirm: (String) -> Boolean,
 ) {
     val onDismiss = viewModel::closeDialog
     var name by remember {
@@ -144,14 +146,14 @@ private fun NameDialog(
         mutableStateOf(TextFieldValue(typed ?: initial, if (typed == null) TextRange(0, initial.length) else TextRange(typed.length)))
     }
     fun done() {
-        val wanted = sanitizeName(name.text) ?: return
+        val wanted = sanitizeName(name.text, isRecording) ?: return
         if (onConfirm(wanted)) onDismiss()
     }
     ClearDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(title)) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState())) { NameField(name, { name = it; viewModel.typedName = it.text }, ::done) } },
-        confirmButton = { DialogButton(confirm, ::done, enabled = enabled && isName(name.text)) },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { NameField(name, isRecording, { name = it; viewModel.typedName = it.text }, ::done) } },
+        confirmButton = { DialogButton(confirm, ::done, enabled = enabled && isName(name.text, isRecording)) },
         dismissButton = { DialogButton(R.string.cancel, onDismiss) },
     )
 }
@@ -278,8 +280,15 @@ private fun LocationDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.storage_location)) },
     text = {
-        Column(Modifier.verticalScroll(rememberScrollState())) {
-            Text(stringResource(R.string.storage_location_text, dialog.name ?: stringResource(R.string.chosen_folder)))
+        Scrolling {
+            Text(
+                when {
+                    !dialog.isUnreachable ->
+                        stringResource(R.string.storage_location_text, dialog.name ?: stringResource(R.string.chosen_folder))
+                    dialog.name == null -> stringResource(R.string.location_unreachable)
+                    else -> stringResource(R.string.storage_location_unreachable, dialog.name)
+                },
+            )
             if (!dialog.isDefault) {
                 DialogButton(R.string.use_default_folder, { onDismiss(); viewModel.chooseLocation(null) })
             }
@@ -300,7 +309,7 @@ fun NoticeDialog(notice: Notice, recording: Boolean, onAction: (NoticeAction) ->
         title = { Text(stringResource(message.title)) },
         text = {
             val text = message.arg?.let { stringResource(message.text, it) } ?: stringResource(message.text)
-            Text(text, Modifier.verticalScroll(rememberScrollState()))
+            Scrolling { Text(text) }
         },
         confirmButton = {
             if (action == null) {

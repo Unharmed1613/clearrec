@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">clearrec</string>
 
     <!-- Recording, also in the notification -->
@@ -34,6 +34,7 @@
     <string name="create">Create</string>
     <string name="name">Name</string>
     <string name="name_invalid">Please enter letters or digits</string>
+    <string name="name_too_long">This name is too long</string>
     <string name="working">Please wait…</string>
     <string name="try_again">Try again</string>
     <string name="choose_folder">Choose folder</string>
@@ -58,6 +59,8 @@
     <!-- Naming -->
     <string name="recording_saved">Recording saved</string>
     <string name="recording_saved_text">You can give it a name now.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Close sheet</string>
 
     <!-- Player -->
     <string name="play">Play</string>
@@ -123,6 +126,7 @@
     <string name="storage_location">Storage location</string>
     <string name="storage_location_text">Recordings and folders are saved in “%1$s”.\n\nIf you choose another folder, recordings you already have stay where they are.</string>
     <string name="chosen_folder">the folder you chose</string>
+    <string name="storage_location_unreachable">Your chosen folder “%1$s” can\'t be reached right now, for example because the memory card is out. Until it is back, clearrec uses the default folder.</string>
     <string name="use_default_folder">Use the default folder</string>
     <string name="not_while_recording">Not while recording</string>
     <string name="location_locked">You can\'t change the storage location while a recording is running.</string>
@@ -171,6 +175,7 @@
     <string name="recording_mic_busy">The microphone is not available. Another app may be using it. If something was recorded, it is in the list.</string>
     <string name="recording_storage_full">The storage is full. If something was recorded, it is in the list.</string>
     <string name="recording_storage_gone">The recording was not found at its place. Maybe it was moved or renamed, or the memory card is out. If something was recorded, look for it there.</string>
+    <string name="recording_unreachable">What was recorded is kept in your chosen folder. But the folder can\'t be reached right now, for example because the memory card is out. As soon as it is back, the recording is in the list and you can give it a name.</string>
     <string name="recording_not_allowed">clearrec is missing a permission. Check in the settings under “Permissions” whether it may use the microphone and, up to Android 10, the storage.</string>
     <string name="recording_failed">Something went wrong. If something was recorded, it is in the list.</string>
     <string name="not_playable">Can\'t be played</string>
@@ -180,4 +185,7 @@
     <string name="rescued_title">Interrupted recording saved</string>
     <string name="rescued_one">The recording “%1$s” ended unexpectedly. It is in the list, up to shortly before that moment.</string>
     <string name="rescued_many">These recordings ended unexpectedly. They are in the list, up to shortly before that moment:\n\n%1$s</string>
+    <string name="not_trimmed_title">Trimming was interrupted</string>
+    <string name="not_trimmed_one">The recording “%1$s” was not trimmed. The original is unchanged.</string>
+    <string name="not_trimmed_many">These recordings were not trimmed. The originals are unchanged:\n\n%1$s</string>
 </resources>

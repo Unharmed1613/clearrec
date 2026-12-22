@@ -1,6 +1,7 @@
 package eu.clearrec.app.ui
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -83,7 +84,7 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, onRecord: () -> U
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Path(folder, viewModel::open, Modifier.weight(1f))
-                Menu(viewModel, folder, active)
+                Menu(viewModel, folder, content.location, active)
             }
             Content(viewModel, content, ways, Modifier.weight(1f).fillMaxWidth())
         }
@@ -144,7 +145,7 @@ private fun Path(folder: FolderPath, onOpen: (FolderPath) -> Unit, modifier: Mod
 }
 
 @Composable
-private fun Menu(viewModel: AppViewModel, folder: FolderPath, recording: Boolean) {
+private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?, recording: Boolean) {
     var open by remember { mutableStateOf(false) }
     val mayChange by viewModel.mayChange.collectAsStateWithLifecycle()
 
@@ -161,11 +162,15 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, recording: Boolean
     )
     Box {
         IconAction(R.drawable.ic_more, stringResource(R.string.menu), { open = true })
-        DropdownMenu(open, onDismissRequest = { open = false }) {
-            Item(R.string.new_folder, mayChange) { viewModel.open(Dialog.NewFolder(folder)) }
+        DropdownMenu(
+            open, onDismissRequest = { open = false },
+            // In the dark there is no shadow, and the rows behind it have the same color.
+            border = BorderStroke(1.dp, LocalClearColors.current.mark),
+        ) {
+            Item(R.string.new_folder, mayChange) { viewModel.open(Dialog.NewFolder(folder, location)) }
             if (!folder.isRoot) {
-                Item(R.string.rename_folder, mayChange) { viewModel.open(Dialog.RenameFolder(folder)) }
-                Item(R.string.delete_folder, mayChange) { viewModel.deleteFolder(folder) }
+                Item(R.string.rename_folder, mayChange) { viewModel.open(Dialog.RenameFolder(folder, location)) }
+                Item(R.string.delete_folder, mayChange) { viewModel.deleteFolder(folder, location) }
             }
             Item(
                 R.string.storage_location, enabled = !recording,

@@ -8,8 +8,8 @@ import org.junit.Test
 class FormatTest {
     @Test
     fun durations() {
-        assertEquals("0:00", formatDuration(999))
-        assertEquals("0:05", formatDuration(5_000))
+        assertEquals("00:00", formatDuration(999))
+        assertEquals("00:05", formatDuration(5_000))
         assertEquals("12:34", formatDuration(754_999))
         assertEquals("1:02:03", formatDuration(3_723_000))
         assertEquals("12:00:00", formatDuration(43_200_000))
@@ -33,7 +33,7 @@ class FormatTest {
 
     @Test
     fun preciseDurationsAreCutOffToTenths() {
-        assertEquals("0:00.0", formatPreciseDuration(99, Locale.ENGLISH))
+        assertEquals("00:00.0", formatPreciseDuration(99, Locale.ENGLISH))
         assertEquals("1:02:03,4", formatPreciseDuration(3_723_499, Locale.GERMAN))
     }
 

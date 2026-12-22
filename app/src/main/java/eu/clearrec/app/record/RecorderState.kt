@@ -12,6 +12,9 @@ enum class FailReason {
     /** The file or the whole storage cannot be found where it was; it may only have been moved. */
     STORAGE_GONE,
 
+    /** The storage location is out of reach, so what was recorded can neither be listed nor named now. */
+    LOCATION_UNREACHABLE,
+
     /**
      * The microphone permission is missing, up to Android 10 also the storage permission, or
      * the app was not visible when the recording should start.

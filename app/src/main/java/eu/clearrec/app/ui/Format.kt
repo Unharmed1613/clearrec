@@ -13,7 +13,7 @@ import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
 
-/** "0:05", "12:34" or "1:02:03". */
+/** "00:05", "12:34" or "1:02:03", like the time that Android itself counts in the notification. */
 fun formatDuration(ms: Long): String {
     val seconds = ms.coerceAtLeast(0) / 1000
     val hours = seconds / 3600
@@ -21,7 +21,7 @@ fun formatDuration(ms: Long): String {
     return if (hours > 0) {
         "%d:%02d:%02d".format(Locale.ROOT, hours, minutes, seconds % 60)
     } else {
-        "%d:%02d".format(Locale.ROOT, minutes, seconds % 60)
+        "%02d:%02d".format(Locale.ROOT, minutes, seconds % 60)
     }
 }
 

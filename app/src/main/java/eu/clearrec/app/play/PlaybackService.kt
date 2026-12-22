@@ -159,7 +159,10 @@ class PlaybackService : MediaSessionService() {
             }
             .build()
 
-        private val following = scope.launch { saver.loaded.collect(::follow) }
+        private val following = scope.launch {
+            launch { RecorderStateHolder.busy.collect { offerPlay(!it) } }
+            saver.loaded.collect(::follow)
+        }
 
         init {
             exo.addListener(this)
@@ -199,9 +202,24 @@ class PlaybackService : MediaSessionService() {
                 ConnectionResult.accept(
                     ConnectionResult.DEFAULT_SESSION_COMMANDS, ConnectionResult.DEFAULT_PLAYER_COMMANDS,
                 )
-            controller.mayControl() -> ConnectionResult.accept(SessionCommands.EMPTY, REMOTE_COMMANDS)
+            controller.mayControl() ->
+                ConnectionResult.accept(SessionCommands.EMPTY, remoteCommands(!RecorderStateHolder.busy.value))
             else -> ConnectionResult.reject()
         }
+
+        /**
+         * Android turns its play button into a pause button as soon as it is pressed, and leaves it
+         * like that if nothing plays then. So there is none while [GuardedPlayer] would refuse.
+         */
+        private fun offerPlay(offered: Boolean) {
+            for (controller in session.connectedControllers) {
+                if (controller.uid == Process.myUid() && !session.isMediaNotificationController(controller)) continue
+                session.setAvailableCommands(controller, SessionCommands.EMPTY, remoteCommands(offered))
+            }
+        }
+
+        private fun remoteCommands(canPlay: Boolean) =
+            REMOTE_COMMANDS.buildUpon().removeIf(Player.COMMAND_PLAY_PAUSE, !canPlay).build()
 
         /** Only the app itself gets here. The current recording is about to be replaced. */
         override fun onAddMediaItems(

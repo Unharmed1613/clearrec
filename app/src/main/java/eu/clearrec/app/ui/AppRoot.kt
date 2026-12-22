@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearrec.app.AppViewModel
+import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.Notice
 import eu.clearrec.app.NoticeAction
 import eu.clearrec.app.R
@@ -48,6 +49,7 @@ import eu.clearrec.app.Screen
 import eu.clearrec.app.storagePermissions
 import eu.clearrec.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.delay
+import java.io.File
 
 /** What takes longer than this gets a sign that something is happening. */
 private const val PATIENCE_MS = 500L
@@ -55,6 +57,7 @@ private const val PATIENCE_MS = 500L
 /** All screens, with what may appear on top of any of them, and the questions to the system. */
 @Composable
 fun AppRoot(viewModel: AppViewModel) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     val askToRecord = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
@@ -71,7 +74,7 @@ fun AppRoot(viewModel: AppViewModel) {
         viewModel.mayChooseLocation().also { possible ->
             if (possible) {
                 try {
-                    pickFolder.launch(defaultFolder())
+                    pickFolder.launch(defaultFolder(context))
                 } catch (_: ActivityNotFoundException) {
                     viewModel.report(Notice.NoFolderPicker)
                 }
@@ -114,11 +117,16 @@ fun AppRoot(viewModel: AppViewModel) {
         }
         Working(viewModel, Modifier.align(Alignment.TopCenter))
         val configuration = LocalConfiguration.current
+        val isPortrait = configuration.screenHeightDp >= configuration.screenWidthDp
         val hasButton = screen is Screen.Library || screen is Screen.Trim
-        val aboveButton = hasButton && configuration.screenHeightDp >= configuration.screenWidthDp
         Messages(
             viewModel,
-            Modifier.align(Alignment.BottomCenter).padding(bottom = if (aboveButton) RECORD_AREA else 0.dp),
+            if (screen is Screen.Player) {
+                // Over the waveform, because everything else there is a button.
+                Modifier.align(Alignment.TopStart).padding(top = 56.dp).fillMaxWidth(if (isPortrait) 1f else 0.55f)
+            } else {
+                Modifier.align(Alignment.BottomCenter).padding(bottom = if (hasButton && isPortrait) RECORD_AREA else 0.dp)
+            },
         )
     }
 
@@ -165,9 +173,11 @@ private fun Screen.key(): String = when (this) {
 }
 
 /** Where recordings of an earlier installation are. Other pickers ignore it. */
-private fun defaultFolder(): Uri {
-    val parent = if (Build.VERSION.SDK_INT >= 31) "Recordings" else "Music"
-    return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$parent/clearrec")
+private fun defaultFolder(context: Context): Uri {
+    val folder = File((context.applicationContext as ClearRecApp).stores.locationOf(null))
+    return DocumentsContract.buildDocumentUri(
+        "com.android.externalstorage.documents", "primary:${folder.parentFile?.name}/${folder.name}",
+    )
 }
 
 private fun openAppSettings(context: Context) = context.startActivity(

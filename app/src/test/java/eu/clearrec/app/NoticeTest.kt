@@ -50,6 +50,12 @@ class NoticeTest {
     }
 
     @Test
+    fun recordingsThatWereNotTrimmedAreNamed() {
+        assertEquals("a", Notice.NotTrimmed(listOf("a")).text().arg)
+        assertEquals("a\nb", Notice.NotTrimmed(listOf("a", "b")).text().arg)
+    }
+
+    @Test
     fun rescuedRecordingsAreNamed() {
         assertEquals("a", Notice.Rescued(listOf("a")).text().arg)
         assertEquals("a\nb", Notice.Rescued(listOf("a", "b")).text().arg)

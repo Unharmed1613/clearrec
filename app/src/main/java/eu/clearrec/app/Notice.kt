@@ -14,6 +14,8 @@ sealed interface Notice {
     data class NotPlayable(val name: String, val problem: PlaybackProblem) : Notice
     data class Location(val problem: LocationProblem) : Notice
     data class Rescued(val names: List<String>) : Notice
+    /** Trimming was interrupted, and the originals are unchanged. */
+    data class NotTrimmed(val names: List<String>) : Notice
     data class PermissionMissing(val access: Access) : Notice
     data object FolderNotEmpty : Notice
 
@@ -67,6 +69,12 @@ fun Notice.text(): NoticeText = when (this) {
         } else {
             NoticeText(R.string.rescued_title, R.string.rescued_many, arg = names.joinToString("\n"))
         }
+    is Notice.NotTrimmed ->
+        if (names.size == 1) {
+            NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_one, arg = names.single())
+        } else {
+            NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_many, arg = names.joinToString("\n"))
+        }
     is Notice.PermissionMissing -> when (access) {
         Access.MICROPHONE ->
             NoticeText(R.string.no_microphone_title, R.string.no_microphone, NoticeAction.APP_SETTINGS)
@@ -100,6 +108,8 @@ private fun FailReason.text(): NoticeText = when (this) {
     FailReason.MIC_BUSY -> NoticeText(R.string.recording_ended, R.string.recording_mic_busy)
     FailReason.STORAGE_FULL -> NoticeText(R.string.recording_ended, R.string.recording_storage_full)
     FailReason.STORAGE_GONE -> NoticeText(R.string.recording_ended, R.string.recording_storage_gone)
+    FailReason.LOCATION_UNREACHABLE ->
+        NoticeText(R.string.location_unreachable_title, R.string.recording_unreachable)
     FailReason.PERMISSION ->
         NoticeText(R.string.recording_not_possible, R.string.recording_not_allowed, NoticeAction.APP_SETTINGS)
     FailReason.FAILED -> NoticeText(R.string.recording_ended, R.string.recording_failed)

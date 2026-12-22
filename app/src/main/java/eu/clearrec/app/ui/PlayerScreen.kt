@@ -86,7 +86,7 @@ fun PlayerScreen(viewModel: AppViewModel, ref: RecordingRef) {
     }
 }
 
-/** If the screen is [low], the buttons stay in sight and only what is above them scrolls. */
+/** If the screen is [low], the waveform gets what the times and buttons leave, so that nothing is cut off. */
 @Composable
 private fun Playback(
     viewModel: AppViewModel, ref: RecordingRef, entry: RecordingEntry?, modifier: Modifier, low: Boolean,
@@ -111,7 +111,7 @@ private fun Playback(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(
-            if (low) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier,
+            if (low) Modifier.weight(1f) else Modifier,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -121,7 +121,12 @@ private fun Playback(
                 Text(formatDate(LocalContext.current, entry.modified), color = colors.body, fontSize = 15.sp)
             }
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.raised).padding(16.dp),
+                Modifier
+                    .then(if (low) Modifier.weight(1f, fill = false) else Modifier)
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(colors.raised)
+                    .padding(horizontal = 16.dp, vertical = if (low) 8.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val spokenPosition = if (known) spokenDuration(position) else ""
@@ -140,7 +145,7 @@ private fun Playback(
                         val target = (it * duration).toLong()
                         if (loaded != null) player.seekTo(target) else player.play(ref, target)
                     },
-                    modifier = Modifier.fillMaxWidth().height(if (low) 64.dp else 112.dp),
+                    modifier = Modifier.then(if (low) Modifier.weight(1f, fill = false) else Modifier).fillMaxWidth().height(112.dp),
                 )
                 // Said by the waveform already.
                 Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
