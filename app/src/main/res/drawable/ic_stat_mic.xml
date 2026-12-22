@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Preliminary; replaced together with the app icon. -->
+<!-- Notification icon: the microphone of the app icon in one colour, its two bars cut out. Android only uses the alpha. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="24"
-    android:viewportHeight="24">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M12,14c1.66,0 3,-1.34 3,-3V5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17,11c0,2.76 -2.24,5 -5,5s-5,-2.24 -5,-5H5c0,3.53 2.61,6.43 6,6.92V21h2v-3.08c3.39,-0.49 6,-3.39 6,-6.92h-2z" />
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="1" android:translateY="1" android:scaleX="0.6875" android:scaleY="0.6875">
+        <path android:fillColor="#FFFFFFFF" android:pathData="M4,13.5A1.5,1.5 0 0 1 7,13.5A9,9 0 0 0 25,13.5A1.5,1.5 0 0 1 28,13.5A12,12 0 0 1 17.5,25.406V28.5H23.25A1.75,1.75 0 0 1 23.25,32H8.75A1.75,1.75 0 0 1 8.75,28.5H14.5V25.406A12,12 0 0 1 4,13.5Z" />
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M16,0H16A7,7 0 0 1 23,7V13.5A7,7 0 0 1 16,20.5H16A7,7 0 0 1 9,13.5V7A7,7 0 0 1 16,0ZM13,3.5H19A1,1 0 0 1 20,4.5V4.5A1,1 0 0 1 19,5.5H13A1,1 0 0 1 12,4.5V4.5A1,1 0 0 1 13,3.5ZM13,9.5H19A1,1 0 0 1 20,10.5V10.5A1,1 0 0 1 19,11.5H13A1,1 0 0 1 12,10.5V10.5A1,1 0 0 1 13,9.5Z" />
+    </group>
 </vector>
