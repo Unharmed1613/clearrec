@@ -134,11 +134,11 @@ class Recorder(
             failure = failure ?: failReason(e)
         }
         // Another app may have deleted it. Depending on the storage, nothing before tells.
-        if ((hasAudio || !complete) && isGone(target)) {
-            failure = FailReason.STORAGE_GONE
-            complete = true
-        }
+        val gone = (hasAudio || !complete) && isGone(target)
+        if (gone) failure = FailReason.STORAGE_GONE
         when {
+            // Not deleted, in case it is there after all.
+            gone -> active.remove(target.note)
             !complete -> active.release(target.note)
             hasAudio -> active.remove(target.note)
             else -> discard(target)

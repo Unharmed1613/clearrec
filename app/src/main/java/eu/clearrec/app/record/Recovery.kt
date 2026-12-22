@@ -185,7 +185,12 @@ class Recovery(
         withContext(Dispatchers.IO) {
             // First these: a recording that ends without being completed leaves a note.
             if (active.live().any { it.isAffected() }) throw StorageException(StorageError.IN_USE)
-            for (note in active.interrupted()) {
+            val notes = active.interrupted()
+            // It may be about what is to be changed. One that is gone by now was just completed.
+            if (notes.any { it.recording == null && !it.damaged && active.isOpen(it) }) {
+                throw StorageException(StorageError.FAILED)
+            }
+            for (note in notes) {
                 note.recording?.takeIf { it.isAffected() }?.let { recover(note, it, store) }
             }
         }

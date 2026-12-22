@@ -315,6 +315,20 @@ class RecorderTest {
         assertEquals(0, noteCount())
     }
 
+    /** The file may be there after all, and it may hold audio. */
+    @Test
+    fun aFileThatOnlySeemsToBeGoneIsNotDeleted() = runBlocking {
+        var broken = false
+        val removed = TroubledStore(store) { if (broken) throw ErrnoException("write", OsConstants.EIO) }
+        val hidden = object : RecordingStore by removed {
+            override suspend fun openRead(ref: RecordingRef) = throw StorageException(StorageError.NOT_FOUND)
+        }
+        val end = record(FakeMicrophone { if (it == 4) broken = true }, hidden)
+        assertEquals(RecorderState.Failed(FailReason.STORAGE_GONE), end)
+        assertTrue(store.listRecordings(FolderPath.ROOT).single().sizeBytes >= 44 + 3 * 8820)
+        assertEquals(0, noteCount())
+    }
+
     @Test
     fun onlyAMissingFileCountsAsDeleted() {
         val opened = mutableListOf<ParcelFileDescriptor>()

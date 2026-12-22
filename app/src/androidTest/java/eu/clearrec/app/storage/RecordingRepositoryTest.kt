@@ -412,6 +412,19 @@ class RecordingRepositoryTest {
         assertEquals(100L, duration(inner, "new"))
     }
 
+    /** It may be about this very recording. */
+    @Test
+    fun aNoteThatCannotBeReadNowPreventsChanges() = runBlocking {
+        val inner = store.createFolder(store.createFolder(root, "a"), "b")
+        val ref = store.record(inner, "x")
+        val unreadable = File(notes, "unreadable").apply { mkdirs() }
+        for (change in changes(ref)) assertFails(StorageError.FAILED) { change() }
+        assertEquals(ref, store.listRecordings(inner).single().ref)
+        assertTrue(unreadable.exists())
+        unreadable.delete()
+        assertEquals("new", repository.rename(ref, "new").name)
+    }
+
     @Test
     fun noRecordingStartsDuringAFolderChangeButDuringALongMove() = runBlocking {
         val go = CompletableDeferred<Unit>()
