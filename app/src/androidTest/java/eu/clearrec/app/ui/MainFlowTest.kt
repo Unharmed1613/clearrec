@@ -3,9 +3,13 @@ package eu.clearrec.app.ui
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.DocumentsContract
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -17,9 +21,11 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -31,6 +37,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -40,6 +47,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearrec.app.AppState
 import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.ClearRecApp
+import eu.clearrec.app.Dialog
 import eu.clearrec.app.LibraryContent
 import eu.clearrec.app.MainActivity
 import eu.clearrec.app.Notice
@@ -60,11 +68,15 @@ import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StoredFile
+import eu.clearrec.app.storage.automation
+import eu.clearrec.app.storage.clearTestRoot
 import eu.clearrec.app.storage.context
+import eu.clearrec.app.storage.grantedTree
 import eu.clearrec.app.storage.names
 import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.record
 import eu.clearrec.app.storage.shell
+import eu.clearrec.app.storage.testRoot
 import java.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,6 +148,11 @@ class MainFlowTest {
 
     private fun waitFor(@StringRes id: Int) = waitFor(has(text(id)))
     private fun waitFor(text: String) = waitFor(has(text))
+    /** As soon as that is possible, see DOUBLE_TAP_MS. */
+    private fun confirm(@StringRes button: Int) {
+        waitFor(hasText(text(button)) and hasClickAction() and isEnabled()).performClick()
+    }
+
     private fun waitUntil(what: String, condition: () -> Boolean) = compose.waitUntil(what, 10_000, condition)
 
     private fun waitForAudio(ms: Long) = waitUntil("$ms ms recorded") {
@@ -388,7 +405,7 @@ class MainFlowTest {
         waitUntilPossible()
         waitFor(text(R.string.delete_forever_named, "gone")).performClick()
         waitFor(R.string.delete_forever_title)
-        compose.onNodeWithText(text(R.string.delete_forever)).performClick()
+        confirm(R.string.delete_forever)
         waitUntil("deleted") { runBlocking { app.recordings.listTrash() }.none { it.entry.ref.name == "gone" } }
         waitUntil("nothing to undo") { viewModel.message.value?.undo == null }
         waitUntil("no longer shown") { viewModel.trash.value.entries.none { it.entry.ref.name == "gone" } }
@@ -606,7 +623,7 @@ class MainFlowTest {
     private fun range() = viewModel.selection.value!!.range
     private fun save(@StringRes choice: Int) {
         waitFor(R.string.save).assertIsEnabled().performClick()
-        waitFor(choice).performClick()
+        confirm(choice)
     }
 
     private fun goesLater() = SemanticsMatcher("goes later") {
@@ -657,7 +674,7 @@ class MainFlowTest {
         onMain { viewModel.select { TrimRange(10_000, 15_000) } }
         waitFor(R.string.save).performClick()
         waitFor(R.string.trim_replace_text).assertIsDisplayed()
-        waitFor(R.string.trim_replace).performClick()
+        confirm(R.string.trim_replace)
         waitFor(R.string.trimmed)
         waitUntil("opened") { viewModel.state.value.screen == Screen.Player(ref) }
         waitUntil("shown") { viewModel.recording.value?.durationMs == 5_000L }
@@ -778,8 +795,7 @@ class MainFlowTest {
             waitFor(R.string.give_up_trim_text)
             assertEquals(listOf("inner"), folders())
             assertTrue(app.unfinishedTrims.isPending(store.location))
-            waitUntil("ready") { viewModel.mayChange.value }
-            waitFor(R.string.give_up).performClick()
+            confirm(R.string.give_up)
             waitFor(R.string.trim_given_up)
             assertFalse(app.unfinishedTrims.isPending(store.location))
             waitUntil("ready") { viewModel.mayChange.value }
@@ -787,6 +803,135 @@ class MainFlowTest {
             waitUntil("deleted") { folders().isEmpty() }
         } finally {
             app.unfinishedTrims.remove(lost)
+        }
+    }
+
+    /** A finger, not a click on a certain button: it hits whatever is there by then. */
+    private fun tap(x: Float, y: Float) {
+        val down = SystemClock.uptimeMillis()
+        for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            automation.injectInputEvent(event, true)
+            event.recycle()
+        }
+    }
+
+    private fun placeOf(@StringRes button: Int): Rect {
+        val node = waitFor(hasText(text(button)) and hasClickAction()).fetchSemanticsNode()
+        return Rect(node.positionOnScreen, node.size.toSize())
+    }
+
+    /** Compose only goes on with the clock of the test; the new window also needs some real time. */
+    private fun waitForSecondTap() {
+        compose.mainClock.advanceTimeBy(250)
+        SystemClock.sleep(250)
+    }
+
+    @Test
+    fun aDoubleTapDoesNotGiveUpATrim() {
+        val inner = runBlocking { store.createFolder(folder, "inner") }
+        val gone = StoredFile(runBlocking { store.record(inner, "gone") }, 1000, Instant.EPOCH)
+        val lost = interruptedTrim("gone", inner) { gone }
+        try {
+            // A long text fills the height, and then the buttons are in the same place.
+            turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+            onMain { viewModel.open(Dialog.GiveUpTrim(store.location, inner)) }
+            val second = placeOf(R.string.give_up)
+            onMain(viewModel::closeDialog)
+            onMain { viewModel.deleteFolder(inner) }
+            waitFor(R.string.trim_blocks_folder)
+            waitUntil("ready") { viewModel.mayChange.value }
+            val common = placeOf(R.string.give_up_trim).intersect(second)
+            assertTrue("$common", common.width > 10 && common.height > 10)
+            val place = common.center
+            tap(place.x, place.y)
+            waitForSecondTap()
+            tap(place.x, place.y)
+            compose.waitForIdle()
+            assertTrue(app.unfinishedTrims.isPending(store.location))
+            waitFor(R.string.give_up_trim_text)
+            // Later it counts, at the same place.
+            waitFor(hasText(text(R.string.give_up)) and isEnabled())
+            tap(place.x, place.y)
+            waitFor(R.string.trim_given_up)
+            assertFalse(app.unfinishedTrims.isPending(store.location))
+        } finally {
+            app.unfinishedTrims.remove(lost)
+        }
+    }
+
+    /** The second tap of a double tap comes when the question has just opened. */
+    @Test
+    fun aDoubleTapConfirmsNothingThatCannotBeUndone() {
+        val trashed = runBlocking { app.recordings.moveToTrash(store.record(folder, "gone")) }
+        listed("a")
+        openTrim("a")
+        onMain { viewModel.select { TrimRange(10_000, 15_000) } }
+        val questions = listOf(
+            Dialog.DeleteForever(trashed) to R.string.delete_forever,
+            Dialog.EmptyTrash(listOf(trashed)) to R.string.empty_trash,
+            Dialog.SaveTrim(viewModel.recording.value!!.ref) to R.string.trim_replace,
+            Dialog.LeaveTrim(store.location, null) to R.string.change_anyway,
+        )
+        val confirmed = mutableListOf<String>()
+        for ((question, button) in questions) {
+            onMain { viewModel.open(question) }
+            val place = placeOf(button).center
+            SystemClock.sleep(500)
+            onMain(viewModel::closeDialog)
+            compose.waitForIdle()
+            SystemClock.sleep(500)
+            onMain { viewModel.open(question) }
+            waitForSecondTap()
+            tap(place.x, place.y)
+            compose.waitForIdle()
+            if (viewModel.dialog.value != question) confirmed += question::class.simpleName!!
+            onMain(viewModel::closeDialog)
+            compose.waitForIdle()
+        }
+        assertEquals(emptyList<String>(), confirmed)
+    }
+
+    /** Only the recovery deals with an incomplete copy. */
+    @Test
+    fun aFolderIsChangedAtOnceIfTheRecoveryCanFinishTheTrim() {
+        val inner = runBlocking { store.createFolder(folder, "inner") }
+        runBlocking { store.record(inner, "a") }
+        val note = interruptedTrim("a", inner) { note ->
+            runBlocking {
+                store.record(inner, ".a ${note.id}.tmp", 500)
+                store.listFiles(inner).single { note.id in it.ref.name }
+            }
+        }
+        app.unfinishedTrims.save(note.copy(copyUri = "${note.uri}.gone"))
+        onMain { viewModel.renameFolder(inner, "other") }
+        waitUntil("renamed") { runBlocking { store.listFolders(folder) } == listOf("other") }
+        assertNull(viewModel.dialog.value)
+        assertEquals(500L, runBlocking { store.listRecordings(folder + "other").single().durationMs })
+    }
+
+    @Test
+    fun givingUpGoesWithTheNewLocation() {
+        clearTestRoot()
+        testRoot.mkdirs()
+        onMain { activity.finishAndRemoveTask() }
+        waitUntil("closed") { activity.isDestroyed }
+        val granted = grantedTree()
+        activity = openMainActivity()
+        onMain { viewModel.open(folder) }
+        val gone = StoredFile(listed("gone", 1000), 1000, Instant.EPOCH)
+        val lost = interruptedTrim("gone") { gone }
+        try {
+            onMain { viewModel.chooseLocation(granted) }
+            waitFor(R.string.give_up_trim).performClick()
+            confirm(R.string.give_up)
+            waitUntil("chosen") { runBlocking { app.stores.chosenLocation() } == granted.toString() }
+            waitUntil("given up") { !app.unfinishedTrims.isPending(store.location) }
+        } finally {
+            app.unfinishedTrims.remove(lost)
+            runBlocking { app.stores.choose(null) }
+            clearTestRoot()
         }
     }
 
@@ -829,18 +974,18 @@ class MainFlowTest {
                     assertFalse(viewModel.mayChange.value)
                 }
             }
-            waitFor(R.string.change_anyway).performClick()
+            confirm(R.string.change_anyway)
             waitFor(R.string.folder_refused)
             waitFor(R.string.ok).performClick()
             assertTrue(app.unfinishedTrims.isPending(store.location))
             onMain { viewModel.chooseLocation(elsewhere) }
             waitFor(R.string.give_up_trim).performClick()
             waitFor(R.string.give_up_trim_text)
-            waitUntil("ready") { viewModel.mayChange.value }
-            waitFor(R.string.give_up).performClick()
+            confirm(R.string.give_up)
             waitFor(R.string.folder_refused)
             waitFor(R.string.ok).performClick()
-            assertFalse(app.unfinishedTrims.isPending(store.location))
+            // The old folder stays, and so does what is unfinished in it.
+            assertTrue(app.unfinishedTrims.isPending(store.location))
         } finally {
             app.unfinishedTrims.remove(lost)
         }

@@ -100,6 +100,9 @@ sealed interface Dialog {
 /** Shown for a moment. [undo] is a recording in the trash that can be restored. */
 class Message(@param:StringRes val text: Int, val arg: String? = null, val undo: RecordingRef? = null)
 
+/** A little longer than what Android takes for a double tap. */
+internal const val DOUBLE_TAP_MS = 400L
+
 class AppViewModel(application: Application, private val saved: SavedStateHandle) : AndroidViewModel(application) {
     private val app = application as ClearRecApp
 
@@ -506,19 +509,32 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    /** Null if a trim is in the way; the user is told and can give it up. */
-    private suspend fun <T : Any> unlessTrimBlocks(folder: FolderPath, action: suspend () -> T): T? = try {
-        action()
-    } catch (e: StorageException) {
-        if (e.error != StorageError.TRIM_BLOCKS) throw e
-        Log.w(TAG, "Folder not changed", e)
+    /** Null if a trim is in the way that cannot be finished; the user is told and can give it up. */
+    private suspend fun <T : Any> unlessTrimBlocks(folder: FolderPath, action: suspend () -> T): T? {
+        suspend fun attempt(): T? = try {
+            action()
+        } catch (e: StorageException) {
+            if (e.error != StorageError.TRIM_BLOCKS) throw e
+            Log.w(TAG, "Folder not changed", e)
+            null
+        }
+        attempt()?.let { return it }
+        // It can do more than a change of the folder may wait for.
+        app.recovery.run()
+        attempt()?.let { return it }
         _dialog.value = Dialog.BlockedByTrim(app.stores.current().location, folder)
-        null
+        return null
     }
 
-    fun giveUpTrim(question: Dialog.GiveUpTrim) = change {
-        app.unfinishedTrims.giveUp(question.location, question.folder)
-        if (question.leave != null) chooseLocation(question.leave.tree) else _message.value = Message(R.string.trim_given_up)
+    /** False if something else is still running. */
+    fun giveUpTrim(question: Dialog.GiveUpTrim): Boolean {
+        val leave = question.leave ?: return change {
+            app.unfinishedTrims.giveUp(question.location, question.folder)
+            _message.value = Message(R.string.trim_given_up)
+        }
+        if (!mayChange.value) return false
+        chooseLocation(leave.tree, despiteTrim = true, givesUpIn = question.location)
+        return true
     }
 
     fun rename(ref: RecordingRef, name: String) = change {
@@ -641,8 +657,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /**
      * Null is the default folder. Asks first if a trimmed recording may exist only as a temporary
      * file in the present location and cannot be finished now, unless [despiteTrim].
+     * The trims in [givesUpIn] are given up, but only once the new location is accepted.
      */
-    fun chooseLocation(tree: Uri?, despiteTrim: Boolean = false) {
+    fun chooseLocation(tree: Uri?, despiteTrim: Boolean = false, givesUpIn: String? = null) {
         if (!mayChooseLocation()) return
         // It may take a while.
         changing.update { it + 1 }
@@ -659,6 +676,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (!mayChooseLocation()) return@launch
                 app.stores.choose(tree)
                 show(Screen.Library(FolderPath.ROOT))
+                if (givesUpIn != null) giveUpAllIn(givesUpIn)
             } catch (e: StorageException) {
                 Log.w(TAG, "Location not changed", e)
                 val refused = e.error == StorageError.NO_ACCESS
@@ -668,6 +686,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 held.update { it - 1 }
             }
         }
+    }
+
+    private suspend fun giveUpAllIn(location: String) = try {
+        app.unfinishedTrims.giveUp(location, FolderPath.ROOT)
+        app.stores.releaseUnneeded(location)
+    } catch (e: StorageException) {
+        Log.w(TAG, "Trim not given up, because it is just being finished", e)
     }
 
     /** The present location if a trim there is not finished and cannot be now. */
@@ -740,8 +765,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private companion object {
         const val STATE = "state"
 
-        /** A little longer than what Android takes for a double tap. */
-        const val DOUBLE_TAP_MS = 400L
         const val NAMING = "naming"
         const val SELECTION = "selection"
         const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"

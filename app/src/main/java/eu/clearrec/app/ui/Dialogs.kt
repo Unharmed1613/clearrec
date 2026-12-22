@@ -16,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearrec.app.AppViewModel
+import eu.clearrec.app.DOUBLE_TAP_MS
 import eu.clearrec.app.Dialog
 import eu.clearrec.app.Notice
 import eu.clearrec.app.NoticeAction
@@ -42,11 +44,13 @@ import eu.clearrec.app.edit.TrimMode
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.text
 import eu.clearrec.app.ui.theme.LocalClearColors
+import kotlinx.coroutines.delay
 
 @Composable
 fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> Boolean) {
     val close = viewModel::closeDialog
     val mayChange by viewModel.mayChange.collectAsStateWithLifecycle()
+    val mayConfirm = isPastDoubleTap(dialog)
 
     @Composable
     fun NameDialog(title: Int, initial: String, confirm: Int, onConfirm: (String) -> Boolean) =
@@ -65,13 +69,13 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
         is Dialog.Move -> MoveDialog(dialog, viewModel, mayChange, close)
         is Dialog.DeleteForever -> ConfirmDialog(
             R.string.delete_forever_title, stringResource(R.string.delete_forever_text, dialog.ref.name),
-            R.string.delete_forever, mayChange, close,
+            R.string.delete_forever, mayChange && mayConfirm, close,
         ) { viewModel.deleteForever(listOf(dialog.ref)) }
-        is Dialog.SaveTrim -> SaveTrimDialog(mayChange, close) { if (viewModel.trim(it)) close() }
+        is Dialog.SaveTrim -> SaveTrimDialog(mayChange, mayConfirm, close) { if (viewModel.trim(it)) close() }
         is Dialog.EmptyTrash -> ConfirmDialog(
             R.string.empty_trash_title,
             pluralStringResource(R.plurals.empty_trash_text, dialog.refs.size, dialog.refs.size),
-            R.string.empty_trash, mayChange, close,
+            R.string.empty_trash, mayChange && mayConfirm, close,
         ) { viewModel.deleteForever(dialog.refs) }
         is Dialog.LeaveTrim -> ClearDialog(
             onDismissRequest = close,
@@ -86,7 +90,11 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
                 }
             },
             confirmButton = {
-                DialogButton(R.string.change_anyway, { close(); viewModel.chooseLocation(dialog.tree, despiteTrim = true) })
+                DialogButton(
+                    R.string.change_anyway,
+                    { close(); viewModel.chooseLocation(dialog.tree, despiteTrim = true) },
+                    mayConfirm,
+                )
             },
             dismissButton = { DialogButton(R.string.cancel, close) },
         )
@@ -104,12 +112,26 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
             title = { Text(stringResource(R.string.give_up_trim_title)) },
             text = { Scrolling { Text(stringResource(R.string.give_up_trim_text)) } },
             confirmButton = {
-                DialogButton(R.string.give_up, { if (viewModel.giveUpTrim(dialog)) close() }, mayChange)
+                DialogButton(R.string.give_up, { if (viewModel.giveUpTrim(dialog)) close() }, mayChange && mayConfirm)
             },
             dismissButton = { DialogButton(R.string.cancel, close) },
         )
         is Dialog.Location -> LocationDialog(dialog, viewModel, onChooseLocation, close)
     }
+}
+
+/**
+ * False when [dialog] has just opened: the second tap of a double tap may land on a button of it
+ * and must not confirm what cannot be undone.
+ */
+@Composable
+private fun isPastDoubleTap(dialog: Dialog): Boolean {
+    var isPast by remember(dialog) { mutableStateOf(false) }
+    LaunchedEffect(dialog) {
+        delay(DOUBLE_TAP_MS)
+        isPast = true
+    }
+    return isPast
 }
 
 @Composable
@@ -186,7 +208,7 @@ private fun ConfirmDialog(
 
 /** Saving a copy comes first and stands out, because replacing cannot be undone. */
 @Composable
-private fun SaveTrimDialog(enabled: Boolean, onDismiss: () -> Unit, onSave: (TrimMode) -> Unit) = ClearDialog(
+private fun SaveTrimDialog(enabled: Boolean, mayReplace: Boolean, onDismiss: () -> Unit, onSave: (TrimMode) -> Unit) = ClearDialog(
     onDismissRequest = onDismiss,
     title = { Text(stringResource(R.string.trim_save_title)) },
     text = {
@@ -195,7 +217,7 @@ private fun SaveTrimDialog(enabled: Boolean, onDismiss: () -> Unit, onSave: (Tri
             Text(stringResource(R.string.trim_copy_text), color = colors.body)
             MainButton(stringResource(R.string.trim_copy), { onSave(TrimMode.COPY) }, enabled = enabled)
             Text(stringResource(R.string.trim_replace_text), Modifier.padding(top = 16.dp), color = colors.body)
-            DialogButton(R.string.trim_replace, { onSave(TrimMode.REPLACE) }, enabled)
+            DialogButton(R.string.trim_replace, { onSave(TrimMode.REPLACE) }, enabled && mayReplace)
         }
     },
     confirmButton = { DialogButton(R.string.cancel, onDismiss) },

@@ -146,12 +146,14 @@ class UnfinishedTrims(
     /**
      * Forgets the trims in [folder] of [location] and below that may exist only as a temporary
      * file. Deletes no other file, but if that one is hidden, nobody will show it any more.
+     * Throws and forgets nothing if one of them is being worked on.
      */
     suspend fun giveUp(location: String, folder: FolderPath) = withContext(Dispatchers.IO) {
         recordings.locked(location) {
-            readable().filter { it.replaces && it.location == location && it.id !in live }
+            val notes = readable().filter { it.replaces && it.location == location }
                 .filter { FolderPath.parse(it.folder).isIn(folder) }
-                .forEach(::remove)
+            if (notes.any { it.id in live }) throw StorageException(StorageError.TRIM_BLOCKS)
+            notes.forEach(::remove)
         }
     }
 

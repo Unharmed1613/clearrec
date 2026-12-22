@@ -522,6 +522,14 @@ class TrimmerTest {
     }
 
     @Test
+    fun whatIsBeingWorkedOnCannotBeGivenUp() {
+        val note = trims.begin(store, record())
+        trims.replaces(note, runBlocking { store.listFiles(FolderPath.ROOT).single() })
+        assertEquals(StorageError.TRIM_BLOCKS, errorOf { runBlocking { trims.giveUp(store.location, FolderPath.ROOT) } })
+        assertEquals(1, openNotes().size)
+    }
+
+    @Test
     fun aTrimEndedByAFolderChangeIsTold() {
         dieBetweenDeletionAndName()
         assertEquals(emptyList<String>(), ended)
