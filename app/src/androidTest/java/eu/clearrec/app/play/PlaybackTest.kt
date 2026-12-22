@@ -14,6 +14,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.MainActivity
 import eu.clearrec.app.data.RecordingMeta
+import eu.clearrec.app.record.RecorderService
+import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
@@ -62,6 +64,10 @@ class PlaybackTest {
     @Before
     fun setUp() {
         clearTestRoot()
+        openApp()
+    }
+
+    private fun openApp() {
         val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         activity = InstrumentationRegistry.getInstrumentation().startActivitySync(intent) as MainActivity
     }
@@ -283,7 +289,12 @@ class PlaybackTest {
     @Test
     fun aChosenFolderWorksTheSameWay() = runBlocking {
         tone("creates the folder", seconds = 1)
+        // Opens the app itself, which does nothing while it is open.
+        main { activity.finish() }
+        until("closed") { !app.uiOpen.value }
         store = SafStore(context.contentResolver, grantedTree())
+        until("closed again") { !app.uiOpen.value }
+        openApp()
         val ref = tone("a")
         playUntil(ref, 500)
         val renamed = repository.rename(ref, "b")
@@ -298,6 +309,102 @@ class PlaybackTest {
         main { player.skip(5000) }
         delay(500)
         assertNull(saved(renamed))
+    }
+
+    /** As with providers whose document ids do not depend on name and folder. */
+    @Test
+    fun aFileThatKeepsItsUriIsFollowedAndStopped() = runBlocking {
+        val files = store
+        store = object : RecordingStore by files {
+            override suspend fun rename(ref: RecordingRef, newName: String) = ref.copy(name = newName)
+            override suspend fun moveToTrash(ref: RecordingRef) = ref.copy(folder = FolderPath(".trash"))
+        }
+        val ref = tone("a")
+        playUntil(ref, 500)
+        val renamed = repository.rename(ref, "b")
+        state { it.ref == renamed && it.isPlaying }
+        until("new name in the notification") {
+            context.getSystemService(NotificationManager::class.java).activeNotifications
+                .any { it.notification.extras.getCharSequence("android.title")?.toString() == "b" }
+        }
+        repository.moveToTrash(renamed)
+        state { it.ref == null }
+        until("service gone") { !serviceExists() }
+        assertTrue(saved(ref)!! > 0)
+    }
+
+    /** The service is about to end then. */
+    @Test
+    fun playingRightAfterAnErrorOrTheTrashWorks() = runBlocking {
+        val broken = store.createRecording(root, "broken").also { write(it, ByteArray(5000) { 7 }) }
+        val good = tone("good")
+        for (wait in listOf(0L, 0L, 1L, 3L, 10L, 30L, 100L)) {
+            main {
+                player.play(broken)
+                state { it.error != null }
+                if (wait > 0) delay(wait)
+                player.acknowledgeError()
+                player.play(good)
+            }
+            state { it.ref == good && it.isPlaying && it.durationMs > 0 }
+            val trashed = tone("trashed $wait")
+            playUntil(trashed, 100)
+            repository.moveToTrash(trashed)
+            main {
+                if (wait > 0) delay(wait)
+                player.play(good)
+            }
+            state { it.ref == good && it.isPlaying && it.durationMs > 0 }
+        }
+    }
+
+    /** Through the real service, in the real storage location. */
+    private suspend fun recordForReal(check: suspend () -> Unit) {
+        shell("pm grant ${context.packageName} android.permission.RECORD_AUDIO")
+        main { RecorderService.start(context) }
+        try {
+            val recording = withTimeoutOrNull(10_000) {
+                RecorderStateHolder.state.first { it is RecorderState.Recording } as RecorderState.Recording
+            }
+            assertNotNull("${RecorderStateHolder.state.value}", recording)
+            check()
+        } finally {
+            main { RecorderService.send(context, RecorderService.ACTION_STOP) }
+            val end = withTimeoutOrNull(10_000) {
+                RecorderStateHolder.state.first { it is RecorderState.Finished || it is RecorderState.Failed }
+            }
+            (end as? RecorderState.Finished)?.let { app.recordings.delete(it.ref) }
+            end?.let(RecorderStateHolder::acknowledge)
+        }
+        assertFalse(RecorderStateHolder.busy.value)
+    }
+
+    @Test
+    fun aStartingRecordingPausesPlaybackBeforeTheMicrophoneOpens() = runBlocking {
+        playUntil(tone("a"), 300)
+        val pause = PlaybackService.pauseRunning!!
+        var before: Pair<Boolean, RecorderState>? = null
+        PlaybackService.pauseRunning = {
+            before = RecorderStateHolder.busy.value to RecorderStateHolder.state.value
+            pause()
+        }
+        recordForReal {
+            assertEquals(true to RecorderState.Idle, before)
+            assertTrue(RecorderStateHolder.busy.value)
+            assertFalse(player.state.value.isPlaying)
+            main { player.toggle() }
+            shell("cmd media_session dispatch play")
+            delay(500)
+            assertFalse(player.state.value.isPlaying)
+        }
+        assertFalse(player.state.value.isPlaying)
+    }
+
+    @Test
+    fun aRecordingStartsEvenIfPlaybackCannotBePaused() = runBlocking {
+        playUntil(tone("a"), 300)
+        PlaybackService.pauseRunning = { error("Test") }
+        recordForReal {}
     }
 
     @Test

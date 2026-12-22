@@ -7,6 +7,7 @@ import eu.clearrec.app.core.wavHeader
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.RecordingMeta
 import eu.clearrec.app.data.TrashMeta
+import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecording
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.Recovery
@@ -423,6 +424,31 @@ class RecordingRepositoryTest {
         assertTrue(unreadable.exists())
         unreadable.delete()
         assertEquals("new", repository.rename(ref, "new").name)
+    }
+
+    /** The saver holds its lock while it asks a provider that may be slow. */
+    @Test
+    fun aRecordingCanStartWhileADeletionWaitsForThePositions() = runBlocking {
+        val asked = CompletableDeferred<Unit>()
+        val answer = CompletableDeferred<Boolean>()
+        val positions = PositionSaver(db.meta()) {
+            asked.complete(Unit)
+            answer.await()
+        }
+        val repository = RecordingRepository(db, unfinished, { now }, positions) { store }
+        val (id, _) = positions.open(store.record(root, "playing"))
+        val ref = store.record(root, "a")
+        positions.save(id, 1)
+        asked.await()
+        val deleting = async { repository.delete(ref) }
+        withTimeout(5000) { while ("a" in store.names()) delay(20) }
+        delay(300)
+        val free = withTimeoutOrNull(3000) { active.locked(store.location) { true } }
+        val waiting = deleting.isActive
+        answer.complete(true)
+        deleting.await()
+        assertEquals(true, free)
+        assertTrue(waiting)
     }
 
     @Test

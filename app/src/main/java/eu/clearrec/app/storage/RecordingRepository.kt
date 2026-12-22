@@ -39,6 +39,8 @@ interface UnfinishedRecordings {
  *
  * Recordings that are not finished are protected, see [UnfinishedRecordings]. Locks are taken in
  * this order: [changes], the location's lock in [UnfinishedRecordings], those of the store.
+ * [PositionSaver] has one, too, and may hold it while a slow provider answers. So it is only used
+ * within [changes], never within the location's lock, which a new recording waits for.
  *
  * What is being played follows a rename or move, and stops when its file goes to the trash or
  * is deleted; [PositionSaver] sees to that.
@@ -71,7 +73,9 @@ class RecordingRepository(
     }
 
     /** Permanent; also for recordings in the trash. */
-    suspend fun delete(ref: RecordingRef) = change { store -> store.withFinished(ref) { store.deleteAndForget(ref) } }
+    suspend fun delete(ref: RecordingRef) = change { store ->
+        forgetAfter(ref) { store.withFinished(ref) { store.delete(ref) } }
+    }
 
     /**
      * To be called before the content of a recording is replaced. Throws like the changes here
@@ -150,7 +154,7 @@ class RecordingRepository(
             val trashedAt = trash.get(ref.key)?.trashedAt ?: continue
             if (!isExpired(Instant.ofEpochMilli(trashedAt), now())) continue
             try {
-                store.deleteAndForget(ref)
+                forgetAfter(ref) { store.delete(ref) }
             } catch (e: StorageException) {
                 Log.w(TAG, "Expired recording stays in the trash", e)
             }
@@ -200,9 +204,9 @@ class RecordingRepository(
         locationUncertain = false
     }
 
-    private suspend fun RecordingStore.deleteAndForget(ref: RecordingRef) {
+    private suspend fun forgetAfter(ref: RecordingRef, deletion: suspend () -> Unit) {
         try {
-            delete(ref)
+            deletion()
         } catch (e: StorageException) {
             if (e.error == StorageError.NOT_FOUND) forget(ref)
             throw e

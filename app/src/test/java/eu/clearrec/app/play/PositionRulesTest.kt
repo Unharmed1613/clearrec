@@ -22,6 +22,11 @@ class PositionRulesTest {
     }
 
     @Test
+    fun withoutADurationThePositionIsKept() {
+        for (unknown in listOf(0L, -1L, Long.MIN_VALUE + 1)) assertEquals(5_000, resumePosition(5_000, unknown))
+    }
+
+    @Test
     fun theSavedPositionFollowsTheSameRule() {
         assertEquals(5_000L, positionToSave(5_000, 60_000, ended = false))
         assertEquals(0L, positionToSave(59_500, 60_000, ended = false))

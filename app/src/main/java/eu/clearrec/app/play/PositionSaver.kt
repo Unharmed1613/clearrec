@@ -24,9 +24,9 @@ private const val TAG = "PositionSaver"
 /** Whoever stopped this close to the end has heard it all. */
 private const val END_MS = 1000L
 
-/** Where to go on in a recording that was left at [positionMs]. */
+/** Where to go on in a recording that was left at [positionMs]. [durationMs] is not positive if unknown. */
 internal fun resumePosition(positionMs: Long, durationMs: Long): Long =
-    if (positionMs >= durationMs - END_MS) 0 else positionMs.coerceAtLeast(0)
+    if (durationMs > 0 && positionMs >= durationMs - END_MS) 0 else positionMs.coerceAtLeast(0)
 
 /** Null if nothing should be saved, because the player does not know the recording yet. */
 internal fun positionToSave(positionMs: Long, durationMs: Long, ended: Boolean): Long? = when {
@@ -35,7 +35,7 @@ internal fun positionToSave(positionMs: Long, durationMs: Long, ended: Boolean):
     else -> resumePosition(positionMs, durationMs)
 }
 
-/** [durationMs] is 0 if it is not known. */
+/** [durationMs] is not positive if unknown. */
 internal fun clampPosition(positionMs: Long, durationMs: Long): Long =
     positionMs.coerceIn(0, if (durationMs > 0) durationMs else Long.MAX_VALUE)
 
@@ -81,12 +81,11 @@ class PositionSaver(private val meta: MetaDao, private val exists: suspend (Reco
 
     /** [stop] ends its playback, for the trash. */
     suspend fun moved(from: RecordingRef, to: RecordingRef, stop: Boolean = false) = lock.withLock {
-        if (from.uri != to.uri) {
-            _loaded.update { all ->
-                // Whatever was loaded from the new place is gone, or the name would not have been free.
-                all.filterValues { it.ref.uri != to.uri }.mapValues { (_, recording) ->
-                    if (recording.ref.uri == from.uri) LoadedRecording(to, recording.stopped || stop) else recording
-                }
+        _loaded.update { all ->
+            // Whatever was loaded from the new place is gone, or the name would not have been free.
+            // But with some providers a document keeps its uri, whatever its name and folder.
+            all.filterValues { it.ref.uri == from.uri || it.ref.uri != to.uri }.mapValues { (_, recording) ->
+                if (recording.ref.uri == from.uri) LoadedRecording(to, recording.stopped || stop) else recording
             }
         }
         meta.rekey(from.key, to.key)

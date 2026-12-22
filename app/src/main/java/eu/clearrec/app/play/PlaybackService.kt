@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Process
 import android.util.Log
 import androidx.annotation.OptIn
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.media3.common.AudioAttributes
@@ -282,7 +283,8 @@ class PlaybackService : MediaSessionService() {
 
         /** The file was renamed, moved or deleted. */
         private fun follow(loaded: Map<String, LoadedRecording>) {
-            val item = exo.currentMediaItem ?: return
+            // The recording this service was waiting for may not come after all.
+            val item = exo.currentMediaItem ?: return endIfUnused()
             val recording = loaded[item.mediaId]
             if (recording == null || recording.stopped) {
                 save()
@@ -311,12 +313,16 @@ class PlaybackService : MediaSessionService() {
                 if (playback != this@Playback) return@launch
                 val plays = exo.playWhenReady &&
                     exo.playbackState != Player.STATE_IDLE && exo.playbackState != Player.STATE_ENDED
-                if (exo.mediaItemCount == 0 || !plays && !app.uiOpen.value) {
+                val unused = if (exo.mediaItemCount == 0) !isAnotherOpening() else !plays && !app.uiOpen.value
+                if (unused) {
                     end()
                     stopSelf()
                 }
             }
         }
+
+        /** [PlayerConnection] has opened a recording that has not arrived here yet. */
+        private fun isAnotherOpening() = saver.loaded.value.any { (id, it) -> id != currentId && !it.stopped }
 
         /** The controllers let go of the service when the session is gone. */
         fun end() {
@@ -329,6 +335,8 @@ class PlaybackService : MediaSessionService() {
             removeSession(session)
             session.release()
             exo.release()
+            // The news of the released session would take a while, and commands until then get lost.
+            app.player.onServiceEnded()
         }
     }
 
@@ -345,7 +353,8 @@ class PlaybackService : MediaSessionService() {
         ).build()
 
         /** Set while there is a service. */
-        private var pauseRunning: (suspend () -> Unit)? = null
+        @VisibleForTesting
+        internal var pauseRunning: (suspend () -> Unit)? = null
 
         /** To be called on the main thread before the microphone is opened. */
         suspend fun pauseForRecording() {

@@ -24,6 +24,7 @@ import eu.clearrec.app.R
 import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.play.PlaybackService
 import eu.clearrec.app.storage.FolderPath
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -113,11 +114,22 @@ class RecorderService : Service() {
         }
         this.recorder = recorder
         scope.launch {
-            PlaybackService.pauseForRecording()
+            pausePlayback()
             val updates = launch { showChanges() }
             val end = record(recorder)
             updates.cancel()
             finish(end)
+        }
+    }
+
+    /** The recording matters more than what may be heard in it. */
+    private suspend fun pausePlayback() {
+        try {
+            PlaybackService.pauseForRecording()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Playback not paused", e)
         }
     }
 

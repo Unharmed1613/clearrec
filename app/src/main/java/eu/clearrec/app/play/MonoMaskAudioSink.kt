@@ -14,7 +14,8 @@ import androidx.media3.exoplayer.audio.ForwardingAudioSink
  * left, so the file would not play. Without the mask Media3 uses the normal mono output.
  */
 @OptIn(UnstableApi::class)
-private class MonoMaskAudioSink(sink: AudioSink) : ForwardingAudioSink(sink) {
+internal class MonoMaskAudioSink(sink: AudioSink) : ForwardingAudioSink(sink) {
+    @Suppress("DEPRECATION") // As long as Media3 still reads the buffer size, it is passed on.
     override fun configure(config: AudioSink.AudioSinkConfig) {
         if (config.format.channelCount != 1 || config.format.channelMask == Format.NO_VALUE) {
             return super.configure(config)
@@ -22,6 +23,7 @@ private class MonoMaskAudioSink(sink: AudioSink) : ForwardingAudioSink(sink) {
         val format = config.format.buildUpon().setChannelMask(Format.NO_VALUE).build()
         super.configure(
             AudioSink.AudioSinkConfig.Builder(format)
+                .setPreferredBufferSizeOverride(config.preferredBufferSizeOverride)
                 .setOutputChannelMapping(config.outputChannelMapping)
                 .setTimeline(config.timeline)
                 .setMediaPeriodId(config.mediaPeriodId)

@@ -19,13 +19,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.ExecutionException
@@ -104,16 +104,18 @@ class PlayerConnection(private val context: Context, private val positions: Posi
             return
         }
         opening = scope.launch {
+            // Opened first: a service that has nothing else to do waits for it instead of ending.
+            val (id, position) = positions.open(ref)
             val player = try {
+                ensureActive()
                 connect()
+            } catch (e: CancellationException) {
+                positions.close(id)
+                throw e
             } catch (e: ExecutionException) {
                 Log.w(TAG, "No player", e)
-                fail(ref, PlaybackProblem.UNPLAYABLE)
-                return@launch
-            }
-            val (id, position) = positions.open(ref)
-            if (!isActive) {
                 positions.close(id)
+                fail(ref, PlaybackProblem.UNPLAYABLE)
                 return@launch
             }
             player.setMediaItem(mediaItem(id, ref), position)
@@ -144,6 +146,14 @@ class PlayerConnection(private val context: Context, private val positions: Posi
 
     fun acknowledgeError() {
         error = null
+        refresh()
+    }
+
+    /** Called by the service right away, so that the next [play] connects anew. */
+    internal fun onServiceEnded() {
+        val ended = controller ?: return
+        controller = null
+        ended.release()
         refresh()
     }
 
@@ -197,7 +207,7 @@ class PlayerConnection(private val context: Context, private val positions: Posi
 
     private fun refresh() {
         val player = controller
-        val ref = player?.currentMediaItem?.let { positions.loaded.value[it.mediaId] }?.ref
+        val ref = player?.currentMediaItem?.let { positions.loaded.value[it.mediaId] }?.takeIf { !it.stopped }?.ref
         _state.value = if (player == null || ref == null) {
             PlayerUiState(error = error)
         } else {
