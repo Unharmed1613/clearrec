@@ -16,7 +16,10 @@ private const val MAX_DATA_BYTES = MAX_UINT - (WAV_HEADER_SIZE - 8)
 private const val PCM = 1
 private const val FMT_SIZE = 16
 
-data class WavInfo(val format: AudioFormat, val dataOffset: Long, val dataBytes: Long)
+data class WavInfo(val format: AudioFormat, val dataOffset: Long, val dataBytes: Long) {
+    /** Without what the header declares beyond the end of the file. */
+    fun within(fileSize: Long) = copy(dataBytes = dataBytes.coerceIn(0, (fileSize - dataOffset).coerceAtLeast(0)))
+}
 
 fun wavHeader(format: AudioFormat, dataBytes: Long): ByteArray {
     require(dataBytes in 0..MAX_DATA_BYTES) { "Data length $dataBytes does not fit a WAV header" }
@@ -94,6 +97,6 @@ fun repairedHeader(fileSize: Long, format: AudioFormat): ByteArray {
  * parsed. A declared length beyond the end of the file does not count.
  */
 fun wavDurationMs(start: ByteArray, fileSize: Long): Long {
-    val info = parseWavHeader(start) ?: return 0
-    return info.format.bytesToMs(info.dataBytes.coerceIn(0, (fileSize - info.dataOffset).coerceAtLeast(0)))
+    val info = parseWavHeader(start)?.within(fileSize) ?: return 0
+    return info.format.bytesToMs(info.dataBytes)
 }

@@ -74,6 +74,27 @@
     <string name="moved_to">Nach „%1$s“ verschoben</string>
     <string name="moved_to_trash">In den Papierkorb gelegt</string>
 
+    <!-- Trimming -->
+    <string name="trim">Zuschneiden</string>
+    <string name="trim_start">Anfang</string>
+    <string name="trim_end">Ende</string>
+    <string name="trim_length">Ausschnitt: %1$s</string>
+    <string name="trim_step_earlier">−%1$s s</string>
+    <string name="trim_step_later">+%1$s s</string>
+    <string name="trim_earlier">%1$s: %2$s früher</string>
+    <string name="trim_later">%1$s: %2$s später</string>
+    <string name="trim_preview">Ausschnitt abspielen</string>
+    <string name="trim_save_title">Ausschnitt speichern</string>
+    <string name="trim_copy">Als Kopie speichern</string>
+    <string name="trim_copy_text">Bei einer Kopie bleibt das Original, wie es ist.</string>
+    <string name="trim_replace">Original ersetzen</string>
+    <string name="trim_replace_text">Wenn du es ersetzt, geht das Original endgültig verloren. Es kommt nicht in den Papierkorb.</string>
+    <string name="trimmed_mark">gekürzt</string>
+    <string name="trimmed_copy_saved">Als „%1$s“ gespeichert</string>
+    <string name="trimmed">Original ersetzt</string>
+    <string name="saving_percent">Wird gespeichert … %1$d\u00a0%%</string>
+    <string name="recording_changed">Diese Aufnahme hat sich geändert. Bitte wähl den Ausschnitt neu.</string>
+
     <!-- Trash -->
     <string name="trash">Papierkorb</string>
     <string name="trash_empty">Der Papierkorb ist leer.</string>
@@ -103,6 +124,7 @@
     <string name="use_default_folder">Standardordner benutzen</string>
     <string name="not_while_recording">Nicht während einer Aufnahme</string>
     <string name="location_locked">Während einer Aufnahme kannst du den Speicherort nicht ändern.</string>
+    <string name="location_locked_by_trim">Während eine gekürzte Aufnahme gespeichert wird, kannst du den Speicherort nicht ändern.</string>
     <string name="no_folder_picker">Auf diesem Gerät gibt es keine App, mit der du Ordner wählen kannst.</string>
     <string name="folder_refused_title">Ordner geht nicht</string>
     <string name="folder_refused">clearrec bekommt keinen dauerhaften Zugriff auf diesen Ordner. Bitte wähl einen anderen.</string>
@@ -126,6 +148,9 @@
     <string name="storage_not_found">Das gibt es nicht mehr. Vielleicht hat es eine andere App verschoben, umbenannt oder gelöscht.</string>
     <string name="storage_location_gone">Der Speicherort ist gerade nicht erreichbar. Falls er auf einer Speicherkarte liegt, prüf, ob sie steckt.</string>
     <string name="storage_in_use">Das wird gerade aufgenommen. Stoppe zuerst die Aufnahme.</string>
+    <string name="storage_changed">Die Aufnahme hat sich inzwischen geändert. Sieh sie dir noch mal an und versuch es dann erneut.</string>
+    <string name="trim_unfinished_title">Zuschneiden noch nicht fertig</string>
+    <string name="trim_unfinished">Die gekürzte Aufnahme ist gespeichert, hat aber noch nicht ihren Namen bekommen und fehlt deshalb in der Liste. clearrec versucht es bei jedem Öffnen noch mal.</string>
     <string name="storage_full">Der Speicher ist voll. Schaff etwas Platz und versuch es noch mal.</string>
     <string name="storage_failed">Etwas ist schiefgegangen. Bitte versuch es noch mal.</string>
     <string name="folder_not_empty_title">Ordner ist nicht leer</string>

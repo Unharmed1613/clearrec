@@ -1,0 +1,113 @@
+package eu.clearrec.app.edit
+
+import android.net.TestUri
+import android.os.ParcelFileDescriptor
+import eu.clearrec.app.core.uniqueName
+import eu.clearrec.app.core.wavDurationMs
+import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingEntry
+import eu.clearrec.app.storage.RecordingRef
+import eu.clearrec.app.storage.RecordingStore
+import eu.clearrec.app.storage.StorageError
+import eu.clearrec.app.storage.StorageException
+import java.io.File
+import java.io.RandomAccessFile
+import java.time.Instant
+
+/**
+ * One folder of real files. [stableUris]: like providers whose documents keep their uri whatever
+ * their name; else the uri comes from the name. [onCreate] is what the provider makes of a name.
+ */
+class TestStore(
+    private val dir: File,
+    private val stableUris: Boolean = false,
+    private val onCreate: (String) -> String = { it },
+) : RecordingStore {
+    override val location = "test"
+
+    /** Called before each step that something could happen to, and after those that change something with "done". */
+    var onStep: (String) -> Unit = {}
+
+    /** Real failures of a file instead of exceptions of the store. */
+    var opensReadOnly = false
+    var claimedSize: Long? = null
+
+    private val ids = mutableMapOf<String, Int>()
+    private var nextId = 0
+
+    private inline fun <T> step(name: String, block: () -> T): T {
+        onStep(name)
+        return block().also { onStep("$name done") }
+    }
+
+    private fun uriOf(file: File) =
+        TestUri(if (stableUris) "id:${ids.getOrPut(file.name) { nextId++ }}" else "file:${file.name}")
+
+    private fun files() = dir.listFiles()!!.filter { it.isFile }
+    private fun refOf(file: File) = RecordingRef(FolderPath.ROOT, file.name.removeSuffix(".wav"), uriOf(file))
+    private fun entryOf(file: File) = RecordingEntry(
+        refOf(file), file.length(), Instant.ofEpochMilli(file.lastModified()),
+        file.inputStream().use { wavDurationMs(it.readNBytes(8192), file.length()) },
+    )
+
+    fun fileOf(ref: RecordingRef): File =
+        files().firstOrNull { uriOf(it) == ref.uri } ?: throw StorageException(StorageError.NOT_FOUND)
+
+    override suspend fun listRecordings(folder: FolderPath) =
+        files().filter { !it.name.startsWith(".") && it.name.endsWith(".wav") }.map(::entryOf)
+
+    override suspend fun findById(folder: FolderPath, id: String) = files().filter { id in it.name }.map(::entryOf)
+        .also { onStep("find") }
+
+    override suspend fun createRecording(folder: FolderPath, name: String): RecordingRef = step("create") {
+        refOf(File(dir, onCreate(name) + ".wav").also { check(it.createNewFile()) })
+    }
+
+    override suspend fun openRead(ref: RecordingRef): ParcelFileDescriptor {
+        val file = fileOf(ref)
+        onStep(if (file.name.contains(".tmp")) "verify" else "read")
+        return Descriptor(file, "r", claimedSize)
+    }
+
+    override suspend fun openWrite(ref: RecordingRef): ParcelFileDescriptor {
+        onStep("write")
+        return Descriptor(fileOf(ref), if (opensReadOnly) "r" else "rw", null)
+    }
+
+    override suspend fun rename(ref: RecordingRef, newName: String): RecordingRef = step("rename") {
+        val file = fileOf(ref)
+        val target = File(dir, uniqueName(newName, files().map { it.name.removeSuffix(".wav") }.toSet()) + ".wav")
+        check(file.renameTo(target))
+        ids.remove(file.name)?.let { ids[target.name] = it }
+        refOf(target)
+    }
+
+    override suspend fun delete(ref: RecordingRef) = step("delete") {
+        val file = fileOf(ref)
+        check(file.delete())
+        ids -= file.name
+    }
+
+    override suspend fun checkDeletable(ref: RecordingRef) = onStep("check")
+
+    override suspend fun setModified(ref: RecordingRef, time: Instant) = step("date") {
+        check(fileOf(ref).setLastModified(time.toEpochMilli()))
+    }
+
+    private class Descriptor(file: File, mode: String, private val claimedSize: Long?) : ParcelFileDescriptor(null) {
+        private val open = RandomAccessFile(file, mode)
+        override fun getFileDescriptor() = open.fd
+        override fun getStatSize() = claimedSize ?: open.length()
+        override fun close() = open.close()
+    }
+
+    override suspend fun listFolders(folder: FolderPath) = emptyList<String>()
+    override suspend fun createFolder(parent: FolderPath, name: String) = throw UnsupportedOperationException()
+    override suspend fun renameFolder(folder: FolderPath, newName: String) = throw UnsupportedOperationException()
+    override suspend fun deleteFolder(folder: FolderPath) = throw UnsupportedOperationException()
+    override suspend fun move(ref: RecordingRef, target: FolderPath) = throw UnsupportedOperationException()
+    override suspend fun moveToTrash(ref: RecordingRef) = throw UnsupportedOperationException()
+    override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath) =
+        throw UnsupportedOperationException()
+    override suspend fun listTrash() = throw UnsupportedOperationException()
+}

@@ -43,4 +43,26 @@ class TrimTest {
         val stereo = WavInfo(AudioFormat(44_100, 2, 16), 100, 4003)
         assertEquals(100L + 176 until 100L + 4000, trimByteRange(stereo, TrimRange(1, 1000)))
     }
+
+    @Test
+    fun theHandlesStopBeforeTheyMeet() {
+        val range = TrimRange(2000, 5000)
+        assertEquals(TrimRange(4500, 5000), range.withStart(9000))
+        assertEquals(TrimRange(0, 5000), range.withStart(-1))
+        assertEquals(TrimRange(2000, 2500), range.withEnd(100, 10_000))
+        assertEquals(TrimRange(2000, 10_000), range.withEnd(99_000, 10_000))
+    }
+
+    @Test
+    fun atTheVeryEdgesHalfASecondIsLeft() {
+        assertEquals(TrimRange(1, 501), TrimRange(0, 501).withStart(300))
+        assertEquals(TrimRange(0, 500), TrimRange(0, 501).withEnd(0, 501))
+    }
+
+    @Test
+    fun whatIsNotLongerThanTheShortestSelectionIsNotTrimmed() {
+        assertEquals(false, canTrim(0))
+        assertEquals(false, canTrim(500))
+        assertEquals(true, canTrim(501))
+    }
 }

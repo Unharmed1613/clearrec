@@ -76,6 +76,27 @@
     <string name="moved_to">Moved to “%1$s”</string>
     <string name="moved_to_trash">Moved to the trash</string>
 
+    <!-- Trimming -->
+    <string name="trim">Trim</string>
+    <string name="trim_start">Start</string>
+    <string name="trim_end">End</string>
+    <string name="trim_length">Selection: %1$s</string>
+    <string name="trim_step_earlier">−%1$s s</string>
+    <string name="trim_step_later">+%1$s s</string>
+    <string name="trim_earlier">%1$s: %2$s earlier</string>
+    <string name="trim_later">%1$s: %2$s later</string>
+    <string name="trim_preview">Play selection</string>
+    <string name="trim_save_title">Save selection</string>
+    <string name="trim_copy">Save as a copy</string>
+    <string name="trim_copy_text">With a copy, the original stays as it is.</string>
+    <string name="trim_replace">Replace original</string>
+    <string name="trim_replace_text">If you replace it, the original is lost for good. It doesn\'t go to the trash.</string>
+    <string name="trimmed_mark">trimmed</string>
+    <string name="trimmed_copy_saved">Saved as “%1$s”</string>
+    <string name="trimmed">Original replaced</string>
+    <string name="saving_percent">Saving… %1$d\u00a0%%</string>
+    <string name="recording_changed">This recording has changed. Please select again.</string>
+
     <!-- Trash -->
     <string name="trash">Trash</string>
     <string name="trash_empty">The trash is empty.</string>
@@ -105,6 +126,7 @@
     <string name="use_default_folder">Use the default folder</string>
     <string name="not_while_recording">Not while recording</string>
     <string name="location_locked">You can\'t change the storage location while a recording is running.</string>
+    <string name="location_locked_by_trim">You can\'t change the storage location while a trimmed recording is being saved.</string>
     <string name="no_folder_picker">There is no app for choosing folders on this device.</string>
     <string name="folder_refused_title">Folder can\'t be used</string>
     <string name="folder_refused">clearrec doesn\'t get lasting access to this folder. Please choose another one.</string>
@@ -128,6 +150,9 @@
     <string name="storage_not_found">It is no longer there. Maybe another app moved, renamed or deleted it.</string>
     <string name="storage_location_gone">The storage location can\'t be reached right now. If it is on a memory card, check that the card is in.</string>
     <string name="storage_in_use">This is being recorded right now. Stop the recording first.</string>
+    <string name="storage_changed">The recording has changed in the meantime. Look at it again and then try once more.</string>
+    <string name="trim_unfinished_title">Trimming is not finished yet</string>
+    <string name="trim_unfinished">The trimmed recording is saved, but it could not get its name yet and is missing from the list. clearrec tries again each time you open it.</string>
     <string name="storage_full">The storage is full. Free some space and try again.</string>
     <string name="storage_failed">Something went wrong. Please try again.</string>
     <string name="folder_not_empty_title">Folder is not empty</string>

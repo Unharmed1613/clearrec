@@ -20,6 +20,7 @@ sealed interface Notice {
     /** The provider of the chosen folder gives no lasting access. */
     data object FolderRefused : Notice
     data object LocationLocked : Notice
+    data object LocationLockedByTrim : Notice
     data object NoFolderPicker : Notice
 }
 
@@ -77,6 +78,7 @@ fun Notice.text(): NoticeText = when (this) {
     Notice.FolderRefused ->
         NoticeText(R.string.folder_refused_title, R.string.folder_refused, NoticeAction.CHOOSE_FOLDER)
     Notice.LocationLocked -> NoticeText(R.string.storage_location, R.string.location_locked)
+    Notice.LocationLockedByTrim -> NoticeText(R.string.storage_location, R.string.location_locked_by_trim)
     Notice.NoFolderPicker -> NoticeText(R.string.storage_location, R.string.no_folder_picker)
 }
 
@@ -86,6 +88,8 @@ fun StorageError.text(): NoticeText = when (this) {
     StorageError.LOCATION_GONE ->
         NoticeText(R.string.failed, R.string.storage_location_gone, NoticeAction.CHOOSE_FOLDER)
     StorageError.IN_USE -> NoticeText(R.string.failed, R.string.storage_in_use)
+    StorageError.CHANGED -> NoticeText(R.string.failed, R.string.storage_changed)
+    StorageError.TRIM_UNFINISHED -> NoticeText(R.string.trim_unfinished_title, R.string.trim_unfinished)
     StorageError.STORAGE_FULL -> NoticeText(R.string.failed, R.string.storage_full)
     StorageError.FAILED -> NoticeText(R.string.failed, R.string.storage_failed)
 }

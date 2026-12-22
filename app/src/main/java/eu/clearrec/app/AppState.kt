@@ -1,13 +1,16 @@
 package eu.clearrec.app
 
 import android.net.Uri
+import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.storage.RecordingRef
 
 sealed interface Screen {
     data class Library(val folder: FolderPath) : Screen
     data object Recording : Screen
     data class Player(val ref: RecordingRef) : Screen
+    data class Trim(val ref: RecordingRef) : Screen
     data object Trash : Screen
 }
 
@@ -22,6 +25,7 @@ data class AppState(
     fun back(): AppState? = when (screen) {
         is Screen.Library -> if (folder.isRoot) null else at(Screen.Library(folder.parent))
         is Screen.Player -> at(Screen.Library(screen.ref.folder))
+        is Screen.Trim -> at(Screen.Player(screen.ref))
         Screen.Recording, Screen.Trash -> at(Screen.Library(folder))
     }
 
@@ -34,6 +38,10 @@ data class AppState(
                 add(PLAYER)
                 addAll(screen.ref.save())
             }
+            is Screen.Trim -> {
+                add(TRIM)
+                addAll(screen.ref.save())
+            }
         }
     }
 
@@ -42,6 +50,7 @@ data class AppState(
         private const val RECORDING = "recording"
         private const val TRASH = "trash"
         private const val PLAYER = "player"
+        private const val TRIM = "trim"
 
         /** [saved] is null at the first start. */
         fun restore(saved: List<String>?): AppState {
@@ -51,10 +60,28 @@ data class AppState(
                 RECORDING -> Screen.Recording
                 TRASH -> Screen.Trash
                 PLAYER -> Screen.Player(recordingRef(saved.drop(2)))
+                TRIM -> Screen.Trim(recordingRef(saved.drop(2)))
                 else -> Screen.Library(folder)
             }
             return AppState(screen, folder)
         }
+    }
+}
+
+/** What is to be kept of a recording, and which content of its file that was chosen for. */
+data class TrimSelection(val durationMs: Long, val sizeBytes: Long, val modified: Long, val range: TrimRange) {
+    val isWhole: Boolean get() = range.startMs == 0L && range.endMs == durationMs
+
+    fun fits(entry: RecordingEntry) = sizeBytes == entry.sizeBytes && modified == entry.modified.toEpochMilli()
+
+    fun save(): LongArray = longArrayOf(durationMs, sizeBytes, modified, range.startMs, range.endMs)
+
+    companion object {
+        fun wholeOf(entry: RecordingEntry) = TrimSelection(
+            entry.durationMs, entry.sizeBytes, entry.modified.toEpochMilli(), TrimRange(0, entry.durationMs),
+        )
+
+        fun restore(saved: LongArray) = TrimSelection(saved[0], saved[1], saved[2], TrimRange(saved[3], saved[4]))
     }
 }
 

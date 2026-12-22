@@ -436,7 +436,7 @@ class RecordingRepositoryTest {
             answer.await()
         }
         val repository = RecordingRepository(db, unfinished, { now }, positions) { store }
-        val (id, _) = positions.open(store.record(root, "playing"))
+        val (id, _) = positions.open(store.record(root, "playing"))!!
         val ref = store.record(root, "a")
         positions.save(id, 1)
         asked.await()

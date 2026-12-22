@@ -222,11 +222,11 @@ internal fun failReason(e: Exception): FailReason = when {
     else -> FailReason.FAILED
 }
 
-private fun IOException.isStorageFull(): Boolean {
+internal fun Throwable.isStorageFull(): Boolean {
     val errors = listOf(OsConstants.ENOSPC, OsConstants.EDQUOT)
     return generateSequence<Throwable>(this) { it.cause }.any { cause ->
         // A FileChannel only passes on the text of the error.
         if (cause is ErrnoException) cause.errno in errors
-        else errors.any { cause.message?.contains(Os.strerror(it)) == true }
+        else errors.any { errno -> Os.strerror(errno)?.let { cause.message?.contains(it) } == true }
     }
 }

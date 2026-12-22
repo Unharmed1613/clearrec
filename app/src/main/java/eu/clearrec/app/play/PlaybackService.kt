@@ -38,6 +38,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.R
+import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.record.RecorderStateHolder
 import eu.clearrec.app.storage.RecordingRef
 import kotlinx.coroutines.CompletableDeferred
@@ -365,8 +366,15 @@ class PlaybackService : MediaSessionService() {
 
 /** What others see of a recording: its name, and an id without meaning. */
 @OptIn(UnstableApi::class)
-internal fun mediaItem(id: String, ref: RecordingRef): MediaItem =
-    MediaItem.Builder().setMediaId(id).setMediaMetadata(ref.metadata()).build()
+internal fun mediaItem(id: String, ref: RecordingRef, part: TrimRange? = null): MediaItem =
+    MediaItem.Builder().setMediaId(id).setMediaMetadata(ref.metadata()).apply {
+        if (part != null) {
+            setClippingConfiguration(
+                MediaItem.ClippingConfiguration.Builder()
+                    .setStartPositionMs(part.startMs).setEndPositionMs(part.endMs).build(),
+            )
+        }
+    }.build()
 
 private fun RecordingRef.metadata() = MediaMetadata.Builder().setTitle(name).build()
 

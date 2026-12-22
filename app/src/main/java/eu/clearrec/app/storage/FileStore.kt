@@ -109,6 +109,13 @@ class FileStore(private val root: File, private val uriOf: (File) -> Uri) : Tree
         }
     }
 
+    /** Files of another owner cannot be written either. */
+    override fun checkDeletable(node: File) = open(node, writable = true).close()
+
+    override fun setModified(node: File, time: Long) {
+        node.setLastModified(time)
+    }
+
     override fun isReachable() = Environment.getExternalStorageState(root) == Environment.MEDIA_MOUNTED
 
     override val File.fileName: String get() = name

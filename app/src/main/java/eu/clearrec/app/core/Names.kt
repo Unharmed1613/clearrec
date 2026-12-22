@@ -35,13 +35,17 @@ fun uniqueName(wanted: String, taken: Set<String>): String {
     var name = wanted.truncate(MAX_CHARS, MAX_BYTES)
     var number = 2
     while (name in used) {
-        val suffix = " (${number++})"
-        // The suffix is ASCII: as many bytes as chars.
-        val base = wanted.truncate(MAX_CHARS - suffix.length, MAX_BYTES - suffix.length)
-        name = base.trimEnd() + suffix
+        name = suffixedName(wanted, " (${number++})")
     }
     return name
 }
+
+/** [name] and [suffix]; only [name] is shortened if both together are too long. */
+fun suffixedName(name: String, suffix: String): String =
+    name.truncate(MAX_CHARS - suffix.length, MAX_BYTES - suffix.toByteArray().size).trimEnd() + suffix
+
+/** Hidden, and by [id] certainly the app's own, but [name] still tells people what it is. */
+fun temporaryName(name: String, id: String): String = ".${name.truncate(40, 120).trim()} $id.tmp"
 
 private fun isOuterJunk(c: Char) = c.isWhitespace() || c == '.'
 

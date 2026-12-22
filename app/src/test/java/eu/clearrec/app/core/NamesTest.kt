@@ -69,4 +69,23 @@ class NamesTest {
         assertEquals("a" + smile.repeat(47) + " (2)", uniqueName(emoji, setOf(emoji)))
         assertEquals(long, uniqueName(long + "tail", emptySet()))
     }
+
+    @Test
+    fun aSuffixStaysWhole() {
+        assertEquals("a (gekürzt)", suffixedName("a", " (gekürzt)"))
+        assertEquals("x".repeat(90) + " (gekürzt)", suffixedName("x".repeat(100), " (gekürzt)"))
+        val wide = suffixedName("ㄅ".repeat(100), " (gekürzt)")
+        assertEquals("ㄅ".repeat(76) + " (gekürzt)", wide)
+        assertEquals(wide, uniqueName(wide, emptySet()))
+    }
+
+    @Test
+    fun temporaryNamesAreHiddenAndFit() {
+        val id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+        assertEquals(".a $id.tmp", temporaryName("a", id))
+        for (name in listOf("x".repeat(100), "🎤".repeat(50), "ㄅ".repeat(80))) {
+            val temporary = temporaryName(name, id)
+            assertEquals(temporary, uniqueName(temporary, emptySet()))
+        }
+    }
 }

@@ -2,6 +2,7 @@ package eu.clearrec.app.record
 
 import android.net.Uri
 import android.util.Log
+import eu.clearrec.app.edit.UnfinishedTrims
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.RecordingStore
@@ -73,23 +74,11 @@ class ActiveRecordings(private val dir: File) {
     /** From here on the recording is found after a restart. Atomic. */
     fun save(note: Note) {
         val recording = requireNotNull(note.recording)
-        Files.createDirectories(dir.toPath())
-        val temporary = File(dir, note.file.name + TEMPORARY)
-        FileOutputStream(temporary).use { file ->
-            DataOutputStream(file).apply {
-                writeUTF(recording.location)
-                writeUTF(recording.folder)
-                writeUTF(recording.name)
-                writeUTF(recording.uri)
-                flush()
-            }
-            file.fd.sync()
-        }
-        Files.move(temporary.toPath(), note.file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
-        try {
-            FileChannel.open(dir.toPath(), READ).use { it.force(true) }
-        } catch (_: IOException) {
-            // Only makes the new name last sooner; not every system can do it.
+        saveNote(note.file) {
+            writeUTF(recording.location)
+            writeUTF(recording.folder)
+            writeUTF(recording.name)
+            writeUTF(recording.uri)
         }
     }
 
@@ -116,7 +105,7 @@ class ActiveRecordings(private val dir: File) {
     fun interrupted(): List<Note> = all().filterNot { live.containsKey(it.file) }
 
     private fun all(): List<Note> = dir.listFiles().orEmpty()
-        .filter { !it.name.endsWith(TEMPORARY) }
+        .filter { !it.name.endsWith(NOTE_TEMPORARY) }
         .map(::read)
 
     private fun read(file: File): Note = try {
@@ -130,15 +119,35 @@ class ActiveRecordings(private val dir: File) {
     } catch (_: IOException) {
         Note(file, null)
     }
+}
 
-    private companion object {
-        const val TEMPORARY = ".tmp"
+/** Ends the names of notes that are just being written; they do not count. */
+internal const val NOTE_TEMPORARY = ".tmp"
+
+/** Writes or replaces [file]. Afterwards it lasts, also after a power failure. Atomic. */
+internal fun saveNote(file: File, write: DataOutputStream.() -> Unit) {
+    val dir = file.absoluteFile.parentFile!!.toPath()
+    Files.createDirectories(dir)
+    val temporary = File(file.path + NOTE_TEMPORARY)
+    FileOutputStream(temporary).use { stream ->
+        DataOutputStream(stream).apply(write).flush()
+        stream.fd.sync()
+    }
+    Files.move(temporary.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
+    try {
+        FileChannel.open(dir, READ).use { it.force(true) }
+    } catch (_: IOException) {
+        // Only makes the new name last sooner; not every system can do it.
     }
 }
 
-/** Turns interrupted recordings into normal ones. [storeAt] gives the store of a location. */
+/**
+ * Turns interrupted recordings into normal ones and ends interrupted [trims]. [storeAt] gives the
+ * store of a location.
+ */
 class Recovery(
     private val active: ActiveRecordings,
+    private val trims: UnfinishedTrims? = null,
     private val storeAt: (location: String) -> RecordingStore,
 ) : UnfinishedRecordings {
     private val running = Mutex()
@@ -171,6 +180,7 @@ class Recovery(
                     Log.w(TAG, "Interrupted recording not repaired, tried again later", e)
                 }
             }
+            trims?.settleAll()
         }
     }
 
@@ -193,6 +203,8 @@ class Recovery(
             for (note in notes) {
                 note.recording?.takeIf { it.isAffected() }?.let { recover(note, it, store) }
             }
+            // A temporary file may be the only copy, so its folder must not be renamed.
+            trims?.settle(store, affects)
         }
         change()
     }

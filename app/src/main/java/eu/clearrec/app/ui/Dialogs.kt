@@ -35,6 +35,7 @@ import eu.clearrec.app.Notice
 import eu.clearrec.app.NoticeAction
 import eu.clearrec.app.R
 import eu.clearrec.app.core.sanitizeName
+import eu.clearrec.app.edit.TrimMode
 import eu.clearrec.app.text
 import eu.clearrec.app.ui.theme.LocalClearColors
 
@@ -62,6 +63,7 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
             R.string.delete_forever_title, stringResource(R.string.delete_forever_text, dialog.ref.name),
             R.string.delete_forever, mayChange, close,
         ) { viewModel.deleteForever(listOf(dialog.ref)) }
+        is Dialog.SaveTrim -> SaveTrimDialog(mayChange, close) { if (viewModel.trim(it)) close() }
         is Dialog.EmptyTrash -> ConfirmDialog(
             R.string.empty_trash_title,
             pluralStringResource(R.plurals.empty_trash_text, dialog.refs.size, dialog.refs.size),
@@ -122,6 +124,23 @@ private fun ConfirmDialog(
     text = { Text(text, Modifier.verticalScroll(rememberScrollState())) },
     confirmButton = { DialogButton(confirm, { onDismiss(); onConfirm() }, enabled) },
     dismissButton = { DialogButton(R.string.cancel, onDismiss) },
+)
+
+/** Saving a copy comes first and stands out, because replacing cannot be undone. */
+@Composable
+private fun SaveTrimDialog(enabled: Boolean, onDismiss: () -> Unit, onSave: (TrimMode) -> Unit) = ClearDialog(
+    onDismissRequest = onDismiss,
+    title = { Text(stringResource(R.string.trim_save_title)) },
+    text = {
+        val colors = LocalClearColors.current
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.trim_copy_text), color = colors.body)
+            MainButton(stringResource(R.string.trim_copy), { onSave(TrimMode.COPY) }, enabled = enabled)
+            Text(stringResource(R.string.trim_replace_text), Modifier.padding(top = 16.dp), color = colors.body)
+            DialogButton(R.string.trim_replace, { onSave(TrimMode.REPLACE) }, enabled)
+        }
+    },
+    confirmButton = { DialogButton(R.string.cancel, onDismiss) },
 )
 
 @Composable

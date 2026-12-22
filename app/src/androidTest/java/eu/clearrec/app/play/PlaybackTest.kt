@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession.ControllerInfo
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.MainActivity
+import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.data.RecordingMeta
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
@@ -549,5 +550,76 @@ class PlaybackTest {
         assertFalse(info(context.packageName, 10_002, false).mayControl())
         assertFalse(info(legacy, -1, false).mayControl(sdk = 28))
         assertTrue(info(legacy, -1, false).mayControl(sdk = 27))
+    }
+
+    @Test
+    fun aPreviewPlaysOnlyThePartAndKeepsThePosition() = runBlocking {
+        val ref = tone("a")
+        playUntil(ref, 300)
+        main { player.seekTo(30_000) }
+        pause()
+        untilSaved(ref, 30_000)
+        val position = saved(ref)
+
+        main { player.preview(ref, TrimRange(10_000, 11_500)) }
+        val playing = state { it.isPreview && it.isPlaying && it.positionMs in 1..1500 }
+        assertEquals(ref, playing.ref)
+        state { !it.isPlaying }
+        assertEquals(PlayerUiState(ref, 1500, 1500, isPreview = true), player.state.value)
+        delay(500)
+        assertEquals(position, saved(ref))
+
+        // Not the part any longer, but the whole recording from where it was left.
+        main { player.play(ref) }
+        val whole = state { !it.isPreview && it.isPlaying && it.durationMs > 0 }
+        assertEquals(60_000L, whole.durationMs)
+        assertAbout(position!!, whole.positionMs)
+    }
+
+    @Test
+    fun endingAPreviewUnloadsOnlyAPreview() = runBlocking {
+        val ref = tone("a")
+        playUntil(ref, 100)
+        main { player.endPreview() }
+        delay(300)
+        assertTrue(player.state.value.isPlaying)
+        main { player.preview(ref, TrimRange(1000, 9000)) }
+        state { it.isPreview && it.isPlaying }
+        main { player.endPreview() }
+        state { it == PlayerUiState() }
+        // Also one that is just being opened.
+        main {
+            player.preview(ref, TrimRange(1000, 9000))
+            player.endPreview()
+        }
+        delay(1000)
+        assertEquals(PlayerUiState(), player.state.value)
+    }
+
+    @Test
+    fun noPreviewDuringARecording() = runBlocking {
+        val ref = tone("a")
+        main {
+            RecorderStateHolder.setBusy(true)
+            player.preview(ref, TrimRange(1000, 9000))
+        }
+        delay(700)
+        assertEquals(PlayerUiState(), player.state.value)
+    }
+
+    @Test
+    fun whatIsBeingReplacedCannotBePlayed() = runBlocking {
+        val ref = tone("a")
+        val other = tone("b")
+        playUntil(ref, 300)
+        repository.withoutPlayback(ref) {
+            state { it.ref == null }
+            main { player.play(ref) }
+            main { player.preview(ref, TrimRange(1000, 9000)) }
+            delay(700)
+            assertNull(player.state.value.ref)
+            playUntil(other, 100)
+        }
+        playUntil(ref, 100)
     }
 }

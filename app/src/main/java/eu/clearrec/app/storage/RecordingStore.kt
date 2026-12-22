@@ -3,7 +3,9 @@ package eu.clearrec.app.storage
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.system.ErrnoException
+import android.system.Os
 import android.system.OsConstants
+import android.util.Log
 import eu.clearrec.app.core.uniqueName
 import eu.clearrec.app.core.wavDurationMs
 import kotlinx.coroutines.CancellationException
@@ -12,6 +14,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -45,6 +48,12 @@ enum class StorageError {
 
     /** It is being recorded right now, or for a folder: something in it is. */
     IN_USE,
+
+    /** It is no longer what the user saw when deciding. */
+    CHANGED,
+
+    /** The trimmed recording is complete and the original deleted, but the new file is still hidden. */
+    TRIM_UNFINISHED,
     STORAGE_FULL,
     FAILED,
 }
@@ -86,16 +95,39 @@ interface RecordingStore {
     suspend fun moveToTrash(ref: RecordingRef): RecordingRef
     suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath): RecordingRef
 
+    /**
+     * Files in [folder] with [id] in their name, also hidden ones, whatever a provider made of
+     * the rest of the name. Complete, or it fails.
+     */
+    suspend fun findById(folder: FolderPath, id: String): List<RecordingEntry>
+
+    /** Fails if [delete] certainly would, as far as that can be told without trying. */
+    suspend fun checkDeletable(ref: RecordingRef)
+
+    /** Does nothing if the storage does not allow it. */
+    suspend fun setModified(ref: RecordingRef, time: Instant)
+
     /** Complete, or it fails. */
     suspend fun listTrash(): List<RecordingEntry>
 }
 
 private val nameLocks = ConcurrentHashMap<String, Any>()
 
+private const val TAG = "RecordingStore"
 private const val EXTENSION = ".wav"
 private const val HEADER_BYTES = 8 * 1024
 private const val MAX_NAME_ATTEMPTS = 1000
 private val TRASH = FolderPath(".trash")
+
+/** Returns once the content is on the storage. */
+internal fun syncFile(file: FileDescriptor) {
+    try {
+        Os.fsync(file)
+    } catch (e: ErrnoException) {
+        // EINVAL: the provider hands out a pipe instead of a file.
+        if (e.errno != OsConstants.EINVAL) throw e
+    }
+}
 
 /**
  * What all stores share: names, trash, durations and errors. [N] is a file or folder.
@@ -138,6 +170,8 @@ abstract class TreeStore<N : Any> : RecordingStore {
     /** False if it is not empty. */
     protected abstract fun removeFolder(folder: N): Boolean
     protected abstract fun open(node: N, writable: Boolean): ParcelFileDescriptor
+    protected abstract fun checkDeletable(node: N)
+    protected abstract fun setModified(node: N, time: Long)
     protected abstract fun isReachable(): Boolean
 
     protected abstract val N.fileName: String
@@ -151,6 +185,21 @@ abstract class TreeStore<N : Any> : RecordingStore {
     }
 
     override suspend fun listRecordings(folder: FolderPath) = io { recordings(folder) }
+
+    override suspend fun findById(folder: FolderPath, id: String) = io {
+        childrenOf(folder).filter { !it.isFolder && it.fileName.contains(id, ignoreCase = true) }.map { entry(folder, it) }
+    }
+
+    override suspend fun checkDeletable(ref: RecordingRef) = io { checkDeletable(node(ref)) }
+
+    override suspend fun setModified(ref: RecordingRef, time: Instant) = uncancelled {
+        try {
+            setModified(node(ref), time.toEpochMilli())
+        } catch (e: Exception) {
+            Log.d(TAG, "The file keeps its new date", e)
+        }
+        Unit
+    }
 
     override suspend fun listTrash() = io {
         when {
@@ -267,7 +316,10 @@ abstract class TreeStore<N : Any> : RecordingStore {
 
     private fun recordings(folder: FolderPath): List<RecordingEntry> = childrenOf(folder)
         .filter { !it.isFolder && !it.isHidden && it.fileName.endsWith(EXTENSION, ignoreCase = true) }
-        .map { RecordingEntry(ref(folder, it), it.size, Instant.ofEpochMilli(it.modified), duration(it)) }
+        .map { entry(folder, it) }
+
+    private fun entry(folder: FolderPath, file: N) =
+        RecordingEntry(ref(folder, file), file.size, Instant.ofEpochMilli(file.modified), duration(file))
 
     private fun duration(file: N): Long {
         val key = CacheKey(file.uri, file.size, file.modified)

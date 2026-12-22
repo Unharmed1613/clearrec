@@ -1,5 +1,6 @@
 package eu.clearrec.app.play
 
+import android.net.Uri
 import android.util.Log
 import eu.clearrec.app.data.MetaDao
 import eu.clearrec.app.data.RecordingMeta
@@ -39,8 +40,11 @@ internal fun positionToSave(positionMs: Long, durationMs: Long, ended: Boolean):
 internal fun clampPosition(positionMs: Long, durationMs: Long): Long =
     positionMs.coerceIn(0, if (durationMs > 0) durationMs else Long.MAX_VALUE)
 
-/** [ref] follows the file. [stopped]: it must not be played any longer. */
-data class LoadedRecording(val ref: RecordingRef, val stopped: Boolean = false)
+/**
+ * [ref] follows the file. [stopped]: it must not be played any longer. [isPreview]: only a part of
+ * it is played, so its position means nothing and is not saved.
+ */
+data class LoadedRecording(val ref: RecordingRef, val stopped: Boolean = false, val isPreview: Boolean = false)
 
 /**
  * Saves playback positions under the uri a recording has at that moment. The player knows a
@@ -60,19 +64,31 @@ class PositionSaver(private val meta: MetaDao, private val exists: suspend (Reco
     /** By id. */
     val loaded: StateFlow<Map<String, LoadedRecording>> = _loaded.asStateFlow()
 
-    /** Returns the id, valid until [close], and the saved position. */
-    suspend fun open(ref: RecordingRef): Pair<String, Long> = withContext(NonCancellable) {
+    /** Uris of recordings that must not be opened now. */
+    private val blocked = mutableSetOf<Uri>()
+
+    /** Returns the id, valid until [close], and the saved position; null while it is [block]ed. */
+    suspend fun open(ref: RecordingRef, isPreview: Boolean = false): Pair<String, Long>? = withContext(NonCancellable) {
         lock.withLock {
+            if (ref.uri in blocked) return@withLock null
             val id = UUID.randomUUID().toString()
             var position = 0L
-            logged { position = meta.get(ref.key)?.playbackPositionMs ?: 0 }
-            _loaded.update { it + (id to LoadedRecording(ref)) }
+            if (!isPreview) logged { position = meta.get(ref.key)?.playbackPositionMs ?: 0 }
+            _loaded.update { it + (id to LoadedRecording(ref, isPreview = isPreview)) }
             id to position
         }
     }
 
+    /** Ends the playback of [ref] and keeps it from being opened until [unblock]. */
+    suspend fun block(ref: RecordingRef) = lock.withLock {
+        blocked += ref.uri
+        unload(ref)
+    }
+
+    suspend fun unblock(ref: RecordingRef) = lock.withLock { blocked -= ref.uri }
+
     fun save(id: String, positionMs: Long) = inOrder {
-        val ref = _loaded.value[id]?.ref ?: return@inOrder
+        val ref = _loaded.value[id]?.takeIf { !it.isPreview }?.ref ?: return@inOrder
         logged { if (exists(ref)) meta.put(RecordingMeta(ref.key, positionMs)) }
     }
 
@@ -85,7 +101,7 @@ class PositionSaver(private val meta: MetaDao, private val exists: suspend (Reco
             // Whatever was loaded from the new place is gone, or the name would not have been free.
             // But with some providers a document keeps its uri, whatever its name and folder.
             all.filterValues { it.ref.uri == from.uri || it.ref.uri != to.uri }.mapValues { (_, recording) ->
-                if (recording.ref.uri == from.uri) LoadedRecording(to, recording.stopped || stop) else recording
+                if (recording.ref.uri == from.uri) recording.copy(ref = to, stopped = recording.stopped || stop) else recording
             }
         }
         meta.rekey(from.key, to.key)
@@ -93,9 +109,11 @@ class PositionSaver(private val meta: MetaDao, private val exists: suspend (Reco
 
     /** The file is deleted or gets other content: ends its playback and forgets the position. */
     suspend fun forget(ref: RecordingRef) = lock.withLock {
-        _loaded.update { all -> all.filterValues { it.ref.uri != ref.uri } }
+        unload(ref)
         meta.delete(ref.key)
     }
+
+    private fun unload(ref: RecordingRef) = _loaded.update { all -> all.filterValues { it.ref.uri != ref.uri } }
 
     private val RecordingRef.key get() = uri.toString()
 

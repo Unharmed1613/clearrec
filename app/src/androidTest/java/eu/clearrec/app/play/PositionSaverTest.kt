@@ -26,7 +26,7 @@ class PositionSaverTest {
 
     private suspend fun open(ref: RecordingRef, position: Long): String {
         db.meta().put(RecordingMeta(ref.uri.toString(), position))
-        return saver.open(ref).first
+        return saver.open(ref)!!.first
     }
 
     @Test

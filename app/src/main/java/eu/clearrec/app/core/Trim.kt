@@ -1,6 +1,20 @@
 package eu.clearrec.app.core
 
+/** The part of a recording to keep. */
 data class TrimRange(val startMs: Long, val endMs: Long)
+
+/** What is left has to be at least this long. */
+const val MIN_TRIM_MS = 500L
+
+/** Below that there is nothing to choose. */
+fun canTrim(durationMs: Long): Boolean = durationMs > MIN_TRIM_MS
+
+/** Stops short of the end. */
+fun TrimRange.withStart(ms: Long): TrimRange = copy(startMs = ms.coerceIn(0, endMs - MIN_TRIM_MS))
+
+/** Stops short of the start. */
+fun TrimRange.withEnd(ms: Long, durationMs: Long): TrimRange =
+    copy(endMs = ms.coerceIn(startMs + MIN_TRIM_MS, durationMs))
 
 /** File positions of the audio to keep, on whole frames; null if nothing remains. */
 fun trimByteRange(info: WavInfo, range: TrimRange): LongRange? {

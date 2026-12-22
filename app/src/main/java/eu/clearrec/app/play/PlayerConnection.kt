@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.record.RecorderStateHolder
 import eu.clearrec.app.storage.RecordingRef
 import kotlinx.coroutines.CancellationException
@@ -51,7 +52,8 @@ data class PlaybackError(val ref: RecordingRef, val problem: PlaybackProblem)
 /**
  * [ref] is null if nothing is loaded; it follows the file when that is renamed or moved.
  * [durationMs] is 0 until the player knows it. [isPlaying] tells what the button should show.
- * [error] stays until [PlayerConnection.acknowledgeError].
+ * [error] stays until [PlayerConnection.acknowledgeError]. [isPreview]: only a part of it is
+ * loaded, see [PlayerConnection.preview]; the times are those within this part.
  */
 data class PlayerUiState(
     val ref: RecordingRef? = null,
@@ -59,6 +61,7 @@ data class PlayerUiState(
     val durationMs: Long = 0,
     val isPlaying: Boolean = false,
     val error: PlaybackError? = null,
+    val isPreview: Boolean = false,
 )
 
 /**
@@ -70,6 +73,7 @@ class PlayerConnection(private val context: Context, private val positions: Posi
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var controller: MediaController? = null
     private var opening: Job? = null
+    private var openingPreview = false
     private var error: PlaybackError? = null
     private val _state = MutableStateFlow(PlayerUiState())
 
@@ -93,20 +97,39 @@ class PlayerConnection(private val context: Context, private val positions: Posi
 
     /**
      * Goes on where [ref] was left. Does nothing from the start of a recording until it is
-     * complete, see [RecorderStateHolder.busy]. [fromMs]: start there instead.
+     * complete, see [RecorderStateHolder.busy], and while [ref] is being replaced.
+     * [fromMs]: start there instead.
      */
     fun play(ref: RecordingRef, fromMs: Long? = null) {
         if (RecorderStateHolder.busy.value) return
         opening?.cancel()
         val current = controller
-        if (current != null && _state.value.ref?.uri == ref.uri) {
+        if (current != null && _state.value.ref?.uri == ref.uri && !_state.value.isPreview) {
             fromMs?.let(::seekTo)
             current.play()
             return
         }
+        open(ref, fromMs, part = null)
+    }
+
+    /** Plays only [part] of [ref], from its start, and leaves the position of [ref] as it is. */
+    fun preview(ref: RecordingRef, part: TrimRange) {
+        if (RecorderStateHolder.busy.value) return
+        opening?.cancel()
+        open(ref, fromMs = 0, part)
+    }
+
+    /** Without effect on anything but a preview. */
+    fun endPreview() {
+        if (openingPreview) opening?.cancel()
+        if (_state.value.isPreview) controller?.clearMediaItems()
+    }
+
+    private fun open(ref: RecordingRef, fromMs: Long?, part: TrimRange?) {
+        openingPreview = part != null
         opening = scope.launch {
             // Opened first: a service that has nothing else to do waits for it instead of ending.
-            val (id, position) = positions.open(ref)
+            val (id, position) = positions.open(ref, isPreview = part != null) ?: return@launch
             val player = try {
                 ensureActive()
                 connect()
@@ -119,10 +142,14 @@ class PlayerConnection(private val context: Context, private val positions: Posi
                 fail(ref, PlaybackProblem.UNPLAYABLE)
                 return@launch
             }
-            player.setMediaItem(mediaItem(id, ref), fromMs ?: position)
+            player.setMediaItem(mediaItem(id, ref, part), fromMs ?: position)
             player.prepare()
             player.play()
         }
+    }
+
+    fun pause() {
+        controller?.pause()
     }
 
     /** Between play and pause. Like [play], it does not start anything during a recording. */
@@ -208,7 +235,8 @@ class PlayerConnection(private val context: Context, private val positions: Posi
 
     private fun refresh() {
         val player = controller
-        val ref = player?.currentMediaItem?.let { positions.loaded.value[it.mediaId] }?.takeIf { !it.stopped }?.ref
+        val loaded = player?.currentMediaItem?.let { positions.loaded.value[it.mediaId] }?.takeIf { !it.stopped }
+        val ref = loaded?.ref
         _state.value = if (player == null || ref == null) {
             PlayerUiState(error = error)
         } else {
@@ -220,6 +248,7 @@ class PlayerConnection(private val context: Context, private val positions: Posi
                 durationMs = duration,
                 isPlaying = !Util.shouldShowPlayButton(player),
                 error = error,
+                isPreview = loaded.isPreview,
             )
         }
     }

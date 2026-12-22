@@ -1,5 +1,6 @@
 package eu.clearrec.app.ui
 
+import java.util.Locale
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -28,5 +29,18 @@ class FormatTest {
     @Test
     fun silenceStaysFlat() {
         assertArrayEquals(floatArrayOf(0.01f, 0f), bars(floatArrayOf(0.001f, 0f), 2), 0.001f)
+    }
+
+    @Test
+    fun preciseDurationsAreCutOffToTenths() {
+        assertEquals("0:00.0", formatPreciseDuration(99, Locale.ENGLISH))
+        assertEquals("1:02:03,4", formatPreciseDuration(3_723_499, Locale.GERMAN))
+    }
+
+    @Test
+    fun handlesGoToWholeTenthsOrTheVeryEnd() {
+        assertEquals(1200L, toTenth(1249.0, 5049))
+        assertEquals(5000L, toTenth(5048.0, 5049))
+        assertEquals(5049L, toTenth(6000.0, 5049))
     }
 }

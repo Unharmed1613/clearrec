@@ -4,6 +4,7 @@ import android.util.Log
 import eu.clearrec.app.core.isExpired
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.TrashMeta
+import eu.clearrec.app.edit.TrimAccess
 import eu.clearrec.app.play.PositionSaver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -53,7 +54,7 @@ class RecordingRepository(
     private val now: () -> Instant = Instant::now,
     private val positions: PositionSaver = PositionSaver(db.meta()),
     private val currentStore: suspend () -> RecordingStore,
-) {
+) : TrimAccess {
     private val trash = db.trash()
 
     /** One at a time, so that nothing is purged that is just being restored. */
@@ -82,9 +83,21 @@ class RecordingRepository(
      * if it is not finished and cannot be. Ends its playback and forgets the position, which
      * means nothing in the new content.
      */
-    suspend fun ensureFinished(ref: RecordingRef) = change { store ->
+    override suspend fun ensureFinished(ref: RecordingRef) = change { store ->
         store.withFinished(ref) {}
         remember { positions.forget(ref) }
+    }
+
+    override suspend fun <T> exclusively(ref: RecordingRef, change: suspend (RecordingStore) -> T): T =
+        change { store -> store.withFinished(ref) { change(store) } }
+
+    override suspend fun <T> withoutPlayback(ref: RecordingRef, block: suspend () -> T): T {
+        positions.block(ref)
+        try {
+            return block()
+        } finally {
+            withContext(NonCancellable) { positions.unblock(ref) }
+        }
     }
 
     suspend fun moveToTrash(ref: RecordingRef) = change { store ->

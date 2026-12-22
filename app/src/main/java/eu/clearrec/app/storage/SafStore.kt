@@ -7,9 +7,6 @@ import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
-import android.system.ErrnoException
-import android.system.Os
-import android.system.OsConstants
 import android.webkit.MimeTypeMap
 import java.io.FileInputStream
 import java.io.FileNotFoundException
@@ -135,7 +132,7 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
 
     /** The source is only deleted once the copy is known to be complete. */
     private fun moveByCopy(node: Doc, to: Doc, fileName: String): Doc? {
-        if (node.flags and Document.FLAG_SUPPORTS_DELETE == 0) throw StorageException(StorageError.NO_ACCESS)
+        checkDeletable(node)
         val target = create(to, fileName, isFolder = false) ?: return null
         try {
             copy(node, target)
@@ -154,12 +151,7 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
                 val count = copy(FileInputStream(from.fileDescriptor), FileOutputStream(to.fileDescriptor))
                 val expected = from.statSize.takeIf { it >= 0 } ?: source.size
                 if (count != expected) throw IOException("Copied $count of $expected bytes")
-                try {
-                    Os.fsync(to.fileDescriptor)
-                } catch (e: ErrnoException) {
-                    // EINVAL: the provider hands out a pipe instead of a file.
-                    if (e.errno != OsConstants.EINVAL) throw e
-                }
+                syncFile(to.fileDescriptor)
                 count
             }
         }
@@ -191,6 +183,13 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
     override fun open(node: Doc, writable: Boolean): ParcelFileDescriptor =
         resolver.openFileDescriptor(node.uri, if (writable) "rw" else "r")
             ?: throw FileNotFoundException(node.uri.toString())
+
+    override fun checkDeletable(node: Doc) {
+        if (node.flags and Document.FLAG_SUPPORTS_DELETE == 0) throw StorageException(StorageError.NO_ACCESS)
+    }
+
+    /** Providers have no function for it, and Android refuses it for their files. */
+    override fun setModified(node: Doc, time: Long) = Unit
 
     public override fun isReachable() = try {
         find(rootUri)?.isFolder == true

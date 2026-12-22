@@ -108,12 +108,14 @@ fun AppRoot(viewModel: AppViewModel) {
                 )
                 Screen.Recording -> RecordingScreen(viewModel)
                 is Screen.Player -> PlayerScreen(viewModel, screen.ref)
+                is Screen.Trim -> TrimScreen(viewModel, screen.ref)
                 Screen.Trash -> TrashScreen(viewModel, ways)
             }
         }
         Working(viewModel, Modifier.align(Alignment.TopCenter))
         val configuration = LocalConfiguration.current
-        val aboveButton = screen is Screen.Library && configuration.screenHeightDp >= configuration.screenWidthDp
+        val hasButton = screen is Screen.Library || screen is Screen.Trim
+        val aboveButton = hasButton && configuration.screenHeightDp >= configuration.screenWidthDp
         Messages(
             viewModel,
             Modifier.align(Alignment.BottomCenter).padding(bottom = if (aboveButton) RECORD_AREA else 0.dp),
@@ -158,6 +160,7 @@ private fun Screen.key(): String = when (this) {
     is Screen.Library -> "library/$folder"
     Screen.Recording -> "recording"
     is Screen.Player -> "player"
+    is Screen.Trim -> "trim"
     Screen.Trash -> "trash"
 }
 
@@ -182,9 +185,14 @@ private fun Working(viewModel: AppViewModel, modifier: Modifier) {
     if (shown) {
         val label = stringResource(R.string.working)
         val colors = LocalClearColors.current
-        LinearProgressIndicator(
-            modifier.fillMaxWidth().semantics { contentDescription = label }, color = colors.mark, trackColor = colors.tint,
-        )
+        val trim by viewModel.runningTrim.collectAsStateWithLifecycle()
+        val bar = modifier.fillMaxWidth().semantics { contentDescription = label }
+        val saving = trim
+        if (saving == null) {
+            LinearProgressIndicator(bar, color = colors.mark, trackColor = colors.tint)
+        } else {
+            LinearProgressIndicator({ saving.progress }, bar, color = colors.mark, trackColor = colors.tint)
+        }
     }
 }
 

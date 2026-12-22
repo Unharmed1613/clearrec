@@ -13,7 +13,11 @@ import androidx.core.content.ContextCompat.checkSelfPermission
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import eu.clearrec.app.core.TrimRange
+import eu.clearrec.app.core.canTrim
 import eu.clearrec.app.core.sanitizeName
+import eu.clearrec.app.edit.RunningTrim
+import eu.clearrec.app.edit.TrimMode
 import eu.clearrec.app.play.PlaybackProblem
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
@@ -75,6 +79,9 @@ sealed interface Dialog {
     /** [folder] is the one looked into; [folders] is null while loading. */
     data class Move(val ref: RecordingRef, val folder: FolderPath, val folders: List<String>? = null) : Dialog
     data class DeleteForever(val ref: RecordingRef) : Dialog
+
+    /** A copy or in place of the original? */
+    data class SaveTrim(val ref: RecordingRef) : Dialog
     data class EmptyTrash(val refs: List<RecordingRef>) : Dialog
 
     /** [name] is null if the provider does not tell. */
@@ -96,9 +103,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private val _library = MutableStateFlow(LibraryContent(_state.value.folder))
     val library: StateFlow<LibraryContent> = _library.asStateFlow()
 
-    /** What the player screen shows. */
+    /** What the player and the trim screen show. */
     private val _recording = MutableStateFlow<RecordingEntry?>(null)
     val recording: StateFlow<RecordingEntry?> = _recording.asStateFlow()
+
+    /** What is chosen on the trim screen; null elsewhere and until the recording is loaded. */
+    private val _selection = MutableStateFlow(saved.get<LongArray>(SELECTION)?.let(TrimSelection::restore))
+    val selection: StateFlow<TrimSelection?> = _selection.asStateFlow()
+
+    /** Not only this ViewModel's: it goes on if the app is closed and opened again. */
+    val runningTrim: StateFlow<RunningTrim?> get() = app.trimmer.running
 
     private val _trash = MutableStateFlow(TrashContent())
     val trash: StateFlow<TrashContent> = _trash.asStateFlow()
@@ -130,13 +144,15 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** Changes of files at work. */
     private val changing = MutableStateFlow(0)
-    val working: StateFlow<Boolean> = changing.map { it > 0 }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val working: StateFlow<Boolean> = combine(changing, app.trimmer.running) { count, trim -> count > 0 || trim != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     /** The same, until the user has seen the result. */
     private val held = MutableStateFlow(0)
 
     /** While false, nothing that changes files may be offered, see [change]. */
-    val mayChange: StateFlow<Boolean> = held.map { it == 0 }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val mayChange: StateFlow<Boolean> = combine(held, app.trimmer.running) { count, trim -> count == 0 && trim == null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, app.trimmer.running.value == null)
 
     private val _askForOldRecordings = MutableStateFlow(false)
     val askForOldRecordings: StateFlow<Boolean> = _askForOldRecordings.asStateFlow()
@@ -180,6 +196,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             RecorderStateHolder.state.distinctUntilChangedBy { it::class }.collect { onRecorder() }
         }
         viewModelScope.launch { app.recovery.rescued.drop(1).collect { if (it.isNotEmpty()) refresh() } }
+        viewModelScope.launch { app.unfinishedTrims.settled.drop(1).collect { refresh() } }
+        viewModelScope.launch {
+            app.trimmer.running.map { it == null }.distinctUntilChanged().drop(1).collect { if (it) refresh() }
+        }
         viewModelScope.launch { checkForOldRecordings() }
     }
 
@@ -213,6 +233,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private fun show(screen: Screen) = go(_state.value.at(screen))
 
     private fun go(state: AppState) {
+        if (_state.value.screen is Screen.Trim && state.screen !is Screen.Trim) leaveTrim()
         _state.value = state
         saved[STATE] = state.save()
         refresh()
@@ -226,6 +247,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             when (val screen = _state.value.screen) {
                 is Screen.Library -> loadFolder(screen.folder)
                 is Screen.Player -> loadRecording(screen.ref)
+                is Screen.Trim -> loadRecording(screen.ref)
                 Screen.Trash -> loadTrash()
                 Screen.Recording -> Unit
             }
@@ -261,11 +283,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             }
             null
         }
+        // Its file is just being exchanged; there is another refresh afterwards.
+        if (app.trimmer.running.value.let { it?.mode == TrimMode.REPLACE && it.source.uri == ref.uri }) {
+            if (entry != null && _recording.value == null) _recording.value = entry
+            return
+        }
         if (entry == null) {
             _message.value = Message(R.string.recording_gone)
             show(Screen.Library(ref.folder))
         } else {
             _recording.value = entry
+            if (_state.value.screen is Screen.Trim) checkSelection(entry)
         }
     }
 
@@ -353,6 +381,67 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         change(keptName = ref.name, queued = true) { follow(ref, Screen.Player(app.recordings.rename(ref, wanted))) }
     }
 
+    // Trimming
+
+    fun openTrim(entry: RecordingEntry) {
+        app.player.pause()
+        setSelection(TrimSelection.wholeOf(entry))
+        show(Screen.Trim(entry.ref))
+    }
+
+    /** [change] gets the selection as it is at that moment. */
+    fun select(change: (TrimSelection) -> TrimRange) {
+        val old = _selection.value ?: return
+        if (app.trimmer.running.value != null) return
+        val range = change(old)
+        if (range == old.range) return
+        app.player.endPreview()
+        setSelection(old.copy(range = range))
+    }
+
+    private fun setSelection(selection: TrimSelection?) {
+        _selection.value = selection
+        saved[SELECTION] = selection?.save()
+    }
+
+    /** Another app may have changed the file, and the old times mean nothing in the new content. */
+    private fun checkSelection(entry: RecordingEntry) {
+        val old = _selection.value
+        if (old?.fits(entry) == true) return
+        if (old != null) {
+            app.player.endPreview()
+            // The question was about what was chosen before.
+            if (_dialog.value is Dialog.SaveTrim) closeDialog()
+            _message.value = Message(R.string.recording_changed)
+        }
+        if (canTrim(entry.durationMs)) setSelection(TrimSelection.wholeOf(entry)) else show(Screen.Player(entry.ref))
+    }
+
+    private fun leaveTrim() {
+        setSelection(null)
+        app.player.endPreview()
+        if (_dialog.value is Dialog.SaveTrim) closeDialog()
+    }
+
+    /** It goes on wherever the user goes meanwhile. */
+    fun trim(mode: TrimMode): Boolean {
+        val selection = _selection.value?.takeIf { !it.isWhole } ?: return false
+        val entry = _recording.value?.takeIf(selection::fits) ?: return false
+        return change {
+            app.player.endPreview()
+            val trimmed = app.trimmer.trim(entry, selection.range, mode)
+            // It may have the same uri as before.
+            if (mode == TrimMode.REPLACE && _recording.value == entry) _recording.value = null
+            _message.value = when (mode) {
+                TrimMode.COPY -> Message(R.string.trimmed_copy_saved, trimmed.name)
+                TrimMode.REPLACE -> Message(R.string.trimmed)
+            }
+            val screen = _state.value.screen
+            val showsOld = mode == TrimMode.REPLACE && screen == Screen.Player(entry.ref)
+            if (showsOld || screen == Screen.Trim(entry.ref)) show(Screen.Player(trimmed))
+        }
+    }
+
     // Changes. Names have been checked with sanitizeName.
 
     /**
@@ -362,7 +451,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
      * [queued]: must not be refused and waits in the repository instead.
      */
     private fun change(keptName: String? = null, queued: Boolean = false, action: suspend () -> Unit): Boolean {
-        if (!queued && changing.value > 0) return false
+        if (!queued && (changing.value > 0 || app.trimmer.running.value != null)) return false
         changing.update { it + 1 }
         held.update { it + 1 }
         // Undispatched, so that it reaches the finally blocks in any case.
@@ -515,10 +604,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    /** False if a recording is in the way, which the user is told. */
+    /** False if a recording or a trim is in the way, which the user is told. */
     fun mayChooseLocation(): Boolean {
-        if (!recorderActive.value) return true
-        report(Notice.LocationLocked)
+        when {
+            recorderActive.value -> report(Notice.LocationLocked)
+            app.trimmer.running.value != null -> report(Notice.LocationLockedByTrim)
+            else -> return true
+        }
         return false
     }
 
@@ -601,6 +693,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         /** A little longer than what Android takes for a double tap. */
         const val DOUBLE_TAP_MS = 400L
         const val NAMING = "naming"
+        const val SELECTION = "selection"
         const val EXTERNAL_STORAGE = "com.android.externalstorage.documents"
     }
 }

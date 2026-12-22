@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
 import androidx.annotation.StringRes
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -44,6 +45,10 @@ import eu.clearrec.app.Notice
 import eu.clearrec.app.R
 import eu.clearrec.app.Screen
 import eu.clearrec.app.TrashContent
+import eu.clearrec.app.core.AudioFormat
+import eu.clearrec.app.core.TrimRange
+import eu.clearrec.app.core.wavHeader
+import eu.clearrec.app.edit.TrimMode
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
@@ -56,6 +61,7 @@ import eu.clearrec.app.storage.names
 import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.record
 import eu.clearrec.app.storage.shell
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -63,6 +69,7 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -70,6 +77,7 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import java.io.FileOutputStream
+import java.io.RandomAccessFile
 
 /** The app as the user sees it, with the real microphone, in a folder of its own. */
 class MainFlowTest {
@@ -296,7 +304,7 @@ class MainFlowTest {
         waitUntil("half") { app.player.state.value.positionMs in 29_000L..31_000L }
         waveform.performTouchInput {
             down(center)
-            repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(width / 40f, 0f)) }
+            repeat(10) { moveBy(Offset(width / 40f, 0f)) }
             up()
         }
         waitUntil("three quarters") { app.player.state.value.positionMs in 43_000L..47_000L }
@@ -581,4 +589,271 @@ class MainFlowTest {
 
     private fun trashed() = runBlocking { app.recordings.listTrash() }
         .filter { it.originalFolder == folder }.map { it.entry.ref.name }
+
+    private fun openTrim(name: String) {
+        waitFor(name).performClick()
+        waitUntilPossible()
+        waitFor(R.string.trim).performClick()
+        waitUntil("ready to trim") { viewModel.selection.value != null }
+        waitFor(R.string.trim_end)
+    }
+
+    private fun range() = viewModel.selection.value!!.range
+    private fun save(@StringRes choice: Int) {
+        waitFor(R.string.save).assertIsEnabled().performClick()
+        waitFor(choice).performClick()
+    }
+
+    private fun goesLater() = SemanticsMatcher("goes later") {
+        val word = text(R.string.trim_later, "", "").trim(' ', ':')
+        it.config.getOrNull(SemanticsProperties.ContentDescription)?.single()?.endsWith(word) == true
+    }
+
+    private fun duration(name: String) =
+        runBlocking { store.listRecordings(folder).single { it.ref.name == name }.durationMs }
+
+    @Test
+    fun trimmingToACopyOpensItWithoutPlaying() {
+        listed("a")
+        openTrim("a")
+        waitFor(R.string.save).assertIsNotEnabled()
+        // The start goes to the middle; the finger may go beyond the end.
+        waitFor(R.string.trim_start).performTouchInput {
+            down(center)
+            repeat(20) { moveBy(Offset(width / 10f, 0f)) }
+            up()
+        }
+        val dragged = range().startMs
+        assertTrue("$dragged", dragged in 1_000..59_000)
+        assertEquals(0L, dragged % 100)
+        // Exactly.
+        waitFor(R.string.trim_start).performSemanticsAction(SemanticsActions.SetProgress) { it(20_000f) }
+        val second = text(R.string.trim_later, text(R.string.trim_start), "1 ").substringBefore("1 ") + "1 "
+        waitFor(hasContentDescription(second, substring = true) and goesLater()).performClick()
+        waitFor(R.string.trim_end).performSemanticsAction(SemanticsActions.SetProgress) { it(0f) }
+        assertEquals(TrimRange(21_000, 21_500), range())
+        waitFor(R.string.trim_end).performSemanticsAction(SemanticsActions.SetProgress) { it(30_000f) }
+
+        save(R.string.trim_copy)
+        val copy = text(R.string.trimmed_mark).let { "a ($it)" }
+        waitUntil("opened") { (viewModel.state.value.screen as? Screen.Player)?.ref?.name == copy }
+        waitFor(R.string.play).assertIsDisplayed()
+        assertFalse(app.player.state.value.isPlaying)
+        assertEquals(setOf("a", copy), names())
+        assertEquals(9_000L, duration(copy))
+        assertEquals(60_000L, duration("a"))
+        assertEquals(copy, viewModel.recording.value?.ref?.name)
+    }
+
+    @Test
+    fun trimmingInPlaceShowsTheNewContent() {
+        val ref = listed("a")
+        openTrim("a")
+        onMain { viewModel.select { TrimRange(10_000, 15_000) } }
+        waitFor(R.string.save).performClick()
+        waitFor(R.string.trim_replace_text).assertIsDisplayed()
+        waitFor(R.string.trim_replace).performClick()
+        waitFor(R.string.trimmed)
+        waitUntil("opened") { viewModel.state.value.screen == Screen.Player(ref) }
+        waitUntil("shown") { viewModel.recording.value?.durationMs == 5_000L }
+        assertNull(app.player.state.value.ref)
+        assertEquals(setOf("a"), names())
+        assertEquals(5_000L, duration("a"))
+        assertNull(viewModel.selection.value)
+    }
+
+    @Test
+    fun handlesThatAreCloseTogetherCanBothBeGrabbed() {
+        listed("a")
+        openTrim("a")
+        for (at in listOf(0L, 30_000L, 59_500L)) {
+            onMain { viewModel.select { TrimRange(at, at + 500) } }
+            compose.waitForIdle()
+            val start = waitFor(R.string.trim_start).fetchSemanticsNode().boundsInRoot
+            val end = waitFor(R.string.trim_end).fetchSemanticsNode().boundsInRoot
+            val minimum = 48 * activity.resources.displayMetrics.density - 1
+            for (handle in listOf(start, end)) {
+                assertTrue("$handle", handle.width >= minimum && handle.height >= minimum)
+                assertTrue("$handle", handle.left >= 0 && handle.right <= activity.window.decorView.width)
+            }
+            assertTrue("$start $end", start.right <= end.left + 1)
+        }
+        onMain { viewModel.select { TrimRange(30_000, 30_500) } }
+        waitFor(R.string.trim_end).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(width / 10f, 0f)) }
+            up()
+        }
+        assertEquals(30_000L, range().startMs)
+        assertTrue("${range()}", range().endMs > 31_000)
+        waitFor(R.string.trim_start).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(-width / 10f, 0f)) }
+            up()
+        }
+        assertTrue("${range()}", range().startMs < 29_000)
+    }
+
+    @Test
+    fun theSelectionSurvivesTurningAndTheEndOfTheProcessButNotBack() {
+        val ref = listed("a")
+        openTrim("a")
+        val chosen = TrimRange(10_000, 15_000)
+        onMain { viewModel.select { chosen } }
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        waitFor(R.string.save).assertIsEnabled()
+        assertEquals(chosen, range())
+        turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+
+        val state = viewModel.state.value
+        val store = ViewModelStore()
+        val saved = mapOf("state" to state.save(), "selection" to viewModel.selection.value!!.save())
+        val factory = viewModelFactory { initializer { AppViewModel(app, SavedStateHandle(saved)) } }
+        try {
+            lateinit var restored: AppViewModel
+            onMain { restored = ViewModelProvider(store, factory)[AppViewModel::class.java].apply { onStart() } }
+            waitUntil("loaded") { restored.recording.value?.ref == ref }
+            assertEquals(state, restored.state.value)
+            assertEquals(chosen, restored.selection.value?.range)
+            assertNull(restored.message.value)
+        } finally {
+            onMain(store::clear)
+        }
+
+        onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        assertEquals(Screen.Player(ref), viewModel.state.value.screen)
+        waitFor(R.string.trim).performClick()
+        assertEquals(TrimRange(0, 60_000), range())
+    }
+
+    @Test
+    fun aFileThatChangesOrDisappearsMeanwhileIsReported() {
+        listed("a")
+        openTrim("a")
+        waitUntilLoaded()
+        onMain { viewModel.select { TrimRange(10_000, 15_000) } }
+        val file = File("${store.location}/${folder.name}/a.wav")
+        assertTrue(file.setLastModified(1_700_000_000_000))
+        save(R.string.trim_replace)
+        waitFor(R.string.storage_changed)
+        waitFor(R.string.ok).performClick()
+        waitUntil("chosen anew") { range() == TrimRange(0, 60_000) }
+        assertEquals(60_000L, duration("a"))
+
+        assertTrue(file.delete())
+        onMain(viewModel::refresh)
+        waitFor(R.string.recording_gone)
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+    }
+
+    @Test
+    fun aFileThatChangesDuringTheQuestionIsNotSaved() {
+        val ref = listed("a")
+        openTrim("a")
+        waitUntilLoaded()
+        onMain { viewModel.select { TrimRange(10_000, 15_000) } }
+        waitFor(R.string.save).performClick()
+        waitFor(R.string.trim_replace)
+        assertTrue(File("${store.location}/${folder.name}/a.wav").setLastModified(1_700_000_000_000))
+        onMain(viewModel::refresh)
+        waitUntil("chosen anew") { range() == TrimRange(0, 60_000) }
+        assertNull(viewModel.dialog.value)
+        waitFor(R.string.recording_changed)
+        // Nor by a tap that was on its way.
+        waitUntilLoaded()
+        onMain { assertFalse(viewModel.trim(TrimMode.REPLACE)) }
+        assertEquals(Screen.Trim(ref), viewModel.state.value.screen)
+    }
+
+    /** What is still being loaded would already see the changes a test makes. */
+    private fun waitUntilLoaded() {
+        val field = AppViewModel::class.java.getDeclaredField("loading").apply { isAccessible = true }
+        waitUntil("loaded") { (field.get(viewModel) as Job?)?.isActive != true }
+    }
+
+    @Test
+    fun whatIsTooShortOrCannotBeReadIsNotTrimmed() {
+        listed("short", 500)
+        listed("empty", 0)
+        listed("damaged", 1000)
+        File("${store.location}/${folder.name}/damaged.wav").writeText("Not a recording")
+        onMain(viewModel::refresh)
+        for (name in listOf("short", "empty", "damaged")) {
+            waitFor(name).performClick()
+            waitUntil(name) { viewModel.recording.value?.ref?.name == name }
+            if (name == "damaged") {
+                // Otherwise it would come up in the next test.
+                waitFor(R.string.not_playable)
+                waitFor(R.string.ok).performClick()
+                waitUntil("acknowledged") { app.player.state.value.error == null }
+            }
+            waitFor(R.string.move)
+            compose.waitForIdle()
+            assertTrue(name, nodes(has(text(R.string.trim))).isEmpty())
+            onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        }
+    }
+
+    @Test
+    fun thePreviewEndsWithTheSelectionAndNeedsAFreeMicrophone() {
+        listed("a")
+        openTrim("a")
+        onMain { viewModel.select { TrimRange(10_000, 11_000) } }
+        waitFor(R.string.trim_preview).performClick()
+        waitUntil("plays") { app.player.state.value.run { isPreview && isPlaying } }
+        waitUntil("ends") { app.player.state.value.run { isPreview && !isPlaying && positionMs == 1000L } }
+        // What is chosen anew is not what is loaded.
+        onMain { viewModel.select { TrimRange(10_000, 20_000) } }
+        waitUntil("unloaded") { app.player.state.value.ref == null }
+        waitFor(R.string.trim_preview).performClick()
+        waitUntil("plays again") { app.player.state.value.run { isPlaying && durationMs == 10_000L } }
+        onMain { RecorderStateHolder.setBusy(true) }
+        try {
+            waitFor(R.string.no_playback_while_recording)
+            onMain { app.player.pause() }
+            waitFor(R.string.trim_preview).assertIsNotEnabled()
+        } finally {
+            onMain { RecorderStateHolder.setBusy(false) }
+        }
+        onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        waitUntil("ended by leaving") { app.player.state.value.ref == null }
+    }
+
+    /** Large enough to do something in the meantime. */
+    @Test
+    fun savingGoesOnWhereverTheUserGoes() {
+        val ref = listed("a", 1000)
+        val bytes = 88_200L * 6000
+        RandomAccessFile("${store.location}/${folder.name}/a.wav", "rw").use {
+            it.write(wavHeader(AudioFormat(), bytes))
+            it.setLength(44 + bytes)
+        }
+        onMain(viewModel::refresh)
+        waitUntil("long") { viewModel.library.value.recordings.single().durationMs == 6_000_000L }
+        openTrim("a")
+        onMain { viewModel.select { TrimRange(1000, 5_999_000) } }
+        waitUntil("loaded") { viewModel.recording.value != null }
+        onMain {
+            assertTrue(viewModel.trim(TrimMode.REPLACE))
+            // A double tap, and a change of the same file.
+            assertFalse(viewModel.trim(TrimMode.REPLACE))
+            assertFalse(viewModel.moveToTrash(ref))
+            app.player.play(ref)
+        }
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        waitUntil("progress") { (viewModel.runningTrim.value?.progress ?: 0f) > 0 }
+        assertFalse(viewModel.mayChange.value)
+        waitFor(R.string.trim_preview).assertIsNotEnabled()
+        onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor(R.string.play).assertIsNotEnabled()
+        assertNull(app.player.state.value.ref)
+        assertNotNull(viewModel.runningTrim.value)
+        turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        compose.waitUntil("replaced", 60_000) { viewModel.runningTrim.value == null }
+        waitUntil("shown") { viewModel.recording.value?.durationMs == 5_998_000L }
+        assertNull(viewModel.notice.value)
+        assertEquals(listOf("a.wav"), File("${store.location}/${folder.name}").list()!!.toList())
+        waitUntilPossible()
+        waitFor(R.string.play).assertIsEnabled()
+    }
 }

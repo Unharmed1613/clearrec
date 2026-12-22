@@ -53,6 +53,8 @@ import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.Dialog
 import eu.clearrec.app.R
+import eu.clearrec.app.core.canTrim
+import eu.clearrec.app.edit.TrimMode
 import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.ui.theme.LocalClearColors
@@ -69,7 +71,7 @@ fun PlayerScreen(viewModel: AppViewModel, ref: RecordingRef) {
             if (maxWidth > maxHeight) {
                 Row {
                     Playback(viewModel, ref, entry, Modifier.weight(1.3f).fillMaxHeight(), low = true)
-                    Actions(viewModel, ref, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
+                    Actions(viewModel, ref, entry, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
                 }
             } else {
                 Column(
@@ -77,7 +79,7 @@ fun PlayerScreen(viewModel: AppViewModel, ref: RecordingRef) {
                     verticalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Playback(viewModel, ref, entry, Modifier.fillMaxWidth(), low = false)
-                    Actions(viewModel, ref, Modifier.fillMaxWidth())
+                    Actions(viewModel, ref, entry, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -93,7 +95,10 @@ private fun Playback(
     val player = (LocalContext.current.applicationContext as ClearRecApp).player
     val playerState by player.state.collectAsStateWithLifecycle()
     val recording by viewModel.recorderActive.collectAsStateWithLifecycle()
-    val loaded = playerState.takeIf { it.ref?.uri == ref.uri }
+    val trim by viewModel.runningTrim.collectAsStateWithLifecycle()
+    val replaced = trim?.let { it.mode == TrimMode.REPLACE && it.source.uri == ref.uri } == true
+    val mayPlay = !recording && !replaced
+    val loaded = playerState.takeIf { it.ref?.uri == ref.uri && !it.isPreview }
     // The player knows it even for files that clearrec cannot read itself.
     val duration = loaded?.durationMs?.takeIf { it > 0 } ?: entry?.durationMs ?: 0
     val known = loaded != null || duration > 0
@@ -123,7 +128,7 @@ private fun Playback(
                 Waveform(
                     peaks = waveform(viewModel, entry),
                     progress = if (duration > 0) position.toFloat() / duration else 0f,
-                    enabled = duration > 0 && !recording,
+                    enabled = duration > 0 && mayPlay,
                     label = stringResource(R.string.position),
                     state = if (duration > 0) {
                         stringResource(R.string.position_of, spokenPosition, spokenDuration(duration))
@@ -150,13 +155,13 @@ private fun Playback(
             horizontalArrangement = Arrangement.spacedBy(20.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val canSkip = loaded != null && !recording
+            val canSkip = loaded != null && mayPlay
             SkipButton(R.string.skip_back_short, R.string.skip_back, canSkip) { player.skip(-SKIP_MS) }
             val plays = loaded?.isPlaying == true
             RoundButton(
                 stringResource(if (plays) R.string.action_pause else R.string.play),
                 { if (loaded != null) player.toggle() else player.play(ref) },
-                84.dp, enabled = !recording,
+                84.dp, enabled = mayPlay,
             ) {
                 val icon = if (plays) R.drawable.ic_pause else R.drawable.ic_play
                 Icon(painterResource(icon), null, Modifier.size(44.dp), colors.onAction)
@@ -168,14 +173,14 @@ private fun Playback(
 }
 
 @Composable
-private fun NoPlayback() = Text(
+internal fun NoPlayback() = Text(
     stringResource(R.string.no_playback_while_recording),
     color = LocalClearColors.current.body, fontSize = 15.sp, textAlign = TextAlign.Center,
 )
 
 /** Computed only while this is on the screen. */
 @Composable
-private fun waveform(viewModel: AppViewModel, entry: RecordingEntry?): FloatArray? {
+internal fun waveform(viewModel: AppViewModel, entry: RecordingEntry?): FloatArray? {
     var peaks by remember(entry) { mutableStateOf<FloatArray?>(null) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(entry, lifecycle) {
@@ -200,12 +205,16 @@ private fun SkipButton(text: Int, label: Int, enabled: Boolean, onClick: () -> U
 }
 
 @Composable
-private fun Actions(viewModel: AppViewModel, ref: RecordingRef, modifier: Modifier) {
+private fun Actions(viewModel: AppViewModel, ref: RecordingRef, entry: RecordingEntry?, modifier: Modifier) {
     val context = LocalContext.current
     val title = stringResource(R.string.share)
     val enabled by viewModel.mayChange.collectAsStateWithLifecycle()
     Column(modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Action(R.drawable.ic_edit, R.string.rename, enabled) { viewModel.open(Dialog.RenameRecording(ref)) }
+        // Not for what is too short or cannot be read. Until that is known, it keeps its place.
+        if (entry == null || canTrim(entry.durationMs)) {
+            Action(R.drawable.ic_trim, R.string.trim, enabled && entry != null) { entry?.let(viewModel::openTrim) }
+        }
         Action(R.drawable.ic_folder, R.string.move, enabled) { viewModel.chooseFolderFor(ref) }
         Action(R.drawable.ic_share, R.string.share, enabled) { share(context, ref, title) }
         Action(R.drawable.ic_delete, R.string.delete, enabled) { viewModel.moveToTrash(ref) }

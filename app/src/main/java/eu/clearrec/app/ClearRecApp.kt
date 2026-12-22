@@ -7,6 +7,8 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.Settings
+import eu.clearrec.app.edit.Trimmer
+import eu.clearrec.app.edit.UnfinishedTrims
 import eu.clearrec.app.play.PlayerConnection
 import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecordings
@@ -40,7 +42,9 @@ class ClearRecApp : Application() {
     val player by lazy { PlayerConnection(this, positions) }
     val waveforms by lazy { WaveformCache(File(cacheDir, "waveforms")) }
     val activeRecordings by lazy { ActiveRecordings(File(filesDir, "active-recording")) }
-    val recovery by lazy { Recovery(activeRecordings) { stores.at(it) } }
+    val unfinishedTrims by lazy { UnfinishedTrims(File(filesDir, "trimming"), activeRecordings) { stores.at(it) } }
+    val recovery by lazy { Recovery(activeRecordings, unfinishedTrims) { stores.at(it) } }
+    val trimmer by lazy { Trimmer(recordings, unfinishedTrims) { getString(R.string.trimmed_mark) } }
 
     override fun onCreate() {
         super.onCreate()

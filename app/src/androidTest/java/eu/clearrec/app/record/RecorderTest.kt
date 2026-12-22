@@ -257,7 +257,7 @@ class RecorderTest {
         val stores = StoreProvider(context, Settings(context))
         val chosen = stores.at(grantedTree().toString())
         val ref = leaveInterrupted(chosen, unfinished(1000))
-        Recovery(afterRestart(), stores::at).run()
+        Recovery(afterRestart(), storeAt = stores::at).run()
         assertEquals(1000L, chosen.dataBytes(ref))
         assertEquals(0, noteCount())
     }
