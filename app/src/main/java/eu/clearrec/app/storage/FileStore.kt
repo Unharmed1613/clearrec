@@ -112,6 +112,8 @@ class FileStore(private val root: File, private val uriOf: (File) -> Uri) : Tree
     /** Files of another owner cannot be written either. */
     override fun checkDeletable(node: File) = open(node, writable = true).close()
 
+    override fun checkRenamable(node: File) = Unit
+
     override fun setModified(node: File, time: Long) {
         node.setLastModified(time)
     }

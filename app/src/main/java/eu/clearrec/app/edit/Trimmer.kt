@@ -13,12 +13,12 @@ import eu.clearrec.app.core.temporaryName
 import eu.clearrec.app.core.trimByteRange
 import eu.clearrec.app.core.wavHeader
 import eu.clearrec.app.record.isStorageFull
-import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.RecordingStore
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StorageException
+import eu.clearrec.app.storage.StoredFile
 import eu.clearrec.app.storage.syncFile
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -59,8 +59,8 @@ interface TrimAccess {
      */
     suspend fun <T> exclusively(ref: RecordingRef, change: suspend (RecordingStore) -> T): T
 
-    /** Also ends the playback of [ref] and forgets where it was left. */
-    suspend fun ensureFinished(ref: RecordingRef)
+    /** Forgets where [ref] was left. Not within [exclusively]. */
+    suspend fun forgetPosition(ref: RecordingRef)
 
     /** Meanwhile [ref] cannot be played; what plays of it is stopped. */
     suspend fun <T> withoutPlayback(ref: RecordingRef, block: suspend () -> T): T
@@ -87,8 +87,8 @@ class Trimmer(
     /**
      * Returns the new recording; with [TrimMode.REPLACE] it has the name and date of [source].
      * If it throws a [StorageException] or is cancelled, [source] is unchanged and nothing else is
-     * left, except for [StorageError.TRIM_UNFINISHED]. [StorageError.CHANGED]: the file is no
-     * longer the one [source] describes.
+     * left, except for [StorageError.TRIM_UNFINISHED], where the recovery goes on.
+     * [StorageError.CHANGED]: the file is no longer the one [source] describes.
      */
     suspend fun trim(source: RecordingEntry, range: TrimRange, mode: TrimMode): RecordingRef =
         withContext(Dispatchers.IO) {
@@ -117,22 +117,22 @@ class Trimmer(
             store to unfinished.begin(store, source)
         }
         var note = begun
-        var deleted = false
-        try {
+        return try {
             val temporary = write(store, source, range, mode, note)
-            if (mode == TrimMode.REPLACE) access.ensureFinished(source.ref)
-            return access.exclusively(source.ref) { now ->
+            access.exclusively(source.ref) { now ->
                 // Another one may stand in, because this one cannot be reached any more.
                 if (now.location != store.location) throw StorageException(StorageError.LOCATION_GONE)
                 withContext(NonCancellable) {
                     if (mode == TrimMode.REPLACE) {
                         store.requireUnchanged(source)
-                        note = unfinished.replaces(note)
+                        note = unfinished.replaces(note, temporary)
                         store.delete(source.ref)
-                        deleted = true
-                        store.rename(temporary, source.ref.name)
+                        // Counts from now on, even if it cannot be saved.
+                        note = note.copy(deleted = true)
+                        unfinished.save(note)
+                        store.takePlace(temporary.ref, note.name, note.uri)
                     } else {
-                        store.rename(temporary, suffixedName(source.ref.name, " (${copyMark()})"))
+                        store.rename(temporary.ref, suffixedName(source.ref.name, " (${copyMark()})"))
                     }.also {
                         syncName(store, it)
                         unfinished.remove(note)
@@ -140,25 +140,35 @@ class Trimmer(
                 }
             }
         } catch (e: Exception) {
-            return withContext(NonCancellable) { settle(store, note, deleted) } ?: throw e
+            withContext(NonCancellable) { settle(store, note, e) }
         } finally {
             unfinished.release(note)
-        }
+        }.also { if (mode == TrimMode.REPLACE) withContext(NonCancellable) { access.forgetPosition(source.ref) } }
     }
 
-    /** Returns the new recording if the original is gone all the same. */
-    private suspend fun settle(store: RecordingStore, note: TrimNote, deleted: Boolean): RecordingRef? = try {
-        unfinished.settleNow(note, store)
-    } catch (e: Exception) {
-        Log.w(TAG, "Trim not ended, tried again later", e)
-        if (deleted) throw StorageException(StorageError.TRIM_UNFINISHED, e)
-        null
+    /**
+     * After [cause], what counts is what is on the storage: throws [cause] if the original is
+     * still there, and returns the new recording if that has taken its place.
+     */
+    private suspend fun settle(store: RecordingStore, note: TrimNote, cause: Exception): RecordingRef {
+        val outcome = try {
+            unfinished.settleNow(note, store)
+        } catch (e: Exception) {
+            Log.w(TAG, "Trim not ended, tried again later", e)
+            TrimOutcome.Unknown
+        }
+        when (outcome) {
+            is TrimOutcome.Replaced -> return outcome.ref
+            TrimOutcome.Original -> throw cause
+            // Until the note says so, nothing is deleted.
+            TrimOutcome.Unknown -> throw if (note.replaces) StorageException(StorageError.TRIM_UNFINISHED, cause) else cause
+        }
     }
 
     /** Also checks what was written. */
     private suspend fun write(
         store: RecordingStore, source: RecordingEntry, range: TrimRange, mode: TrimMode, note: TrimNote,
-    ): RecordingRef = store.openRead(source.ref).use { from ->
+    ): StoredFile = store.openRead(source.ref).use { from ->
         val input = FileInputStream(from.fileDescriptor)
         val start = input.readStart()
         val info = parseWavHeader(start)?.within(from.statSize.takeIf { it >= 0 } ?: source.sizeBytes)
@@ -166,6 +176,7 @@ class Trimmer(
         val result = WavInfo(info.format, WAV_HEADER_SIZE.toLong(), part.last - part.first + 1)
 
         val temporary = store.createRecording(source.ref.folder, temporaryName(source.ref.name, note.id))
+        store.checkRenamable(temporary)
         store.openWrite(temporary).use { to ->
             if (to.hasNoRoomFor(result.dataBytes)) throw StorageException(StorageError.STORAGE_FULL)
             val output = FileOutputStream(to.fileDescriptor)
@@ -175,9 +186,8 @@ class Trimmer(
             }
             sync(to.fileDescriptor)
         }
-        store.verify(temporary, note, result)
         if (mode == TrimMode.REPLACE) store.setModified(temporary, source.modified)
-        temporary
+        store.verified(temporary, result)
     }
 
     private suspend fun copy(input: InputStream, output: OutputStream, count: Long, onProgress: (Float) -> Unit) {
@@ -197,14 +207,13 @@ class Trimmer(
     }
 
     /** What was written has to be there before anything is deleted for it. */
-    private suspend fun RecordingStore.verify(temporary: RecordingRef, note: TrimNote, expected: WavInfo) {
-        val (size, start) = openRead(temporary).use {
-            it.statSize to FileInputStream(it.fileDescriptor).readStart()
+    private suspend fun RecordingStore.verified(temporary: RecordingRef, expected: WavInfo): StoredFile {
+        val start = openRead(temporary).use { FileInputStream(it.fileDescriptor).readStart() }
+        val file = lookUp(temporary.folder, temporary.uri.toString())
+        if (file?.sizeBytes != expected.dataOffset + expected.dataBytes || parseWavHeader(start) != expected) {
+            throw IOException("Written file has ${file?.sizeBytes} bytes, expected $expected")
         }
-        val actual = if (size >= 0) size else findById(FolderPath.parse(note.folder), note.id).single().sizeBytes
-        if (actual != expected.dataOffset + expected.dataBytes || parseWavHeader(start) != expected) {
-            throw IOException("Written file has $actual bytes, expected $expected")
-        }
+        return file
     }
 
     /** The note must not be gone after a power failure while the new name is. */
@@ -217,7 +226,7 @@ class Trimmer(
     }
 
     private suspend fun RecordingStore.requireUnchanged(entry: RecordingEntry) {
-        val now = listRecordings(entry.ref.folder).firstOrNull { it.ref.uri == entry.ref.uri }
+        val now = lookUp(entry.ref.folder, entry.ref.uri.toString())
             ?: throw StorageException(StorageError.NOT_FOUND)
         if (now.sizeBytes != entry.sizeBytes || now.modified != entry.modified) {
             throw StorageException(StorageError.CHANGED)
@@ -226,13 +235,14 @@ class Trimmer(
 }
 
 /** So that a trim that cannot work does not first take the last space from a running recording. */
-private fun ParcelFileDescriptor.hasNoRoomFor(bytes: Long): Boolean = try {
-    Os.fstatvfs(fileDescriptor)?.let { it.f_bavail * it.f_frsize < bytes } == true
+internal fun ParcelFileDescriptor.hasNoRoomFor(bytes: Long): Boolean = try {
+    // Without blocks it is about a pipe or socket and says nothing.
+    Os.fstatvfs(fileDescriptor)?.let { it.f_blocks > 0 && it.f_bavail * it.f_frsize < bytes } == true
 } catch (_: ErrnoException) {
     false // Not every provider can tell.
 }
 
-private fun InputStream.readStart(): ByteArray {
+internal fun InputStream.readStart(): ByteArray {
     val bytes = ByteArray(CHUNK_BYTES)
     var length = 0
     while (length < bytes.size) {

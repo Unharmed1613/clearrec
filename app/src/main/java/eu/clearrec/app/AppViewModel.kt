@@ -82,6 +82,9 @@ sealed interface Dialog {
 
     /** A copy or in place of the original? */
     data class SaveTrim(val ref: RecordingRef) : Dialog
+
+    /** The storage location is to become [tree], but a trim in the present one is not finished. */
+    data class LeaveTrim(val tree: Uri?) : Dialog
     data class EmptyTrash(val refs: List<RecordingRef>) : Dialog
 
     /** [name] is null if the provider does not tell. */
@@ -614,11 +617,20 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         return false
     }
 
-    /** Null is the default folder. */
-    fun chooseLocation(tree: Uri?) {
+    /**
+     * Null is the default folder. Asks first if a trimmed recording may exist only as a temporary
+     * file in the present location and cannot be finished now, unless [despiteTrim].
+     */
+    fun chooseLocation(tree: Uri?, despiteTrim: Boolean = false) {
         if (!mayChooseLocation()) return
         changes.launch {
             try {
+                if (!despiteTrim && leavesTrim(tree)) {
+                    _dialog.value = Dialog.LeaveTrim(tree)
+                    return@launch
+                }
+                // Something may have started meanwhile.
+                if (!mayChooseLocation()) return@launch
                 app.stores.choose(tree)
                 show(Screen.Library(FolderPath.ROOT))
             } catch (e: StorageException) {
@@ -627,6 +639,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 report(if (refused) Notice.FolderRefused else Notice.StorageFailed(e.error))
             }
         }
+    }
+
+    private suspend fun leavesTrim(tree: Uri?): Boolean {
+        val present = app.stores.chosenLocation()
+        fun isPending() = present != app.stores.locationOf(tree) && app.unfinishedTrims.isPending(present)
+        if (!isPending()) return false
+        app.recovery.run()
+        return isPending()
     }
 
     // Access to what this installation did not create

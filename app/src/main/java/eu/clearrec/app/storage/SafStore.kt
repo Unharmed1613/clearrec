@@ -68,6 +68,8 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
 
     internal open fun name(cursor: Cursor): String? = cursor.getString(1)
 
+    internal open fun flags(cursor: Cursor): Int = cursor.getInt(5)
+
     internal open fun extras(cursor: Cursor): Bundle = cursor.extras ?: Bundle.EMPTY
 
     override fun create(folder: Doc, fileName: String, isFolder: Boolean): Doc? = synchronized(nameLock) {
@@ -188,6 +190,10 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
         if (node.flags and Document.FLAG_SUPPORTS_DELETE == 0) throw StorageException(StorageError.NO_ACCESS)
     }
 
+    override fun checkRenamable(node: Doc) {
+        if (node.flags and Document.FLAG_SUPPORTS_RENAME == 0) throw StorageException(StorageError.CANNOT_RENAME)
+    }
+
     /** Providers have no function for it, and Android refuses it for their files. */
     override fun setModified(node: Doc, time: Long) = Unit
 
@@ -210,7 +216,7 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
                 Doc(
                     DocumentsContract.buildDocumentUriUsingTree(tree, getString(0)),
                     // Unnamed ones still count when a folder is checked for content.
-                    name(this@docs).orEmpty(), getString(2), getLong(3), getLong(4), getInt(5),
+                    name(this@docs).orEmpty(), getString(2), getLong(3), getLong(4), flags(this@docs),
                 ),
             )
         }

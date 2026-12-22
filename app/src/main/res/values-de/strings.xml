@@ -125,6 +125,8 @@
     <string name="not_while_recording">Nicht während einer Aufnahme</string>
     <string name="location_locked">Während einer Aufnahme kannst du den Speicherort nicht ändern.</string>
     <string name="location_locked_by_trim">Während eine gekürzte Aufnahme gespeichert wird, kannst du den Speicherort nicht ändern.</string>
+    <string name="leave_trim">Im bisherigen Ordner ist eine gekürzte Aufnahme noch nicht fertig, und der Ordner ist gerade nicht richtig erreichbar. Wechsle den Speicherort am besten erst später. Wenn du ihn jetzt wechselst, macht clearrec die Aufnahme im alten Ordner fertig, sobald er wieder erreichbar ist.</string>
+    <string name="change_anyway">Trotzdem wechseln</string>
     <string name="no_folder_picker">Auf diesem Gerät gibt es keine App, mit der du Ordner wählen kannst.</string>
     <string name="folder_refused_title">Ordner geht nicht</string>
     <string name="folder_refused">clearrec bekommt keinen dauerhaften Zugriff auf diesen Ordner. Bitte wähl einen anderen.</string>
@@ -149,6 +151,7 @@
     <string name="storage_location_gone">Der Speicherort ist gerade nicht erreichbar. Falls er auf einer Speicherkarte liegt, prüf, ob sie steckt.</string>
     <string name="storage_in_use">Das wird gerade aufgenommen. Stoppe zuerst die Aufnahme.</string>
     <string name="storage_changed">Die Aufnahme hat sich inzwischen geändert. Sieh sie dir noch mal an und versuch es dann erneut.</string>
+    <string name="storage_cannot_rename">In diesem Ordner kannst du Aufnahmen nicht zuschneiden, weil die App, zu der er gehört, keine Dateien umbenennen kann. Es wurde nichts geändert.</string>
     <string name="trim_unfinished_title">Zuschneiden noch nicht fertig</string>
     <string name="trim_unfinished">Die gekürzte Aufnahme ist gespeichert, hat aber noch nicht ihren Namen bekommen und fehlt deshalb in der Liste. clearrec versucht es bei jedem Öffnen noch mal.</string>
     <string name="storage_full">Der Speicher ist voll. Schaff etwas Platz und versuch es noch mal.</string>

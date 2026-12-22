@@ -28,7 +28,12 @@ enum class LocationProblem {
     ACCESS_LOST,
 }
 
-class StoreProvider(private val context: Context, private val settings: Settings) {
+/** [isNeeded]: access to a location has to be kept, even if another one is chosen. */
+class StoreProvider(
+    private val context: Context,
+    private val settings: Settings,
+    private val isNeeded: (location: String) -> Boolean = { false },
+) {
     private val resolver = context.contentResolver
     private val default = FileStore.default(context)
     private val lock = Mutex()
@@ -73,6 +78,23 @@ class StoreProvider(private val context: Context, private val settings: Settings
         }
     }
 
+    /** What [tree] is as a [RecordingStore.location]; null is the default. */
+    fun locationOf(tree: Uri?): String = tree?.toString() ?: default.location
+
+    /** The one [choose]n, even if the default location stands in for it now. */
+    suspend fun chosenLocation(): String = locked { locationOf(settings.storageTreeUri.first()) }
+
+    /** Gives back the access to [location] unless it is still in use. */
+    suspend fun releaseUnneeded(location: String) = locked {
+        if (location != locationOf(settings.storageTreeUri.first()) && !location.startsWith("/")) {
+            releaseUnneeded(Uri.parse(location))
+        }
+    }
+
+    private fun releaseUnneeded(tree: Uri) {
+        if (!isNeeded(locationOf(tree))) release(tree)
+    }
+
     /** The store of a [RecordingStore.location] used earlier, whether it can be reached or not. */
     fun at(location: String): RecordingStore =
         if (location.startsWith("/")) FileStore.at(context, File(location)) else SafStore(resolver, Uri.parse(location))
@@ -95,7 +117,7 @@ class StoreProvider(private val context: Context, private val settings: Settings
             if (tree != null && tree != previous) release(tree)
             throw e
         }
-        if (previous != null && previous != tree) release(previous)
+        if (previous != null && previous != tree) releaseUnneeded(previous)
         known = null
         _locationProblem.value = null
     }

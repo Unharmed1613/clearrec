@@ -17,6 +17,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Assert.assertArrayEquals
@@ -56,6 +57,7 @@ class TrimmerTest {
     private lateinit var trims: UnfinishedTrims
     private lateinit var recovery: Recovery
     private var playable = true
+    private var forgotten = false
     private var sync: (FileDescriptor) -> Unit = { it.sync() }
 
     @Before
@@ -69,13 +71,17 @@ class TrimmerTest {
         trims = UnfinishedTrims(notes, active) { store }
         recovery = Recovery(active, trims) { store }
         playable = true
+        forgotten = false
     }
 
     private val access = object : TrimAccess {
         override suspend fun <T> exclusively(ref: RecordingRef, change: suspend (RecordingStore) -> T): T =
             recovery.withFinished(store, { _, uri -> uri == ref.uri.toString() }) { change(store) }
 
-        override suspend fun ensureFinished(ref: RecordingRef) = exclusively(ref) { }
+        override suspend fun forgetPosition(ref: RecordingRef) {
+            forgotten = true
+        }
+
         override suspend fun <T> withoutPlayback(ref: RecordingRef, block: suspend () -> T): T {
             playable = false
             return try { block() } finally { playable = true }
@@ -154,7 +160,7 @@ class TrimmerTest {
 
     @Test
     fun aFailureBeforeTheDeletionLeavesTheOriginalAlone() {
-        val steps = listOf("read", "check", "create", "write", "verify", "delete")
+        val steps = listOf("look", "read", "check", "create", "write", "verify", "delete")
         for (step in steps) for (error in listOf(StorageError.FAILED, StorageError.STORAGE_FULL, StorageError.NO_ACCESS)) {
             val source = record()
             var failed = false
@@ -233,7 +239,7 @@ class TrimmerTest {
         trim(record(), TrimMode.REPLACE)
         assertReplaced()
 
-        failures = Int.MAX_VALUE
+        store.onStep = { if (it == "rename") throw StorageException(StorageError.LOCATION_GONE) }
         assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
         val hidden = files().single()
         assertTrue(hidden, hidden.startsWith(".a "))
@@ -252,13 +258,13 @@ class TrimmerTest {
             store.onStep("sync")
             it.sync()
         }
-        for (stable in listOf(false, true)) for (mode in TrimMode.entries) {
+        for (stable in listOf(false, true)) for (stale in listOf(false, true)) for (mode in TrimMode.entries) {
             var step = 0
             while (true) {
                 var recoveryStep = 0
                 var died = false
                 while (true) {
-                    start(TestStore(dir, stable))
+                    start(TestStore(dir, stable).apply { staleListing = stale })
                     dir.listFiles()!!.forEach { it.delete() }
                     val source = record()
                     died = diesAt(step) { trimmer().trim(source, range, mode) }
@@ -268,7 +274,7 @@ class TrimmerTest {
                     start()
                     runBlocking { recovery.run() }
 
-                    val what = "$mode, step $step, recovery step $recoveryStep"
+                    val what = "$mode, stale $stale, step $step, recovery step $recoveryStep"
                     assertEquals(what, emptyList<String>(), openNotes())
                     if (mode == TrimMode.REPLACE) {
                         val replaced = content("a").contentEquals(expected)
@@ -312,6 +318,140 @@ class TrimmerTest {
         }
         assertFalse("a.wav" in files())
         start()
+    }
+
+    @Test
+    fun aStaleListingCostsNoRecording() {
+        for (stable in listOf(false, true)) {
+            start(TestStore(dir, stable).apply { staleListing = true })
+            var failures = 1
+            store.onStep = { if (it == "rename" && failures-- > 0) throw StorageException(StorageError.FAILED) }
+            assertEquals("a", trim(record(), TrimMode.REPLACE).name)
+            assertReplaced("at once, $stable")
+
+            start(TestStore(dir, stable).apply { staleListing = true })
+            dieBetweenDeletionAndName()
+            runBlocking { recovery.run() }
+            assertReplaced("after a restart, $stable")
+        }
+    }
+
+    /** Whatever the provider says afterwards: what was deleted is known. */
+    @Test
+    fun aNotedDeletionCountsMoreThanTheProvider() {
+        store.staleListing = true
+        store.staleLookUp = true
+        store.onStep = { if (it == "rename") throw StorageException(StorageError.LOCATION_GONE) }
+        assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
+        start()
+        runBlocking { recovery.run() }
+        assertReplaced()
+    }
+
+    @Test
+    fun aTemporaryFileThatIsNotListedIsNotForgotten() {
+        for (stable in listOf(false, true)) {
+            start(TestStore(dir, stable))
+            dieBetweenDeletionAndName()
+            store.hidesTemporary = true
+            store.cannotLookUpTemporary = true
+            runBlocking { recovery.run() }
+            assertEquals(1, openNotes().size)
+            // Its uri is enough.
+            store.cannotLookUpTemporary = false
+            runBlocking { recovery.run() }
+            assertReplaced("$stable")
+        }
+    }
+
+    @Test
+    fun whereNothingCanBeRenamedNothingIsDeleted() {
+        for (mode in TrimMode.entries) {
+            val source = record()
+            store.cannotRename = true
+            assertEquals(StorageError.CANNOT_RENAME, errorOf { trim(source, mode) })
+            assertUntouched("$mode")
+        }
+    }
+
+    @Test
+    fun aNameThatFailedButWasGivenCounts() {
+        for (stable in listOf(false, true)) {
+            start(TestStore(dir, stable))
+            store.onStep = { if (it == "rename done") throw StorageException(StorageError.FAILED) }
+            assertEquals("a", trim(record(), TrimMode.REPLACE).name)
+            assertReplaced("$stable")
+        }
+    }
+
+    @Test
+    fun aDeletionOfUnknownResultIsReportedAsUnfinished() {
+        var gone = false
+        store.onStep = {
+            if (it == "delete done") gone = true
+            if (gone) throw StorageException(StorageError.LOCATION_GONE)
+        }
+        assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
+        start()
+        runBlocking { recovery.run() }
+        assertReplaced()
+    }
+
+    /** The provider takes back what it promised. */
+    @Test
+    fun whatCanNeverBeRenamedIsCopiedByTheRecovery() {
+        store.onStep = { if (it == "rename") throw StorageException(StorageError.FAILED) }
+        assertEquals(StorageError.TRIM_UNFINISHED, errorOf { trim(record(), TrimMode.REPLACE) })
+        start()
+        store.onStep = { if (it == "rename") throw StorageException(StorageError.FAILED) }
+        runBlocking { recovery.run() }
+        assertEquals(setOf("a.wav"), files())
+        assertArrayEquals(expected, content("a"))
+        assertEquals(emptyList<String>(), openNotes())
+    }
+
+    /** Read before the lock was free, it may say too little. */
+    @Test
+    fun theRecoveryUsesTheNoteAsItIsWithinTheLock() = runBlocking {
+        val source = record()
+        val note = trims.begin(store, source)
+        File(dir, ".a ${note.id}.tmp.wav").apply { writeBytes(expected) }.setLastModified(date)
+        trims.release(note)
+        val run = active.locked(store.location) {
+            async(Dispatchers.IO) { recovery.run() }.also {
+                delay(500)
+                trims.replaces(note, store.listFiles(FolderPath.ROOT).single { note.id in it.ref.name })
+                File(dir, "a.wav").delete()
+            }
+        }
+        run.await()
+        assertReplaced()
+    }
+
+    /** The note cannot tell what the file is, but its name still can. */
+    @Test
+    fun aFileWithADamagedNoteIsNeitherHiddenNorDeleted() {
+        dieBetweenDeletionAndName()
+        File(notes, openNotes().single()).writeBytes(ByteArray(3))
+        runBlocking { recovery.run() }
+        assertEquals(1, files().size)
+        changeFolder()
+        assertEquals(setOf("a.wav"), files())
+        assertArrayEquals(expected, content("a"))
+        assertEquals(emptyList<String>(), openNotes())
+    }
+
+    @Test
+    fun thePositionIsOnlyForgottenWithTheOriginal() {
+        val seen = record()
+        sync = { File(dir, "a.wav").setLastModified(date + 5000) }
+        assertEquals(StorageError.CHANGED, errorOf { trim(seen, TrimMode.REPLACE) })
+        assertFalse(forgotten)
+        sync = { it.sync() }
+        trim(record(), TrimMode.COPY)
+        assertFalse(forgotten)
+        trim(record(), TrimMode.REPLACE)
+        assertTrue(forgotten)
     }
 
     @Test

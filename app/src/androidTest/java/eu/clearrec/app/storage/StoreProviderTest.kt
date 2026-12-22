@@ -74,6 +74,35 @@ class StoreProviderTest {
     }
 
     @Test
+    fun theAccessIsKeptAsLongAsItIsNeeded() = runBlocking {
+        clearTestRoot()
+        testRoot.mkdirs()
+        val granted = grantedTree()
+        fun isGranted() = context.contentResolver.persistedUriPermissions.any { it.uri == granted }
+        var needed = true
+        val provider = StoreProvider(context, settings) { needed && it == granted.toString() }
+        provider.choose(granted)
+        assertEquals(granted.toString(), provider.chosenLocation())
+        provider.choose(null)
+        assertEquals(provider.locationOf(null), provider.chosenLocation())
+        assertTrue(isGranted())
+        assertEquals(emptyList<RecordingEntry>(), provider.at(granted.toString()).listRecordings(FolderPath.ROOT))
+        provider.releaseUnneeded(granted.toString())
+        assertTrue(isGranted())
+
+        needed = false
+        provider.choose(granted)
+        provider.releaseUnneeded(granted.toString())
+        assertTrue(isGranted())
+        needed = true
+        provider.choose(null)
+        needed = false
+        provider.releaseUnneeded(granted.toString())
+        assertFalse(isGranted())
+        clearTestRoot()
+    }
+
+    @Test
     fun aFolderWithoutLastingAccessIsNotChosen() = runBlocking {
         assertFails(StorageError.NO_ACCESS) { provider.choose(tree) }
         assertNull(settings.storageTreeUri.first())

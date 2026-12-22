@@ -136,8 +136,9 @@ internal fun saveNote(file: File, write: DataOutputStream.() -> Unit) {
     Files.move(temporary.toPath(), file.toPath(), ATOMIC_MOVE, REPLACE_EXISTING)
     try {
         FileChannel.open(dir, READ).use { it.force(true) }
-    } catch (_: IOException) {
+    } catch (e: IOException) {
         // Only makes the new name last sooner; not every system can do it.
+        Log.w(TAG, "Folder of the notes not synced", e)
     }
 }
 

@@ -52,14 +52,20 @@ enum class StorageError {
     /** It is no longer what the user saw when deciding. */
     CHANGED,
 
-    /** The trimmed recording is complete and the original deleted, but the new file is still hidden. */
+    /** The original is deleted, or may be, but the trimmed recording does not have its name yet. */
     TRIM_UNFINISHED,
+
+    /** The provider of the folder cannot rename files. */
+    CANNOT_RENAME,
     STORAGE_FULL,
     FAILED,
 }
 
 class StorageException(val error: StorageError, cause: Throwable? = null) :
     IOException("Storage: $error", cause)
+
+/** A file as it is, also a hidden one. */
+data class StoredFile(val ref: RecordingRef, val sizeBytes: Long, val modified: Instant)
 
 /**
  * Recordings and folders in one storage location. Every function throws [StorageException].
@@ -96,13 +102,25 @@ interface RecordingStore {
     suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath): RecordingRef
 
     /**
-     * Files in [folder] with [id] in their name, also hidden ones, whatever a provider made of
-     * the rest of the name. Complete, or it fails.
+     * All files in [folder], also hidden ones. Opens none of them. A provider may still list
+     * what is deleted, or not yet list what is new, see [lookUp].
      */
-    suspend fun findById(folder: FolderPath, id: String): List<RecordingEntry>
+    suspend fun listFiles(folder: FolderPath): List<StoredFile>
+
+    /**
+     * Opens the file with [uri], whatever is listed, and returns it with its present name. Null
+     * if it is not there; fails if that cannot be told.
+     */
+    suspend fun lookUp(folder: FolderPath, uri: String): StoredFile?
 
     /** Fails if [delete] certainly would, as far as that can be told without trying. */
     suspend fun checkDeletable(ref: RecordingRef)
+
+    /** Fails with [StorageError.CANNOT_RENAME] if [rename] certainly would. */
+    suspend fun checkRenamable(ref: RecordingRef)
+
+    /** A [rename] to the name of a file that is deleted, even if [deletedUri] is still listed. */
+    suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String): RecordingRef
 
     /** Does nothing if the storage does not allow it. */
     suspend fun setModified(ref: RecordingRef, time: Instant)
@@ -171,6 +189,7 @@ abstract class TreeStore<N : Any> : RecordingStore {
     protected abstract fun removeFolder(folder: N): Boolean
     protected abstract fun open(node: N, writable: Boolean): ParcelFileDescriptor
     protected abstract fun checkDeletable(node: N)
+    protected abstract fun checkRenamable(node: N)
     protected abstract fun setModified(node: N, time: Long)
     protected abstract fun isReachable(): Boolean
 
@@ -186,11 +205,35 @@ abstract class TreeStore<N : Any> : RecordingStore {
 
     override suspend fun listRecordings(folder: FolderPath) = io { recordings(folder) }
 
-    override suspend fun findById(folder: FolderPath, id: String) = io {
-        childrenOf(folder).filter { !it.isFolder && it.fileName.contains(id, ignoreCase = true) }.map { entry(folder, it) }
+    override suspend fun listFiles(folder: FolderPath) = io {
+        childrenOf(folder).filter { !it.isFolder }.map { stored(folder, it, it.size) }
     }
 
+    override suspend fun lookUp(folder: FolderPath, uri: String) = io {
+        try {
+            val file = findFile(
+                RecordingRef(folder, "", Uri.parse(uri)),
+                findFolder(folder) ?: throw FileNotFoundException(folder.toString()),
+            )
+            stored(folder, file, open(file, writable = false).use { it.sizeOr(file.size) })
+        } catch (e: Exception) {
+            e.toStorageException().let { if (it.error == StorageError.NOT_FOUND) null else throw it }
+        }
+    }
+
+    /** Not every provider hands out a file with a size, but then something has to come out of it. */
+    private fun ParcelFileDescriptor.sizeOr(listed: Long): Long {
+        if (statSize >= 0) return statSize
+        if (listed > 0 && FileInputStream(fileDescriptor).read() < 0) throw IOException("Nothing to read")
+        return listed
+    }
+
+    private fun stored(folder: FolderPath, file: N, size: Long) =
+        StoredFile(ref(folder, file), size, Instant.ofEpochMilli(file.modified))
+
     override suspend fun checkDeletable(ref: RecordingRef) = io { checkDeletable(node(ref)) }
+
+    override suspend fun checkRenamable(ref: RecordingRef) = io { checkRenamable(node(ref)) }
 
     override suspend fun setModified(ref: RecordingRef, time: Instant) = uncancelled {
         try {
@@ -245,6 +288,12 @@ abstract class TreeStore<N : Any> : RecordingStore {
         ref(ref.folder, relabel(findFile(ref, folder), folder, newName, EXTENSION))
     }
 
+    override suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String) = change {
+        val folder = require(ref.folder)
+        val taken = children(folder).filter { it.uri.toString() != deletedUri }.names(EXTENSION)
+        ref(ref.folder, relabel(findFile(ref, folder), folder, newName, EXTENSION, taken))
+    }
+
     override suspend fun move(ref: RecordingRef, target: FolderPath) = change { moveFile(ref, target) }
 
     override suspend fun delete(ref: RecordingRef) = change { remove(node(ref)) }
@@ -279,8 +328,9 @@ abstract class TreeStore<N : Any> : RecordingStore {
         return ref(target, firstFree(ref.name, to.names(EXTENSION), extension) { move(file, from, to, it) })
     }
 
-    private fun relabel(node: N, folder: N, wanted: String, extension: String): N {
-        val taken = folder.names(extension)
+    private fun relabel(
+        node: N, folder: N, wanted: String, extension: String, taken: Set<String> = folder.names(extension),
+    ): N {
         val renamed = firstFree(wanted, taken, extension) { rename(node, folder, it) }
         if (!node.fileName.equals(wanted + extension, ignoreCase = true)) return renamed
         // The file system ignores case, so the old name blocked the new one. It is free now.
@@ -303,7 +353,9 @@ abstract class TreeStore<N : Any> : RecordingStore {
         throw StorageException(StorageError.FAILED)
     }
 
-    private fun N.names(extension: String): Set<String> = children(this).map { it.fileName }
+    private fun N.names(extension: String): Set<String> = children(this).names(extension)
+
+    private fun List<N>.names(extension: String): Set<String> = map { it.fileName }
         .filter { it.endsWith(extension, ignoreCase = true) }
         .mapTo(mutableSetOf()) { it.dropLast(extension.length) }
 
@@ -316,10 +368,7 @@ abstract class TreeStore<N : Any> : RecordingStore {
 
     private fun recordings(folder: FolderPath): List<RecordingEntry> = childrenOf(folder)
         .filter { !it.isFolder && !it.isHidden && it.fileName.endsWith(EXTENSION, ignoreCase = true) }
-        .map { entry(folder, it) }
-
-    private fun entry(folder: FolderPath, file: N) =
-        RecordingEntry(ref(folder, file), file.size, Instant.ofEpochMilli(file.modified), duration(file))
+        .map { RecordingEntry(ref(folder, it), it.size, Instant.ofEpochMilli(it.modified), duration(it)) }
 
     private fun duration(file: N): Long {
         val key = CacheKey(file.uri, file.size, file.modified)

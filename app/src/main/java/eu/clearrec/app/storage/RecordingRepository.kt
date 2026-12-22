@@ -78,15 +78,7 @@ class RecordingRepository(
         forgetAfter(ref) { store.withFinished(ref) { store.delete(ref) } }
     }
 
-    /**
-     * To be called before the content of a recording is replaced. Throws like the changes here
-     * if it is not finished and cannot be. Ends its playback and forgets the position, which
-     * means nothing in the new content.
-     */
-    override suspend fun ensureFinished(ref: RecordingRef) = change { store ->
-        store.withFinished(ref) {}
-        remember { positions.forget(ref) }
-    }
+    override suspend fun forgetPosition(ref: RecordingRef) = change { remember { positions.forget(ref) } }
 
     override suspend fun <T> exclusively(ref: RecordingRef, change: suspend (RecordingStore) -> T): T =
         change { store -> store.withFinished(ref) { change(store) } }

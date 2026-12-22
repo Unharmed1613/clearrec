@@ -10,6 +10,7 @@ import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.RecordingStore
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StorageException
+import eu.clearrec.app.storage.StoredFile
 import java.io.File
 import java.io.RandomAccessFile
 import java.time.Instant
@@ -31,6 +32,18 @@ class TestStore(
     /** Real failures of a file instead of exceptions of the store. */
     var opensReadOnly = false
     var claimedSize: Long? = null
+
+    /** Deleted recordings are still listed. */
+    var staleListing = false
+
+    /** They can even still be opened. */
+    var staleLookUp = false
+    private val deleted = mutableListOf<RecordingEntry>()
+
+    /** Temporary files are not listed. */
+    var hidesTemporary = false
+    var cannotLookUpTemporary = false
+    var cannotRename = false
 
     private val ids = mutableMapOf<String, Int>()
     private var nextId = 0
@@ -55,9 +68,23 @@ class TestStore(
 
     override suspend fun listRecordings(folder: FolderPath) =
         files().filter { !it.name.startsWith(".") && it.name.endsWith(".wav") }.map(::entryOf)
+            .let { now -> now + deleted.filter { old -> staleListing && now.none { it.ref.uri == old.ref.uri } } }
 
-    override suspend fun findById(folder: FolderPath, id: String) = files().filter { id in it.name }.map(::entryOf)
-        .also { onStep("find") }
+    override suspend fun listFiles(folder: FolderPath): List<StoredFile> {
+        onStep("list")
+        return files().filter { !(hidesTemporary && ".tmp" in it.name) }.map(::storedOf) +
+            deleted.filter { staleListing }.map { StoredFile(it.ref, it.sizeBytes, it.modified) }
+    }
+
+    override suspend fun lookUp(folder: FolderPath, uri: String): StoredFile? {
+        onStep("look")
+        return files().firstOrNull { uriOf(it).toString() == uri }
+            ?.takeIf { !(cannotLookUpTemporary && ".tmp" in it.name) }?.let(::storedOf)
+            ?: deleted.lastOrNull { staleLookUp && it.ref.uri.toString() == uri }?.let { StoredFile(it.ref, it.sizeBytes, it.modified) }
+    }
+
+    private fun storedOf(file: File) =
+        StoredFile(refOf(file), file.length(), Instant.ofEpochMilli(file.lastModified()))
 
     override suspend fun createRecording(folder: FolderPath, name: String): RecordingRef = step("create") {
         refOf(File(dir, onCreate(name) + ".wav").also { check(it.createNewFile()) })
@@ -82,8 +109,15 @@ class TestStore(
         refOf(target)
     }
 
+    override suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String) = rename(ref, newName)
+
+    override suspend fun checkRenamable(ref: RecordingRef) {
+        if (cannotRename) throw StorageException(StorageError.CANNOT_RENAME)
+    }
+
     override suspend fun delete(ref: RecordingRef) = step("delete") {
         val file = fileOf(ref)
+        if (!file.name.startsWith(".")) deleted += entryOf(file)
         check(file.delete())
         ids -= file.name
     }

@@ -1,7 +1,9 @@
 package eu.clearrec.app.edit
 
+import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract.Document
 import androidx.room.Room
 import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.core.TrimRange
@@ -11,6 +13,7 @@ import eu.clearrec.app.data.RecordingMeta
 import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.Recovery
+import eu.clearrec.app.storage.Doc
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingEntry
@@ -49,8 +52,8 @@ import java.nio.ByteBuffer
 abstract class TrimTest {
     private class ProcessDeath : Error()
 
-    private val root = FolderPath.ROOT
-    private val range = TrimRange(200, 700)
+    protected val root = FolderPath.ROOT
+    protected val range = TrimRange(200, 700)
     private val notes = File(context.cacheDir, "trim-test")
     private val active = ActiveRecordings(File(notes, "active"))
     private lateinit var db: AppDb
@@ -85,6 +88,9 @@ abstract class TrimTest {
         notes.deleteRecursively()
     }
 
+    /** Only what is in files is left. */
+    protected suspend fun restart() = Recovery(ActiveRecordings(File(notes, "active")), unfinishedTrims()) { store }.run()
+
     protected suspend fun entry(name: String): RecordingEntry = store.listRecordings(root).single { it.ref.name == name }
 
     /** Also the hidden ones. */
@@ -92,14 +98,14 @@ abstract class TrimTest {
 
     private suspend fun position(ref: RecordingRef) = db.meta().get(ref.uri.toString())
 
-    private suspend fun old(name: String): RecordingEntry {
+    protected suspend fun old(name: String): RecordingEntry {
         store.record(root, name)
         // Not with its name, which a shell command could not take. Files made through SAF are not the app's.
         shell("find ${testRoot.path} -name *.wav -exec touch -d @1700000000 {} +")
         return entry(name).also { assertEquals(1_700_000_000_000, it.modified.toEpochMilli()) }
     }
 
-    private suspend fun part(source: RecordingEntry): ByteArray {
+    protected suspend fun part(source: RecordingEntry): ByteArray {
         val from = AudioFormat().msToBytes(range.startMs).toInt()
         val to = AudioFormat().msToBytes(range.endMs).toInt()
         return wavHeader(AudioFormat(), (to - from).toLong()) + store.bytes(source.ref).copyOfRange(44 + from, 44 + to)
@@ -167,14 +173,14 @@ abstract class TrimTest {
         val source = old("a")
         val expected = part(source)
         store = object : RecordingStore by files {
-            override suspend fun rename(ref: RecordingRef, newName: String) = throw ProcessDeath()
+            override suspend fun takePlace(ref: RecordingRef, newName: String, deletedUri: String) = throw ProcessDeath()
         }
         assertTrue(runCatching { trimmer.trim(source, range, TrimMode.REPLACE) }.exceptionOrNull() is ProcessDeath)
         store = files
         assertTrue(files().single().startsWith(".a "))
         assertEquals(emptySet<String>(), store.names())
 
-        Recovery(ActiveRecordings(File(notes, "active")), unfinishedTrims()) { store }.run()
+        restart()
         assertEquals(setOf("a.wav"), files())
         assertArrayEquals(expected, store.bytes(entry("a").ref))
         assertEquals(keepsDate, source.modified == entry("a").modified)
@@ -194,7 +200,7 @@ abstract class TrimTest {
         File(testRoot, ".mine.tmp.wav").writeText("Not from clearrec")
         assertEquals(3, files().size)
 
-        Recovery(ActiveRecordings(File(notes, "active")), unfinishedTrims()) { store }.run()
+        restart()
         assertEquals(setOf("a.wav", ".mine.tmp.wav"), files())
         assertArrayEquals(content, store.bytes(source.ref))
     }
@@ -244,5 +250,74 @@ class SafStoreTrimTest : TrimTest() {
         assertFalse(testRoot.exists())
         assertTrue(testRoot.mkdirs())
         return SafStore(context.contentResolver, grantedTree())
+    }
+
+    private fun saf(tree: Uri = grantedTree()) = object : SafStore(context.contentResolver, tree) {
+        override fun children(folder: Doc) = super.children(folder).also { now -> now.filterTo(seen) { it.name == "a.wav" } }
+            .let { now -> if (stale) now + seen.filter { old -> now.none { it.uri == old.uri } }.distinctBy { it.uri } else now }
+
+        override fun flags(cursor: Cursor) =
+            super.flags(cursor).let { if (cannotRename) it and Document.FLAG_SUPPORTS_RENAME.inv() else it }
+
+        override fun rename(node: Doc, folder: Doc, fileName: String): Doc? =
+            if (refusesRename) throw UnsupportedOperationException() else super.rename(node, folder, fileName)
+    }
+
+    private val seen = mutableSetOf<Doc>()
+    private var stale = false
+    private var cannotRename = false
+    private var refusesRename = false
+
+    /** The provider still lists the original after it was deleted. */
+    @Test
+    fun aStaleListingCostsNoRecording() = runBlocking {
+        val source = old("a")
+        val expected = part(source)
+        store = saf()
+        stale = true
+        entry("a")
+        assertEquals("a", trimmer.trim(source, range, TrimMode.REPLACE).name)
+        assertEquals(setOf("a.wav"), files())
+        assertArrayEquals(expected, store.bytes(entry("a").ref))
+    }
+
+    @Test
+    fun whereNothingCanBeRenamedNothingIsDeleted() = runBlocking {
+        val source = old("a")
+        val content = store.bytes(source.ref)
+        store = saf()
+        cannotRename = true
+        assertFails(StorageError.CANNOT_RENAME) { trimmer.trim(source, range, TrimMode.REPLACE) }
+        assertEquals(setOf("a.wav"), files())
+        assertArrayEquals(content, store.bytes(source.ref))
+    }
+
+    @Test
+    fun whatIsRefusedItsNameIsCopiedByTheRecovery() = runBlocking {
+        val source = old("a")
+        val expected = part(source)
+        store = saf()
+        refusesRename = true
+        assertFails(StorageError.TRIM_UNFINISHED) { trimmer.trim(source, range, TrimMode.REPLACE) }
+        assertTrue(files().single().startsWith(".a "))
+        restart()
+        assertEquals(setOf("a.wav"), files())
+        assertArrayEquals(expected, store.bytes(entry("a").ref))
+    }
+}
+
+class FreeSpaceTest {
+    @Test
+    fun aPipeSaysNothingAboutFreeSpace() {
+        val (from, to) = ParcelFileDescriptor.createPipe()
+        assertFalse(to.hasNoRoomFor(1_000_000))
+        from.close()
+        to.close()
+        val file = File(context.cacheDir, "space")
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_CREATE or ParcelFileDescriptor.MODE_READ_WRITE).use {
+            assertFalse(it.hasNoRoomFor(1_000_000))
+            assertTrue(it.hasNoRoomFor(Long.MAX_VALUE))
+        }
+        file.delete()
     }
 }

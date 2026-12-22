@@ -3,6 +3,7 @@ package eu.clearrec.app.ui
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -49,6 +50,7 @@ import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.core.wavHeader
 import eu.clearrec.app.edit.TrimMode
+import eu.clearrec.app.edit.TrimNote
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
@@ -56,11 +58,13 @@ import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.StorageError
+import eu.clearrec.app.storage.StoredFile
 import eu.clearrec.app.storage.context
 import eu.clearrec.app.storage.names
 import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.record
 import eu.clearrec.app.storage.shell
+import java.time.Instant
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -744,6 +748,50 @@ class MainFlowTest {
         onMain(viewModel::refresh)
         waitFor(R.string.recording_gone)
         assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+    }
+
+    /** Without a grant for [elsewhere], going on is refused, but it was tried. */
+    @Test
+    fun aLocationWithAnUnfinishedTrimIsNotLeftUnasked() {
+        val elsewhere = DocumentsContract.buildTreeDocumentUri("com.android.externalstorage.documents", "primary:Gone")
+        fun interruptedTrim(name: String, hidden: (TrimNote) -> StoredFile): TrimNote = runBlocking {
+            val original = store.listRecordings(folder).single { it.ref.name == name }
+            val note = app.unfinishedTrims.begin(store, original)
+            app.unfinishedTrims.replaces(note, hidden(note)).also {
+                store.delete(original.ref)
+                app.unfinishedTrims.release(it)
+            }
+        }
+        val gone = StoredFile(listed("gone", 1000), 1000, Instant.EPOCH)
+        val lost = interruptedTrim("gone") { gone }
+        try {
+            onMain { viewModel.chooseLocation(elsewhere) }
+            waitFor(R.string.leave_trim)
+            waitFor(R.string.cancel).performClick()
+            compose.waitForIdle()
+            assertNull(viewModel.notice.value)
+            onMain { viewModel.chooseLocation(elsewhere) }
+            waitFor(R.string.change_anyway).performClick()
+            waitFor(R.string.folder_refused)
+            waitFor(R.string.ok).performClick()
+        } finally {
+            app.unfinishedTrims.remove(lost)
+        }
+
+        // What can be finished is no reason to ask.
+        listed("a", 1000)
+        interruptedTrim("a") { note ->
+            runBlocking {
+                store.record(folder, ".a ${note.id}.tmp", 500)
+                store.listFiles(folder).single { note.id in it.ref.name }
+            }
+        }
+        onMain { viewModel.chooseLocation(elsewhere) }
+        waitFor(R.string.folder_refused)
+        assertNull(viewModel.dialog.value)
+        waitFor(R.string.ok).performClick()
+        assertEquals(500L, duration("a"))
+        assertFalse(app.unfinishedTrims.isPending(store.location))
     }
 
     @Test

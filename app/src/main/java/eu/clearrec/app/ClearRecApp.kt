@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.provider.DocumentsContract
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.Settings
+import eu.clearrec.app.edit.TrimNote
 import eu.clearrec.app.edit.Trimmer
 import eu.clearrec.app.edit.UnfinishedTrims
 import eu.clearrec.app.play.PlayerConnection
@@ -14,6 +15,8 @@ import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.Recovery
+import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.RecordingRepository
 import eu.clearrec.app.storage.purgeAtStart
 import eu.clearrec.app.storage.StoreProvider
@@ -36,13 +39,15 @@ class ClearRecApp : Application() {
 
     val db by lazy { AppDb.open(this) }
     val settings by lazy { Settings(this) }
-    val stores by lazy { StoreProvider(this, settings) }
+    val stores: StoreProvider by lazy { StoreProvider(this, settings) { unfinishedTrims.needs(it) } }
     val recordings by lazy { RecordingRepository(db, recovery, positions = positions) { stores.current() } }
     val positions by lazy { PositionSaver(db.meta()) { fileExists(it.uri) } }
     val player by lazy { PlayerConnection(this, positions) }
     val waveforms by lazy { WaveformCache(File(cacheDir, "waveforms")) }
     val activeRecordings by lazy { ActiveRecordings(File(filesDir, "active-recording")) }
-    val unfinishedTrims by lazy { UnfinishedTrims(File(filesDir, "trimming"), activeRecordings) { stores.at(it) } }
+    val unfinishedTrims: UnfinishedTrims by lazy {
+        UnfinishedTrims(File(filesDir, "trimming"), activeRecordings, ::onTrimEnded) { stores.at(it) }
+    }
     val recovery by lazy { Recovery(activeRecordings, unfinishedTrims) { stores.at(it) } }
     val trimmer by lazy { Trimmer(recordings, unfinishedTrims) { getString(R.string.trimmed_mark) } }
 
@@ -60,6 +65,14 @@ class ClearRecApp : Application() {
     /** Android may have removed the activity long before, without closing the app. */
     fun onTaskRemoved() {
         _uiOpen.value = false
+    }
+
+    /** After a restart, so nobody else tidies up. */
+    private suspend fun onTrimEnded(note: TrimNote, replaced: Boolean) {
+        if (replaced) {
+            positions.forget(RecordingRef(FolderPath.parse(note.folder), note.name, Uri.parse(note.uri)))
+        }
+        stores.releaseUnneeded(note.location)
     }
 
     /** False also if that cannot be told. */

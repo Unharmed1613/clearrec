@@ -347,7 +347,7 @@ class RecordingRepositoryTest {
         { repository.move(ref, root) },
         { repository.moveToTrash(ref) },
         { repository.delete(ref) },
-        { repository.ensureFinished(ref) },
+        { repository.exclusively(ref) {} },
         { repository.renameFolder(FolderPath("a", "b"), "new") },
         { repository.renameFolder(FolderPath("a"), "new") },
         { repository.deleteFolder(FolderPath("a", "b")) },
@@ -385,7 +385,7 @@ class RecordingRepositoryTest {
         repository.moveToTrash(interrupted(inner, "a3"))
         assertEquals(100L, store.listTrash().single().durationMs)
         repository.delete(interrupted(inner, "a4"))
-        repository.ensureFinished(interrupted(inner, "a5"))
+        repository.exclusively(interrupted(inner, "a5")) {}
         assertEquals(100L, duration(inner, "a5"))
         interrupted(inner, "a6")
         assertEquals(false, repository.deleteFolder(inner))

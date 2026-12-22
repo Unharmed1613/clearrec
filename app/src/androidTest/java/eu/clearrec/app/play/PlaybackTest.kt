@@ -425,7 +425,10 @@ class PlaybackTest {
         state { it.ref == null }
         val replaced = tone("b")
         playUntil(replaced, 500)
-        repository.ensureFinished(replaced)
+        repository.withoutPlayback(replaced) {
+            state { it.ref == null }
+            repository.forgetPosition(replaced)
+        }
         state { it.ref == null }
         delay(500)
         assertNull(saved(deleted))

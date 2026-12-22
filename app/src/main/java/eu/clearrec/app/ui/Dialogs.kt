@@ -3,10 +3,12 @@ package eu.clearrec.app.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +72,15 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
             pluralStringResource(R.plurals.empty_trash_text, dialog.refs.size, dialog.refs.size),
             R.string.empty_trash, mayChange, close,
         ) { viewModel.deleteForever(dialog.refs) }
+        is Dialog.LeaveTrim -> ClearDialog(
+            onDismissRequest = close,
+            title = { Text(stringResource(R.string.trim_unfinished_title)) },
+            text = { Scrolling { Text(stringResource(R.string.leave_trim)) } },
+            confirmButton = {
+                DialogButton(R.string.change_anyway, { close(); viewModel.chooseLocation(dialog.tree, despiteTrim = true) })
+            },
+            dismissButton = { DialogButton(R.string.cancel, close) },
+        )
         is Dialog.Location -> LocationDialog(dialog, viewModel, onChooseLocation, close)
     }
 }
@@ -111,6 +123,25 @@ private fun ClearDialog(
     title = title, text = text, properties = DialogProperties(usePlatformDefaultWidth = false),
 )
 
+/** If not everything fits, an arrow below shows that there is more. */
+@Composable
+private fun Scrolling(content: @Composable ColumnScope.() -> Unit) = Column {
+    val scroll = rememberScrollState()
+    Column(
+        Modifier.weight(1f, fill = false).verticalScroll(scroll),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content,
+    )
+    if (scroll.canScrollForward || scroll.canScrollBackward) {
+        // Keeps its place at the end, so that nothing jumps.
+        Icon(
+            painterResource(R.drawable.ic_more_below), null,
+            Modifier.align(Alignment.CenterHorizontally).size(32.dp).alpha(if (scroll.canScrollForward) 1f else 0f),
+            tint = LocalClearColors.current.mark,
+        )
+    }
+}
+
 @Composable
 private fun DialogButton(text: Int, onClick: () -> Unit, enabled: Boolean = true) =
     TextButton(onClick, Modifier.heightIn(min = 48.dp), enabled) { Text(stringResource(text)) }
@@ -133,7 +164,7 @@ private fun SaveTrimDialog(enabled: Boolean, onDismiss: () -> Unit, onSave: (Tri
     title = { Text(stringResource(R.string.trim_save_title)) },
     text = {
         val colors = LocalClearColors.current
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Scrolling {
             Text(stringResource(R.string.trim_copy_text), color = colors.body)
             MainButton(stringResource(R.string.trim_copy), { onSave(TrimMode.COPY) }, enabled = enabled)
             Text(stringResource(R.string.trim_replace_text), Modifier.padding(top = 16.dp), color = colors.body)
