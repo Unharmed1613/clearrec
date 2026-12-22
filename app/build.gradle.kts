@@ -1,7 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+// Machine-specific settings: SDK path, where the signing key lives.
+val localProperties = Properties().apply {
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 
 android {
@@ -26,6 +33,21 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // Upload key for Google Play, which signs the delivered app with its own key.
+        // Key and password are kept outside the repo: appSigning.keystoreProperties in local.properties
+        // names the file with storeFile (relative to that file), passwords and alias.
+        // Without that entry release builds are left unsigned.
+        val releaseProps = localProperties.getProperty("appSigning.keystoreProperties")?.let { file(it) }
+        if (releaseProps != null && releaseProps.exists()) {
+            val p = Properties()
+            releaseProps.inputStream().use { p.load(it) }
+            create("release") {
+                storeFile = releaseProps.resolveSibling(p.getProperty("storeFile"))
+                storePassword = p.getProperty("storePassword")
+                keyAlias = p.getProperty("keyAlias")
+                keyPassword = p.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -35,9 +57,10 @@ android {
             applicationIdSuffix = ".debug"
         }
         release {
+            signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -52,10 +75,6 @@ android {
 
     // android.util.Log exists only as a shell in JVM tests.
     testOptions { unitTests.isReturnDefaultValues = true }
-}
-
-ksp {
-    arg("room.generateKotlin", "true")
 }
 
 dependencies {
