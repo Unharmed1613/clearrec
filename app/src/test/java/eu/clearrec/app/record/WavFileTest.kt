@@ -134,4 +134,22 @@ class WavFileTest {
             assertArrayEquals(content, file.readBytes())
         }
     }
+
+    @Test
+    fun aWrongSizeDoesNotMakeARecordingEmpty() {
+        for (size in listOf(0L, 44L, 45L)) {
+            file.delete()
+            file.channel().use {
+                val channel = LimitedChannel(it, reportedSize = size)
+                val writer = WavWriter(channel, format)
+                writer.start()
+                writer.write(samples, samples.size)
+                assertThrows(IOException::class.java) { writer.finish() }
+                assertThrows(IOException::class.java) { repairWav(channel, channel) }
+            }
+            // Once the size is right, nothing is missing.
+            assertEquals(Repair.REPAIRED, file.repair())
+            assertEquals(8820L, file.dataBytes())
+        }
+    }
 }

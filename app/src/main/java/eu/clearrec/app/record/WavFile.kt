@@ -56,11 +56,17 @@ class WavWriter(
         forced = position
     }
 
-    /** False if there is no audio; the file is then still without a valid header. */
+    /**
+     * False if there is no audio; the file is then still without a valid header. Throws if the
+     * file claims to be empty although audio was written.
+     */
     fun finish(): Boolean {
         // A failed write may have left a part behind, so the file itself counts.
         val size = channel.size()
-        if (size < WAV_HEADER_SIZE + format.bytesPerFrame) return false
+        if (size < WAV_HEADER_SIZE + format.bytesPerFrame) {
+            if (dataBytes > 0) throw IOException("$size bytes left of $position")
+            return false
+        }
         channel.writeFully(ByteBuffer.wrap(repairedHeader(size, format)), 0)
         force()
         return true
@@ -99,7 +105,14 @@ fun repairWav(input: FileChannel, output: FileChannel, format: AudioFormat = Aud
         header.contentEquals(wavHeader(format, 0).copyOf(header.size))
     return when {
         !unfinished -> Repair.NOT_NEEDED
-        size < WAV_HEADER_SIZE + format.bytesPerFrame -> Repair.EMPTY
+        size < WAV_HEADER_SIZE + format.bytesPerFrame -> {
+            // An empty file gets deleted, so its reported size alone is not enough.
+            val frame = ByteBuffer.allocate(format.bytesPerFrame)
+            if (input.read(frame, WAV_HEADER_SIZE.toLong()) == frame.capacity()) {
+                throw IOException("There is audio beyond the reported $size bytes")
+            }
+            Repair.EMPTY
+        }
         else -> {
             output.writeFully(ByteBuffer.wrap(repairedHeader(size, format)), 0)
             output.force(true)

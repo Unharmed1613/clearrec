@@ -40,6 +40,29 @@ private const val NOTIFICATION = 1
 private const val WAKE_LOCK_MS = 14 * DateUtils.HOUR_IN_MILLIS
 
 /**
+ * Keeps the device awake while there is audio to write, but not during a pause. Follows what the
+ * recorder does and not the buttons: Resume and Pause in quick succession change nothing there.
+ */
+internal class RecordingWakeLock(context: Context) {
+    private val lock = context.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clearrec:recording")
+        .apply { setReferenceCounted(false) }
+
+    val isHeld: Boolean get() = lock.isHeld
+
+    fun acquire() = lock.acquire(WAKE_LOCK_MS)
+    fun release() = lock.release()
+
+    fun follow(state: RecorderState) {
+        if (state is RecorderState.Recording) {
+            if (!isHeld) acquire()
+        } else {
+            release()
+        }
+    }
+}
+
+/**
  * Records in the foreground, so that it goes on with the screen locked and without the
  * activity. Use [start] and [send]; [RecorderStateHolder] tells what happens.
  *
@@ -50,11 +73,7 @@ class RecorderService : Service() {
     private var recorder: Recorder? = null
     private var lastStartId = 0
 
-    private val wakeLock by lazy {
-        getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "clearrec:recording")
-            .apply { setReferenceCounted(false) }
-    }
+    private val wakeLock by lazy { RecordingWakeLock(this) }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -63,10 +82,7 @@ class RecorderService : Service() {
         when (intent?.action) {
             ACTION_START -> if (recorder == null) begin(FolderPath.parse(intent.getStringExtra(EXTRA_FOLDER).orEmpty()))
             ACTION_PAUSE -> recorder?.pause()
-            ACTION_RESUME -> recorder?.let {
-                keepAwake()
-                it.resume()
-            }
+            ACTION_RESUME -> recorder?.resume()
             ACTION_STOP -> recorder?.stop()
         }
         if (recorder == null) stopSelf(startId)
@@ -83,14 +99,16 @@ class RecorderService : Service() {
             RecorderStateHolder.set(RecorderState.Failed(FailReason.PERMISSION))
             return
         }
-        keepAwake()
+        wakeLock.acquire()
         RecorderStateHolder.set(RecorderState.Idle)
         val app = application as ClearRecApp
         val format = AudioFormat()
         val recorder = Recorder(
             folder, { app.stores.current() }, app.activeRecordings, SystemMicrophone(format), format,
-            onState = RecorderStateHolder::set,
-        )
+        ) {
+            wakeLock.follow(it)
+            RecorderStateHolder.set(it)
+        }
         this.recorder = recorder
         scope.launch {
             val updates = launch { showChanges() }
@@ -124,20 +142,12 @@ class RecorderService : Service() {
         val manager = getSystemService(NotificationManager::class.java)
         RecorderStateHolder.state.distinctUntilChangedBy { it::class }.collect {
             when (it) {
-                is RecorderState.Recording -> {
-                    keepAwake()
-                    manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, false))
-                }
-                is RecorderState.Paused -> {
-                    manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, true))
-                    wakeLock.release()
-                }
+                is RecorderState.Recording -> manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, false))
+                is RecorderState.Paused -> manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, true))
                 else -> Unit
             }
         }
     }
-
-    private fun keepAwake() = wakeLock.acquire(WAKE_LOCK_MS)
 
     /**
      * Fails if the app is no longer visible: since Android 12 for every service of this kind,

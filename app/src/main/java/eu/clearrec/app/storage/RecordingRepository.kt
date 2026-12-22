@@ -15,14 +15,35 @@ private const val TAG = "RecordingRepository"
 
 data class TrashEntry(val entry: RecordingEntry, val originalFolder: FolderPath, val trashedAt: Instant)
 
+/** Recordings without valid lengths yet: being recorded, or interrupted and not repaired. */
+interface UnfinishedRecordings {
+    /**
+     * Runs [change] once everything in [store] that [affects] it is complete. Interrupted
+     * recordings are repaired for that; one without any audio is gone afterwards. No recording
+     * starts in this location until [change] is through, so it has to be quick.
+     *
+     * Throws without calling [change] if one is being recorded ([StorageError.IN_USE]) or
+     * cannot be repaired now.
+     */
+    suspend fun <T> withFinished(
+        store: RecordingStore,
+        affects: (folder: FolderPath, uri: String) -> Boolean,
+        change: suspend () -> T,
+    ): T
+}
+
 /**
  * Changes to recordings that also carry along what the database knows about them, because a
  * recording's uri changes with its name and folder. Throws [StorageException].
+ *
+ * Recordings that are not finished are protected, see [UnfinishedRecordings]. Locks are taken in
+ * this order: [changes], the location's lock in [UnfinishedRecordings], those of the store.
  *
  * The file counts: once it is changed, trouble with the database is only logged.
  */
 class RecordingRepository(
     db: AppDb,
+    private val unfinished: UnfinishedRecordings,
     private val now: () -> Instant = Instant::now,
     private val currentStore: suspend () -> RecordingStore,
 ) {
@@ -36,17 +57,26 @@ class RecordingRepository(
     private var locationUncertain = false
 
     suspend fun rename(ref: RecordingRef, newName: String) = change { store ->
-        store.rename(ref, newName).also { remember { rekey(ref, it) } }
+        store.withFinished(ref) { store.rename(ref, newName) }.also { remember { rekey(ref, it) } }
     }
 
     suspend fun move(ref: RecordingRef, target: FolderPath) = change { store ->
+        // Not within: it may take long. The file is finished and no other gets its name meanwhile.
+        store.withFinished(ref) {}
         store.move(ref, target).also { remember { rekey(ref, it) } }
     }
 
     /** Permanent; also for recordings in the trash. */
-    suspend fun delete(ref: RecordingRef) = change { it.deleteAndForget(ref) }
+    suspend fun delete(ref: RecordingRef) = change { store -> store.withFinished(ref) { store.deleteAndForget(ref) } }
+
+    /**
+     * To be called before the content of a recording is replaced. Throws like the changes here
+     * if it is not finished and cannot be.
+     */
+    suspend fun ensureFinished(ref: RecordingRef) = change { it.withFinished(ref) {} }
 
     suspend fun moveToTrash(ref: RecordingRef) = change { store ->
+        store.withFinished(ref) {} // See move.
         // Drops what is left of an earlier file that had the same name in the trash.
         remember { store.trashEntries() }
         store.moveToTrash(ref).also { trashed ->
@@ -82,7 +112,7 @@ class RecordingRepository(
 
     suspend fun renameFolder(folder: FolderPath, newName: String) = change { store ->
         val before = store.recordingsBelow(folder)
-        store.renameFolder(folder, newName).also { renamed ->
+        store.withFinished(folder) { store.renameFolder(folder, newName) }.also { renamed ->
             remember {
                 for (entry in trash.inLocation(store.location)) {
                     val origin = FolderPath.parse(entry.originalFolder).rebased(folder, renamed) ?: continue
@@ -96,6 +126,11 @@ class RecordingRepository(
                 }
             }
         }
+    }
+
+    /** False if the folder is not empty, see [RecordingStore.deleteFolder]. */
+    suspend fun deleteFolder(folder: FolderPath): Boolean = change { store ->
+        store.withFinished(folder) { store.deleteFolder(folder) }
     }
 
     suspend fun listTrash(): List<TrashEntry> = change { it.trashEntries() }
@@ -137,6 +172,13 @@ class RecordingRepository(
             TrashEntry(entry, FolderPath.parse(row.originalFolder), Instant.ofEpochMilli(row.trashedAt))
         }
     }
+
+    private suspend fun <T> RecordingStore.withFinished(ref: RecordingRef, change: suspend () -> T): T =
+        unfinished.withFinished(this, { _, uri -> uri == ref.key }, change)
+
+    /** Everything in [folder] and below. */
+    private suspend fun <T> RecordingStore.withFinished(folder: FolderPath, change: suspend () -> T): T =
+        unfinished.withFinished(this, { inside, _ -> inside.rebased(folder, folder) != null }, change)
 
     /** In the trash since now. */
     private fun RecordingStore.trashMeta(ref: RecordingRef, origin: FolderPath, size: Long, modified: Long) =

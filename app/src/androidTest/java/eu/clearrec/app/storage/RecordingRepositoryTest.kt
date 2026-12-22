@@ -2,13 +2,20 @@ package eu.clearrec.app.storage
 
 import android.net.Uri
 import androidx.room.Room
+import eu.clearrec.app.core.AudioFormat
+import eu.clearrec.app.core.wavHeader
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.RecordingMeta
 import eu.clearrec.app.data.TrashMeta
+import eu.clearrec.app.record.ActiveRecording
+import eu.clearrec.app.record.ActiveRecordings
+import eu.clearrec.app.record.Recovery
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -16,6 +23,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
+import java.io.FileOutputStream
 import java.time.Duration
 import java.time.Instant
 
@@ -25,19 +33,24 @@ class RecordingRepositoryTest {
     private lateinit var db: AppDb
     private lateinit var store: RecordingStore
     private lateinit var repository: RecordingRepository
+    private val notes = File(context.cacheDir, "notes-test")
+    private val active = ActiveRecordings(notes)
+    private val unfinished = Recovery(active) { store }
 
     @Before
     fun setUp() {
         clearTestRoot()
+        notes.deleteRecursively()
         db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).build()
         store = FileStore(testRoot, Uri::fromFile)
-        repository = RecordingRepository(db, { now }) { store }
+        repository = RecordingRepository(db, unfinished, { now }) { store }
     }
 
     @After
     fun tearDown() {
         db.close()
         clearTestRoot()
+        notes.deleteRecursively()
     }
 
     private suspend fun record(folder: FolderPath, name: String, position: Long) = store.record(folder, name, ms = 100)
@@ -226,7 +239,7 @@ class RecordingRepositoryTest {
         assertTrue(path.mkdirs())
         val broken = Room.databaseBuilder(context, AppDb::class.java, name).build()
         try {
-            val repository = RecordingRepository(broken, { now }) { store }
+            val repository = RecordingRepository(broken, unfinished, { now }) { store }
             val folder = store.createFolder(root, "f")
             val moved = repository.move(store.record(root, "a"), folder)
             assertEquals(moved, store.listRecordings(folder).single().ref)
@@ -265,7 +278,7 @@ class RecordingRepositoryTest {
 
         now += Duration.ofDays(1)
         store = direct
-        repository = RecordingRepository(db, { now }) { store } // As after a restart.
+        repository = RecordingRepository(db, unfinished, { now }) { store } // As after a restart.
         repository.purgeExpiredTrash()
         val entry = repository.listTrash().single()
         assertEquals(first, entry.entry.ref)
@@ -311,5 +324,156 @@ class RecordingRepositoryTest {
         assertEquals(folder, entry.originalFolder)
         assertEquals(now.toEpochMilli(), entry.trashedAt.toEpochMilli())
         assertEquals(ref, repository.restore(entry.entry.ref))
+    }
+
+    /** 100 ms of audio behind a placeholder header. */
+    private suspend fun unfinished(folder: FolderPath, name: String): Pair<RecordingRef, ActiveRecordings.Note> {
+        val ref = store.createRecording(folder, name)
+        store.openWrite(ref).use {
+            FileOutputStream(it.fileDescriptor).write(wavHeader(AudioFormat(), 0) + ByteArray(8820) { 7 })
+        }
+        val note = active.register(ActiveRecording(store.location, folder.toString(), name, ref.uri.toString()))
+        active.save(note)
+        return ref to note
+    }
+
+    private suspend fun interrupted(folder: FolderPath, name: String) =
+        unfinished(folder, name).also { active.release(it.second) }.first
+
+    /** Every change to [ref], which is in a/b, or to a folder around it. */
+    private fun changes(ref: RecordingRef): List<suspend () -> Any?> = listOf(
+        { repository.rename(ref, "new") },
+        { repository.move(ref, root) },
+        { repository.moveToTrash(ref) },
+        { repository.delete(ref) },
+        { repository.ensureFinished(ref) },
+        { repository.renameFolder(FolderPath("a", "b"), "new") },
+        { repository.renameFolder(FolderPath("a"), "new") },
+        { repository.deleteFolder(FolderPath("a", "b")) },
+    )
+
+    private suspend fun duration(folder: FolderPath, name: String) =
+        store.listRecordings(folder).single { it.ref.name == name }.durationMs
+
+    @Test
+    fun aRunningRecordingAndItsFoldersAreNotChanged() = runBlocking {
+        val inner = store.createFolder(store.createFolder(root, "a"), "b")
+        val (ref, note) = unfinished(inner, "x")
+        for (change in changes(ref)) assertFails(StorageError.IN_USE) { change() }
+        assertEquals(ref, store.listRecordings(inner).single().ref)
+        assertEquals(0L, duration(inner, "x"))
+        assertEquals(0, store.listTrash().size)
+
+        // Everything else can be.
+        repository.rename(store.record(inner, "y"), "z")
+        assertEquals(FolderPath("a", "d"), repository.renameFolder(store.createFolder(FolderPath("a"), "c"), "d"))
+        assertTrue(repository.deleteFolder(FolderPath("a", "d")))
+        assertEquals(FolderPath("ac"), repository.renameFolder(store.createFolder(root, "ab"), "ac"))
+
+        active.remove(note)
+        assertEquals("new", repository.rename(ref, "new").name)
+    }
+
+    @Test
+    fun anInterruptedRecordingIsRepairedBeforeAChange() = runBlocking {
+        val inner = store.createFolder(store.createFolder(root, "a"), "b")
+        assertEquals("b1", repository.rename(interrupted(inner, "a1"), "b1").name)
+        assertEquals(100L, duration(inner, "b1"))
+        repository.move(interrupted(inner, "a2"), root)
+        assertEquals(100L, duration(root, "a2"))
+        repository.moveToTrash(interrupted(inner, "a3"))
+        assertEquals(100L, store.listTrash().single().durationMs)
+        repository.delete(interrupted(inner, "a4"))
+        repository.ensureFinished(interrupted(inner, "a5"))
+        assertEquals(100L, duration(inner, "a5"))
+        interrupted(inner, "a6")
+        assertEquals(false, repository.deleteFolder(inner))
+        assertEquals(100L, duration(inner, "a6"))
+        interrupted(inner, "a7")
+        repository.renameFolder(FolderPath("a"), "c")
+        assertEquals(setOf("b1", "a5", "a6", "a7"), store.names(FolderPath("c", "b")))
+        assertEquals(100L, duration(FolderPath("c", "b"), "a7"))
+        assertEquals(0, active.interrupted().size)
+    }
+
+    @Test
+    fun withoutARepairThereIsNoChange() = runBlocking {
+        val inner = store.createFolder(store.createFolder(root, "a"), "b")
+        val ref = interrupted(inner, "x")
+        val files = store
+        store = object : RecordingStore by files {
+            override suspend fun openWrite(ref: RecordingRef) = throw StorageException(StorageError.NO_ACCESS)
+        }
+        for (change in changes(ref)) assertFails(StorageError.NO_ACCESS) { change() }
+        assertEquals(ref, store.listRecordings(inner).single().ref)
+        assertEquals(1, active.interrupted().size)
+        store = files
+        repository.rename(ref, "new")
+        assertEquals(100L, duration(inner, "new"))
+    }
+
+    @Test
+    fun noRecordingStartsDuringAFolderChangeButDuringALongMove() = runBlocking {
+        val go = CompletableDeferred<Unit>()
+        val files = store
+        store = object : RecordingStore by files {
+            override suspend fun renameFolder(folder: FolderPath, newName: String): FolderPath {
+                go.await()
+                return files.renameFolder(folder, newName)
+            }
+
+            override suspend fun move(ref: RecordingRef, target: FolderPath): RecordingRef {
+                go.await()
+                return files.move(ref, target)
+            }
+        }
+        val folder = files.createFolder(root, "f")
+        val moving = async { repository.move(store.record(root, "a"), folder) }
+        delay(500)
+        val free = withTimeoutOrNull(5000) { active.locked(store.location) { moving.isActive } }
+        go.complete(Unit)
+        assertEquals(true, free)
+        moving.await()
+
+        val hold = CompletableDeferred<Unit>()
+        store = object : RecordingStore by files {
+            override suspend fun renameFolder(folder: FolderPath, newName: String): FolderPath {
+                hold.await()
+                return files.renameFolder(folder, newName)
+            }
+        }
+        val renaming = async { repository.renameFolder(folder, "g") }
+        delay(500)
+        val starting = async { active.locked(store.location) { files.listFolders(root) } }
+        delay(500)
+        val waits = starting.isActive
+        hold.complete(Unit) // Before asserting, or a failure would wait for it forever.
+        assertTrue(waits)
+        renaming.await()
+        assertEquals(listOf("g"), starting.await())
+    }
+
+    /** All locks at once, from both sides. */
+    @Test
+    fun recoveryAndChangesDoNotBlockEachOther() = runBlocking {
+        val folder = store.createFolder(root, "f")
+        withTimeout(60_000) {
+            repeat(10) { round ->
+                val refs = (1..4).map { interrupted(folder, "$round-$it") }
+                val jobs = listOf(
+                    async { unfinished.run() },
+                    async { repository.rename(refs[0], "r$round") },
+                    async { repository.delete(refs[1]) },
+                    async { unfinished.run() },
+                    async { repository.move(refs[2], root) },
+                    async { repository.deleteFolder(folder) },
+                )
+                jobs.forEach { it.await() }
+            }
+        }
+        val all = store.listRecordings(folder) + store.listRecordings(root)
+        assertEquals(30, all.size)
+        assertTrue(all.all { it.durationMs == 100L })
+        assertEquals(0, active.interrupted().size)
     }
 }

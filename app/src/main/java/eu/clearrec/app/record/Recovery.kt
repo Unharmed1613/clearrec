@@ -7,6 +7,7 @@ import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.RecordingStore
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StorageException
+import eu.clearrec.app.storage.UnfinishedRecordings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,10 +19,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.EOFException
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
+import java.io.UTFDataFormatException
 import java.nio.channels.FileChannel
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -40,7 +43,12 @@ data class ActiveRecording(val location: String, val folder: String, val name: S
  * an interrupted one may wait for its SD card while the next is being made.
  */
 class ActiveRecordings(private val dir: File) {
-    class Note internal constructor(internal val file: File, val recording: ActiveRecording?)
+    /** [recording] is null if the note cannot be read: for good if [damaged], else for now. */
+    class Note internal constructor(
+        internal val file: File,
+        val recording: ActiveRecording?,
+        val damaged: Boolean = false,
+    )
 
     /** Being recorded by this process right now. */
     private val live = ConcurrentHashMap<File, ActiveRecording>()
@@ -91,26 +99,36 @@ class ActiveRecordings(private val dir: File) {
         live.remove(note.file)
     }
 
+    /** False if it was dealt with since it was listed. */
+    fun isOpen(note: Note): Boolean = note.file.exists()
+
     /** No longer being recorded, but not complete either: left to the recovery. */
     fun release(note: Note) {
         live.remove(note.file)
     }
 
-    fun isLive(uri: String): Boolean = live.values.any { it.uri == uri }
+    fun isLive(uri: String): Boolean = live().any { it.uri == uri }
 
-    /** Without those being recorded right now. [Note.recording] is null if it cannot be read. */
+    /** Being recorded right now. */
+    fun live(): Collection<ActiveRecording> = live.values
+
+    /** Without those being recorded right now. */
     fun interrupted(): List<Note> = all().filterNot { live.containsKey(it.file) }
 
     private fun all(): List<Note> = dir.listFiles().orEmpty()
         .filter { !it.name.endsWith(TEMPORARY) }
-        .map { Note(it, read(it)) }
+        .map(::read)
 
-    private fun read(file: File): ActiveRecording? = try {
+    private fun read(file: File): Note = try {
         DataInputStream(FileInputStream(file)).use {
-            ActiveRecording(it.readUTF(), it.readUTF(), it.readUTF(), it.readUTF())
+            Note(file, ActiveRecording(it.readUTF(), it.readUTF(), it.readUTF(), it.readUTF()))
         }
+    } catch (_: EOFException) {
+        Note(file, null, damaged = true)
+    } catch (_: UTFDataFormatException) {
+        Note(file, null, damaged = true)
     } catch (_: IOException) {
-        null
+        Note(file, null)
     }
 
     private companion object {
@@ -119,7 +137,10 @@ class ActiveRecordings(private val dir: File) {
 }
 
 /** Turns interrupted recordings into normal ones. [storeAt] gives the store of a location. */
-class Recovery(private val active: ActiveRecordings, private val storeAt: (location: String) -> RecordingStore) {
+class Recovery(
+    private val active: ActiveRecordings,
+    private val storeAt: (location: String) -> RecordingStore,
+) : UnfinishedRecordings {
     private val running = Mutex()
     private val _rescued = MutableStateFlow<List<RecordingRef>>(emptyList())
 
@@ -136,29 +157,53 @@ class Recovery(private val active: ActiveRecordings, private val storeAt: (locat
             for (note in active.interrupted()) {
                 val recording = note.recording
                 if (recording == null) {
-                    Log.w(TAG, "Unreadable note dropped")
-                    active.remove(note)
+                    Log.w(TAG, if (note.damaged) "Damaged note dropped" else "Note not readable now")
+                    if (note.damaged) active.remove(note)
                     continue
                 }
                 try {
-                    active.locked(recording.location) { recover(note, recording) }
+                    val store = storeAt(recording.location)
+                    val rescued = active.locked(recording.location) { recover(note, recording, store) }
+                    if (rescued != null) _rescued.update { it + rescued }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.w(TAG, "Interrupted recording not repaired, tried again at the next start", e)
+                    Log.w(TAG, "Interrupted recording not repaired, tried again later", e)
                 }
             }
         }
     }
 
-    private suspend fun recover(note: ActiveRecordings.Note, recording: ActiveRecording) {
-        // Otherwise the interrupted file is gone and a new recording took its name.
-        if (!active.isLive(recording.uri)) {
-            val store = storeAt(recording.location)
-            val ref = findInterrupted(store, recording)
-            if (ref != null && repair(store, ref)) _rescued.update { it + ref }
+    /** Repairs without a notice: the user has just found the recording, and its ref may change. */
+    override suspend fun <T> withFinished(
+        store: RecordingStore,
+        affects: (folder: FolderPath, uri: String) -> Boolean,
+        change: suspend () -> T,
+    ): T = active.locked(store.location) {
+        fun ActiveRecording.isAffected() = location == store.location && affects(FolderPath.parse(folder), uri)
+
+        withContext(Dispatchers.IO) {
+            // First these: a recording that ends without being completed leaves a note.
+            if (active.live().any { it.isAffected() }) throw StorageException(StorageError.IN_USE)
+            for (note in active.interrupted()) {
+                note.recording?.takeIf { it.isAffected() }?.let { recover(note, it, store) }
+            }
         }
+        change()
+    }
+
+    /** Only within the lock of the location. Returns the recording if it was rescued. */
+    private suspend fun recover(
+        note: ActiveRecordings.Note,
+        recording: ActiveRecording,
+        store: RecordingStore,
+    ): RecordingRef? {
+        if (!active.isOpen(note)) return null
+        // Otherwise the interrupted file is gone and a new recording took its name.
+        val ref = if (active.isLive(recording.uri)) null else findInterrupted(store, recording)
+        val rescued = ref?.takeIf { repair(store, it) }
         active.remove(note)
+        return rescued
     }
 
     companion object {

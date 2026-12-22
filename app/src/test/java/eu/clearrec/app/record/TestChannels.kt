@@ -12,9 +12,13 @@ import java.nio.channels.WritableByteChannel
 
 fun File.channel(): FileChannel = RandomAccessFile(this, "rw").channel
 
-/** A real file that behaves like one on a full disk, or one that cannot be forced. */
-class LimitedChannel(private val file: FileChannel, private val limit: Long, private val canForce: Boolean = true) :
-    FileChannel() {
+/** A real file that behaves like one on a full disk, cannot be forced, or reports a wrong size. */
+class LimitedChannel(
+    private val file: FileChannel,
+    private val limit: Long = Long.MAX_VALUE,
+    private val canForce: Boolean = true,
+    private val reportedSize: Long? = null,
+) : FileChannel() {
     var forces = 0
 
     override fun write(src: ByteBuffer, position: Long): Int {
@@ -33,7 +37,7 @@ class LimitedChannel(private val file: FileChannel, private val limit: Long, pri
         file.force(metaData)
     }
 
-    override fun size() = file.size()
+    override fun size() = reportedSize ?: file.size()
     override fun read(dst: ByteBuffer, position: Long) = file.read(dst, position)
     override fun implCloseChannel() = file.close()
 

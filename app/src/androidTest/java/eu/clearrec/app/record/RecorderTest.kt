@@ -1,6 +1,7 @@
 package eu.clearrec.app.record
 
 import android.Manifest.permission.RECORD_AUDIO
+import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
@@ -9,17 +10,24 @@ import android.os.ProxyFileDescriptorCallback
 import android.os.storage.StorageManager
 import android.system.ErrnoException
 import android.system.OsConstants
+import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
+import eu.clearrec.app.ClearRecApp
+import eu.clearrec.app.MainActivity
 import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.core.parseWavHeader
 import eu.clearrec.app.core.wavHeader
+import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.Settings
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
+import eu.clearrec.app.storage.RecordingRepository
 import eu.clearrec.app.storage.RecordingStore
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StorageException
 import eu.clearrec.app.storage.StoreProvider
+import eu.clearrec.app.storage.assertFails
 import eu.clearrec.app.storage.automation
 import eu.clearrec.app.storage.bytes
 import eu.clearrec.app.storage.clearTestRoot
@@ -27,9 +35,16 @@ import eu.clearrec.app.storage.context
 import eu.clearrec.app.storage.grantedTree
 import eu.clearrec.app.storage.names
 import eu.clearrec.app.storage.testRoot
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -272,6 +287,150 @@ class RecorderTest {
             }
             assertTrue("$waiting", waiting > 1.8 * 44_100)
             microphone.stop()
+        }
+    }
+
+    @Test
+    fun aRecordingThatIsDeletedMeanwhileIsNotFinished() {
+        val end = record(FakeMicrophone {
+            if (it == 3) assertTrue(File(testRoot, "$name.wav").delete())
+            if (it == 5) recorder.stop()
+        })
+        assertEquals(RecorderState.Failed(FailReason.STORAGE_GONE), end)
+        assertEquals(500L, (states.last() as RecorderState.Recording).elapsedMs)
+        assertEquals(0, noteCount())
+        assertTrue(active.live().isEmpty())
+    }
+
+    /** Not every storage reports an error for the open file. */
+    @Test
+    fun aRecordingThatIsGoneWithoutAnErrorIsNotFinished() {
+        val deletedAtTheEnd = object : RecordingStore by store {
+            override suspend fun openRead(ref: RecordingRef): ParcelFileDescriptor {
+                store.delete(ref)
+                return store.openRead(ref)
+            }
+        }
+        assertEquals(RecorderState.Failed(FailReason.STORAGE_GONE), record(stopAt(3), deletedAtTheEnd))
+        assertEquals(0, noteCount())
+    }
+
+    @Test
+    fun onlyAMissingFileCountsAsDeleted() {
+        val opened = mutableListOf<ParcelFileDescriptor>()
+        val watched = object : RecordingStore by store {
+            override suspend fun openRead(ref: RecordingRef) = store.openRead(ref).also { opened += it }
+        }
+        assertTrue(record(stopAt(1), watched) is RecorderState.Finished)
+        assertFalse(opened.single().fileDescriptor.valid())
+
+        val unreadable = object : RecordingStore by store {
+            override suspend fun openRead(ref: RecordingRef) = throw StorageException(StorageError.LOCATION_GONE)
+        }
+        assertTrue(record(stopAt(1), unreadable) is RecorderState.Finished)
+    }
+
+    /** The recording has its file, but is not registered yet when the folder is to be changed. */
+    @Test
+    fun aStartingRecordingProtectsItsFolder() = runBlocking {
+        val folder = store.createFolder(FolderPath.ROOT, "f")
+        val created = CompletableDeferred<Unit>()
+        val go = CompletableDeferred<Unit>()
+        val audio = CompletableDeferred<Unit>()
+        val slow = object : RecordingStore by store {
+            override suspend fun createRecording(folder: FolderPath, name: String): RecordingRef =
+                store.createRecording(folder, name).also {
+                    created.complete(Unit)
+                    go.await()
+                }
+        }
+        val db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).build()
+        try {
+            val repository = RecordingRepository(db, Recovery(active) { store }) { store }
+            recorder = Recorder(folder, { slow }, active, FakeMicrophone { Thread.sleep(20) }, onState = { audio.complete(Unit) })
+            val recording = async(Dispatchers.IO) { recorder.run() }
+            created.await()
+            val renaming = async { runCatching { repository.renameFolder(folder, "g") } }
+            delay(500)
+            assertTrue(renaming.isActive)
+            go.complete(Unit)
+            assertEquals(StorageError.IN_USE, (renaming.await().exceptionOrNull() as StorageException).error)
+            assertFails(StorageError.IN_USE) { repository.deleteFolder(folder) }
+            audio.await()
+            recorder.stop()
+            val ref = (recording.await() as RecorderState.Finished).ref
+            assertEquals(folder, ref.folder)
+            assertTrue(store.dataBytes(ref) > 0)
+            assertEquals(FolderPath("g"), repository.renameFolder(folder, "g"))
+        } finally {
+            // Otherwise a failure would wait for them forever.
+            go.complete(Unit)
+            recorder.stop()
+            db.close()
+        }
+    }
+
+    @Test
+    fun onlyDamagedNotesAreDropped() = runBlocking {
+        File(notes, "unreadable").mkdirs()
+        File(notes, "damaged").writeText("x")
+        recoveryAfterRestart().run()
+        assertEquals(listOf("unreadable"), notes.list()!!.toList())
+    }
+
+    /** Resume and Pause so close together that the recorder never leaves the pause. */
+    @Test
+    fun theDeviceMaySleepDuringAPauseOnly() = runBlocking {
+        val lock = RecordingWakeLock(context)
+        val held = mutableListOf<Boolean>()
+        val paused = CompletableDeferred<Unit>()
+        lock.acquire()
+        recorder = Recorder(FolderPath.ROOT, { store }, active, FakeMicrophone { Thread.sleep(20) }, onState = {
+            lock.follow(it)
+            held += lock.isHeld
+            if (it is RecorderState.Paused) paused.complete(Unit) else if (!paused.isCompleted) recorder.pause()
+        })
+        val recording = async(Dispatchers.IO) { recorder.run() }
+        paused.await()
+        assertEquals(listOf(true, false), held.toList())
+        repeat(20) {
+            recorder.resume()
+            recorder.pause()
+            delay(100)
+            assertFalse(lock.isHeld)
+        }
+        recorder.resume()
+        delay(300)
+        assertTrue(lock.isHeld)
+        recorder.stop()
+        recording.await()
+        lock.release()
+    }
+
+    /** With the app's own objects and the default location, as nothing else is wired up. */
+    @Test
+    fun theRecoveryAlsoRunsWhenTheAppComesToTheForeground() = runBlocking {
+        val app = context.applicationContext as ClearRecApp
+        val default = FileStore.default(context)
+        val ref = default.createRecording(FolderPath.ROOT, "clearrec-test")
+        try {
+            default.openWrite(ref).use { FileOutputStream(it.fileDescriptor).write(unfinished(1000)) }
+            // Not through the app's own instance, which has been running for a while.
+            ActiveRecordings(File(context.filesDir, "active-recording")).run {
+                save(register(ActiveRecording(default.location, "", ref.name, ref.uri.toString())))
+            }
+            delay(500)
+            assertEquals(0L, default.dataBytes(ref))
+            val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            val instrumentation = InstrumentationRegistry.getInstrumentation()
+            val activity = instrumentation.startActivitySync(intent)
+            withTimeout(10_000) { app.recovery.rescued.first { ref in it } }
+            instrumentation.runOnMainSync { activity.finish() }
+            assertEquals(1000L, default.dataBytes(ref))
+            assertEquals(0, app.activeRecordings.interrupted().size)
+        } finally {
+            default.delete(ref)
+            app.recovery.acknowledgeRescued()
         }
     }
 }

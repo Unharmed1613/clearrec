@@ -125,4 +125,12 @@ class CaptureTest {
         assertThrows(IOException::class.java) { capture(FakeMicrophone(), channel) }
         assertEquals(listOf("100 0.5", "200 0.5"), events)
     }
+
+    @Test
+    fun reachingTheLimitWhilePausingEndsIt() {
+        val microphone = FakeMicrophone { command.value = Command.PAUSE }.apply { waiting = 44_100 }
+        val end = capture(microphone, maxBytes = 44L + format.msToBytes(250)) { command.value = Command.STOP }
+        assertEquals(CaptureEnd.FULL to 250L, end)
+        assertEquals(listOf("100 0.5"), events)
+    }
 }

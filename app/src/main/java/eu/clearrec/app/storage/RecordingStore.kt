@@ -42,6 +42,9 @@ enum class StorageError {
 
     /** The whole storage location is unreachable. */
     LOCATION_GONE,
+
+    /** It is being recorded right now, or for a folder: something in it is. */
+    IN_USE,
     STORAGE_FULL,
     FAILED,
 }

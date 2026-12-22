@@ -32,7 +32,7 @@ sealed interface RecorderState {
     data class Paused(val ref: RecordingRef, val elapsedMs: Long) : RecorderState
     data class Finished(val ref: RecordingRef) : RecorderState
 
-    /** Whatever was recorded until then is kept. */
+    /** Whatever was recorded until then is kept, unless the file itself is gone. */
     data class Failed(val reason: FailReason) : RecorderState
 }
 

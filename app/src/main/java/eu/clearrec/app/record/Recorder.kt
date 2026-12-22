@@ -51,6 +51,7 @@ internal class Capture(
                 }
                 Command.PAUSE -> {
                     stopListening()
+                    if (writer.isFull) continue
                     writer.force()
                     onPaused()
                     command.first { it != Command.PAUSE }
@@ -132,6 +133,11 @@ class Recorder(
             Log.w(TAG, "Recording not completed", e)
             failure = failure ?: failReason(e)
         }
+        // Another app may have deleted it. Depending on the storage, nothing before tells.
+        if ((hasAudio || !complete) && isGone(target)) {
+            failure = FailReason.STORAGE_GONE
+            complete = true
+        }
         when {
             !complete -> active.release(target.note)
             hasAudio -> active.remove(target.note)
@@ -177,6 +183,15 @@ class Recorder(
     } catch (e: Exception) {
         Log.w(TAG, "Recording ended early", e)
         failReason(e)
+    }
+
+    /** Only if that is certain. */
+    private suspend fun isGone(target: Target): Boolean = try {
+        target.store.openRead(target.ref).close()
+        false
+    } catch (e: Exception) {
+        Log.w(TAG, "Recording cannot be opened again", e)
+        e is StorageException && e.error == StorageError.NOT_FOUND
     }
 
     private suspend fun discard(target: Target) {
