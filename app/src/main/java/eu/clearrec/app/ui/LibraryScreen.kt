@@ -1,0 +1,332 @@
+package eu.clearrec.app.ui
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import eu.clearrec.app.AppViewModel
+import eu.clearrec.app.ClearRecApp
+import eu.clearrec.app.Dialog
+import eu.clearrec.app.LibraryContent
+import eu.clearrec.app.R
+import eu.clearrec.app.record.RecorderState
+import eu.clearrec.app.record.RecorderStateHolder
+import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingEntry
+import eu.clearrec.app.storage.StorageError
+import eu.clearrec.app.text
+import eu.clearrec.app.ui.theme.LocalClearColors
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/** Room at the bottom in portrait, for the record button. */
+val RECORD_AREA = 116.dp
+
+@Composable
+fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, onRecord: () -> Unit, onAllowAccess: () -> Unit) {
+    val current by viewModel.library.collectAsStateWithLifecycle()
+    // For a moment it may still be the folder before.
+    val content = current.takeIf { it.folder == folder } ?: LibraryContent(folder)
+    val active by viewModel.recorderActive.collectAsStateWithLifecycle()
+
+    val list = @Composable { modifier: Modifier ->
+        Column(modifier) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 12.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Path(folder, viewModel::open, Modifier.weight(1f))
+                Menu(viewModel, folder, active)
+            }
+            Content(viewModel, content, onAllowAccess, Modifier.weight(1f).fillMaxWidth())
+        }
+    }
+    val record = @Composable { modifier: Modifier ->
+        Box(modifier, contentAlignment = Alignment.Center) {
+            if (active) {
+                RunningRecording(viewModel)
+            } else {
+                RoundButton(stringResource(R.string.action_record), onRecord, 84.dp) {
+                    Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(40.dp), LocalClearColors.current.onAction)
+                }
+            }
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth > maxHeight) {
+            Row {
+                list(Modifier.weight(1f).fillMaxHeight())
+                record(Modifier.widthIn(min = 132.dp, max = 320.dp).fillMaxHeight().padding(horizontal = 16.dp))
+            }
+        } else {
+            Column {
+                list(Modifier.weight(1f).fillMaxWidth())
+                record(Modifier.fillMaxWidth().heightIn(min = RECORD_AREA).padding(horizontal = 16.dp, vertical = 12.dp))
+            }
+        }
+    }
+}
+
+/** From the storage location down to [folder]; every part but the last leads there. */
+@Composable
+private fun Path(folder: FolderPath, onOpen: (FolderPath) -> Unit, modifier: Modifier) {
+    val colors = LocalClearColors.current
+    val scroll = rememberScrollState()
+    LaunchedEffect(folder, scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    Row(modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
+        for (depth in 0..folder.segments.size) {
+            val part = FolderPath(folder.segments.take(depth))
+            if (depth > 0) Icon(painterResource(R.drawable.ic_chevron), null, tint = colors.mark)
+            val last = part == folder
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .then(
+                        if (last) Modifier.semantics { heading() }
+                        else Modifier.clickable(role = Role.Button) { onOpen(part) },
+                    )
+                    .heightIn(min = 48.dp)
+                    .widthIn(min = 48.dp)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                Text(folderLabel(part), color = if (last) colors.heading else colors.mark, fontSize = 20.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Menu(viewModel: AppViewModel, folder: FolderPath, recording: Boolean) {
+    var open by remember { mutableStateOf(false) }
+
+    @Composable
+    fun Item(text: Int, enabled: Boolean = true, hint: Int? = null, onClick: () -> Unit) = DropdownMenuItem(
+        text = {
+            Column {
+                Text(stringResource(text))
+                if (hint != null) Text(stringResource(hint), fontSize = 13.sp)
+            }
+        },
+        enabled = enabled,
+        onClick = { open = false; onClick() },
+    )
+    Box {
+        IconAction(R.drawable.ic_more, stringResource(R.string.menu), { open = true })
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            Item(R.string.new_folder) { viewModel.open(Dialog.NewFolder(folder)) }
+            if (!folder.isRoot) {
+                Item(R.string.rename_folder) { viewModel.open(Dialog.RenameFolder(folder)) }
+                Item(R.string.delete_folder) { viewModel.deleteFolder(folder) }
+            }
+            Item(
+                R.string.storage_location, enabled = !recording,
+                hint = R.string.not_while_recording.takeIf { recording }, onClick = viewModel::openLocation,
+            )
+            Item(R.string.trash, onClick = viewModel::openTrash)
+        }
+    }
+}
+
+@Composable
+private fun Content(viewModel: AppViewModel, content: LibraryContent, onAllowAccess: () -> Unit, modifier: Modifier) {
+    val app = LocalContext.current.applicationContext as ClearRecApp
+    val running by viewModel.running.collectAsStateWithLifecycle()
+    val playing by remember {
+        app.player.state.map { state -> state.ref?.uri?.takeIf { state.isPlaying } }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(null)
+    when {
+        !content.loaded -> Box(modifier)
+        content.error != null -> ListError(viewModel, content.error, onAllowAccess, modifier)
+        content.folders.isEmpty() && content.recordings.isEmpty() ->
+            if (content.folder.isRoot) {
+                Hint(stringResource(R.string.empty_title), stringResource(R.string.empty_text), modifier)
+            } else {
+                Hint(null, stringResource(R.string.empty_folder), modifier)
+            }
+        // Without keys, so that a list at its top stays there when something new comes.
+        else -> LazyColumn(
+            modifier,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            items(content.folders) { name ->
+                ListRow(
+                    R.drawable.ic_folder, name, null, iconLabel = stringResource(R.string.folder),
+                    onClick = { viewModel.open(content.folder + name) },
+                )
+            }
+            items(content.recordings) { entry ->
+                val uri = entry.ref.uri
+                if (uri.toString() in running) {
+                    ListRow(R.drawable.ic_mic, entry.ref.name, stringResource(R.string.being_recorded), onClick = null)
+                } else {
+                    val isPlaying = uri == playing
+                    ListRow(
+                        if (isPlaying) R.drawable.ic_playing else R.drawable.ic_play,
+                        entry.ref.name, details(entry),
+                        note = if (isPlaying) stringResource(R.string.playing) else null,
+                        spokenDetails = details(entry, spoken = true),
+                        onClick = { viewModel.openRecording(entry) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** When and how long; without a length if that is not known. */
+@Composable
+fun details(entry: RecordingEntry, spoken: Boolean = false): String {
+    val date = formatDate(LocalContext.current, entry.modified)
+    if (entry.durationMs == 0L) return date
+    return if (spoken) "$date, ${spokenDuration(entry.durationMs)}" else "$date · ${formatDuration(entry.durationMs)}"
+}
+
+@Composable
+private fun ListRow(
+    @DrawableRes icon: Int,
+    name: String,
+    details: String?,
+    note: String? = null,
+    spokenDetails: String? = null,
+    iconLabel: String? = null,
+    onClick: (() -> Unit)?,
+) {
+    val colors = LocalClearColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (onClick != null) colors.raised else colors.soft)
+            .then(
+                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
+                else Modifier.semantics(mergeDescendants = true) {},
+            )
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(painterResource(icon), iconLabel, tint = colors.mark)
+        Column(Modifier.weight(1f)) {
+            Text(name, color = colors.heading, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (details != null) {
+                Text(
+                    details,
+                    if (spokenDetails == null) Modifier else Modifier.semantics { contentDescription = spokenDetails },
+                    color = colors.body, fontSize = 14.sp,
+                )
+            }
+            if (note != null) Text(note, color = colors.mark, fontSize = 14.sp)
+        }
+    }
+}
+
+@Composable
+fun Hint(title: String?, text: String, modifier: Modifier, action: @Composable () -> Unit = {}) {
+    val colors = LocalClearColors.current
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (title != null) Text(title, color = colors.heading, fontSize = 22.sp, textAlign = TextAlign.Center)
+            Text(text, color = colors.body, fontSize = 17.sp, textAlign = TextAlign.Center)
+            action()
+        }
+    }
+}
+
+@Composable
+fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) = Button(
+    onClick, modifier.heightIn(min = 48.dp), enabled,
+    colors = ButtonDefaults.buttonColors(LocalClearColors.current.action, LocalClearColors.current.onAction),
+) { Text(text, fontSize = 16.sp, textAlign = TextAlign.Center) }
+
+@Composable
+private fun ListError(viewModel: AppViewModel, error: StorageError, onAllowAccess: () -> Unit, modifier: Modifier) {
+    if (error == StorageError.NO_ACCESS && !viewModel.hasStorageAccess()) {
+        Hint(null, stringResource(R.string.list_no_storage), modifier) {
+            MainButton(stringResource(R.string.allow_access), onAllowAccess)
+        }
+    } else {
+        Hint(null, stringResource(error.text().text), modifier) {
+            MainButton(stringResource(R.string.try_again), viewModel::refresh)
+        }
+    }
+}
+
+/** Takes the place of the record button and leads back to the recording. */
+@Composable
+private fun RunningRecording(viewModel: AppViewModel) {
+    val colors = LocalClearColors.current
+    val state by RecorderStateHolder.state.collectAsStateWithLifecycle()
+    val stopping by viewModel.stopping.collectAsStateWithLifecycle()
+    val open = stringResource(R.string.open_recording)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(32.dp))
+            .background(colors.action)
+            .clickable(onClickLabel = open, role = Role.Button, onClick = viewModel::openRunning)
+            .heightIn(min = 64.dp)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        val icon = if (state is RecorderState.Paused) R.drawable.ic_pause else R.drawable.ic_mic
+        Icon(painterResource(icon), null, tint = colors.onAction)
+        Column(Modifier.weight(1f)) {
+            Text(recorderLabel(state, stopping), color = colors.onAction, fontSize = 17.sp)
+            state.elapsedMs()?.let { Text(formatDuration(it), color = colors.onAction, fontSize = 15.sp) }
+        }
+        Icon(painterResource(R.drawable.ic_chevron), null, tint = colors.onAction)
+    }
+}

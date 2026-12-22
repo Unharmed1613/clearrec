@@ -11,9 +11,11 @@ import android.provider.DocumentsContract
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.test.platform.app.InstrumentationRegistry
+import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.MainActivity
 import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.core.wavHeader
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import java.io.File
 import java.io.FileInputStream
@@ -37,6 +39,16 @@ fun clearTestRoot() {
     shell("rm -rf ${testRoot.path}")
 }
 
+/** Without the question for older recordings, which would cover it. */
+fun openMainActivity(): MainActivity {
+    runBlocking {
+        val installedAt = context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+        (context.applicationContext as ClearRecApp).settings.firstCheckForOldRecordings(installedAt)
+    }
+    val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return InstrumentationRegistry.getInstrumentation().startActivitySync(intent) as MainActivity
+}
+
 /** Lasting access to [testRoot], which has to exist. The first call confirms the system's picker. */
 fun grantedTree(): Uri {
     val authority = "com.android.externalstorage.documents"
@@ -48,8 +60,7 @@ fun grantedTree(): Uri {
         flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
     }
     val instrumentation = InstrumentationRegistry.getInstrumentation()
-    val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    val activity = instrumentation.startActivitySync(intent) as MainActivity
+    val activity = openMainActivity()
     var answer: Uri? = null
     instrumentation.runOnMainSync {
         activity.activityResultRegistry.register("tree", ActivityResultContracts.OpenDocumentTree()) { answer = it }

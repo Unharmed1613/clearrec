@@ -1,7 +1,6 @@
 package eu.clearrec.app.record
 
 import android.Manifest.permission.RECORD_AUDIO
-import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.HandlerThread
@@ -13,7 +12,6 @@ import android.system.OsConstants
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearrec.app.ClearRecApp
-import eu.clearrec.app.MainActivity
 import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.core.parseWavHeader
 import eu.clearrec.app.core.wavHeader
@@ -34,6 +32,7 @@ import eu.clearrec.app.storage.clearTestRoot
 import eu.clearrec.app.storage.context
 import eu.clearrec.app.storage.grantedTree
 import eu.clearrec.app.storage.names
+import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.testRoot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -435,11 +434,9 @@ class RecorderTest {
             }
             delay(500)
             assertEquals(0L, default.dataBytes(ref))
-            val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val instrumentation = InstrumentationRegistry.getInstrumentation()
-            val activity = instrumentation.startActivitySync(intent)
+            val activity = openMainActivity()
             withTimeout(10_000) { app.recovery.rescued.first { ref in it } }
-            instrumentation.runOnMainSync { activity.finish() }
+            InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.finish() }
             assertEquals(1000L, default.dataBytes(ref))
             assertEquals(0, app.activeRecordings.interrupted().size)
         } finally {

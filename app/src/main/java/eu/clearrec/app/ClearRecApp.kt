@@ -15,6 +15,7 @@ import eu.clearrec.app.record.Recovery
 import eu.clearrec.app.storage.RecordingRepository
 import eu.clearrec.app.storage.purgeAtStart
 import eu.clearrec.app.storage.StoreProvider
+import eu.clearrec.app.waveform.WaveformCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,10 +33,12 @@ class ClearRecApp : Application() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val db by lazy { AppDb.open(this) }
-    val stores by lazy { StoreProvider(this, Settings(this)) }
+    val settings by lazy { Settings(this) }
+    val stores by lazy { StoreProvider(this, settings) }
     val recordings by lazy { RecordingRepository(db, recovery, positions = positions) { stores.current() } }
     val positions by lazy { PositionSaver(db.meta()) { fileExists(it.uri) } }
     val player by lazy { PlayerConnection(this, positions) }
+    val waveforms by lazy { WaveformCache(File(cacheDir, "waveforms")) }
     val activeRecordings by lazy { ActiveRecordings(File(filesDir, "active-recording")) }
     val recovery by lazy { Recovery(activeRecordings) { stores.at(it) } }
 

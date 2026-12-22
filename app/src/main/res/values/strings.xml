@@ -1,13 +1,149 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">clearrec</string>
+
+    <!-- Recording, also in the notification -->
+    <string name="starting">Starting…</string>
     <string name="recording">Recording</string>
+    <string name="paused">Paused</string>
     <string name="paused_at">Paused at %1$s</string>
+    <string name="saving">Saving…</string>
+    <string name="silenced">Silent right now: another app or a call is using the microphone.</string>
     <string name="action_record">Record</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
     <string name="action_stop">Stop</string>
     <string name="channel_recording">Ongoing recording</string>
+    <string name="recording_time">Recording time</string>
+    <string name="level">Level</string>
+    <string name="open_recording">Open the running recording</string>
+    <string name="nothing_recorded">Nothing was recorded</string>
+
+    <!-- General -->
+    <string name="back">Back</string>
+    <string name="menu">Menu</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="skip">Skip</string>
+    <string name="rename">Rename</string>
+    <string name="move">Move</string>
+    <string name="share">Share</string>
+    <string name="delete">Delete</string>
+    <string name="undo">Undo</string>
+    <string name="create">Create</string>
+    <string name="name">Name</string>
+    <string name="name_invalid">Please enter letters or digits</string>
+    <string name="working">Please wait…</string>
+    <string name="try_again">Try again</string>
+    <string name="choose_folder">Choose folder</string>
+    <string name="app_settings">Settings</string>
+
+    <!-- List -->
+    <string name="empty_title">No recordings yet</string>
+    <string name="empty_text">Press the microphone to start.</string>
+    <string name="empty_folder">This folder is empty.</string>
+    <string name="being_recorded">Being recorded right now</string>
+    <string name="playing">Playing</string>
+    <string name="folder">Folder</string>
+    <string name="new_folder">New folder</string>
+    <string name="rename_folder">Rename folder</string>
+    <string name="delete_folder">Delete folder</string>
+    <string name="folder_deleted">Folder “%1$s” deleted</string>
+    <string name="folder_gone">This folder is no longer there</string>
+    <string name="recording_gone">This recording is no longer there</string>
+    <string name="list_no_storage">clearrec needs access to the storage to show and save recordings.</string>
+    <string name="allow_access">Allow access</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Recording saved</string>
+    <string name="recording_saved_text">You can give it a name now.</string>
+
+    <!-- Player -->
+    <string name="play">Play</string>
     <string name="skip_back">Back 10 seconds</string>
     <string name="skip_forward">Forward 10 seconds</string>
+    <string name="skip_back_short">−10 s</string>
+    <string name="skip_forward_short">+10 s</string>
+    <string name="position">Position</string>
+    <string name="position_of">%1$s of %2$s</string>
+    <string name="no_playback_while_recording">You can\'t play anything while a recording is running.</string>
+    <string name="rename_recording">Rename recording</string>
+    <string name="move_to">Move to</string>
+    <string name="move_here">Move here</string>
+    <string name="folder_up">Up to “%1$s”</string>
+    <string name="no_subfolders">No more folders in here.</string>
+    <string name="moved_to">Moved to “%1$s”</string>
+    <string name="moved_to_trash">Moved to the trash</string>
+
+    <!-- Trash -->
+    <string name="trash">Trash</string>
+    <string name="trash_empty">The trash is empty.</string>
+    <string name="trash_hint">Recordings are deleted for good after 30 days.</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d day left</item>
+        <item quantity="other">%1$d days left</item>
+    </plurals>
+    <string name="days_left_none">Will be deleted soon</string>
+    <string name="restore_named">Restore “%1$s”</string>
+    <string name="restored_to">Restored to “%1$s”</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="delete_forever_named">Delete “%1$s” forever</string>
+    <string name="delete_forever_title">Delete forever?</string>
+    <string name="delete_forever_text">“%1$s” will be deleted for good. This can\'t be undone.</string>
+    <string name="empty_trash">Empty trash</string>
+    <string name="empty_trash_title">Empty trash?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d recording will be deleted for good. This can\'t be undone.</item>
+        <item quantity="other">%1$d recordings will be deleted for good. This can\'t be undone.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Storage location</string>
+    <string name="storage_location_text">Recordings and folders are saved in “%1$s”.\n\nIf you choose another folder, recordings you already have stay where they are.</string>
+    <string name="chosen_folder">the folder you chose</string>
+    <string name="use_default_folder">Use the default folder</string>
+    <string name="not_while_recording">Not while recording</string>
+    <string name="location_locked">You can\'t change the storage location while a recording is running.</string>
+    <string name="no_folder_picker">There is no app for choosing folders on this device.</string>
+    <string name="folder_refused_title">Folder can\'t be used</string>
+    <string name="folder_refused">clearrec doesn\'t get lasting access to this folder. Please choose another one.</string>
+    <string name="location_unreachable_title">Folder can\'t be reached</string>
+    <string name="location_unreachable">Your chosen folder isn\'t there right now, for example because the memory card is out. Until it is back, clearrec uses the default folder. Recordings you make in the meantime stay there.</string>
+    <string name="location_lost_title">No more access to your folder</string>
+    <string name="location_lost">Android has withdrawn the access to your chosen folder. clearrec now uses the default folder. Recordings you make in the meantime stay there. To use your folder again, choose it once more.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Microphone not allowed</string>
+    <string name="no_microphone">Without the microphone clearrec can\'t record. You can allow it in the settings under “Permissions”.</string>
+    <string name="no_storage_title">Storage not allowed</string>
+    <string name="no_storage">Without access to the storage clearrec can\'t save or show recordings. You can allow it in the settings under “Permissions”.</string>
+    <string name="old_hidden_title">Older recordings stay hidden</string>
+    <string name="old_hidden">There may be recordings from an earlier installation. To see them, allow access to music and audio in the settings under “Permissions”.</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">That didn\'t work</string>
+    <string name="not_renamed">Recording keeps its name</string>
+    <string name="storage_no_access">clearrec may not change this, probably because it comes from an earlier installation. Choose the folder with your recordings once, then it works.</string>
+    <string name="storage_not_found">It is no longer there. Maybe another app moved, renamed or deleted it.</string>
+    <string name="storage_location_gone">The storage location can\'t be reached right now. If it is on a memory card, check that the card is in.</string>
+    <string name="storage_in_use">This is being recorded right now. Stop the recording first.</string>
+    <string name="storage_full">The storage is full. Free some space and try again.</string>
+    <string name="storage_failed">Something went wrong. Please try again.</string>
+    <string name="folder_not_empty_title">Folder is not empty</string>
+    <string name="folder_not_empty">Move or delete what is in it first. There may also be files in it that clearrec doesn\'t show.</string>
+    <string name="recording_ended">Recording ended early</string>
+    <string name="recording_not_started">Recording not started</string>
+    <string name="recording_mic_busy">The microphone is not available. Another app may be using it. If something was recorded, it is in the list.</string>
+    <string name="recording_storage_full">The storage is full. If something was recorded, it is in the list.</string>
+    <string name="recording_storage_gone">The recording was not found at its place. Maybe it was moved or renamed, or the memory card is out. If something was recorded, look for it there.</string>
+    <string name="recording_not_allowed">Android didn\'t allow the recording. Check in the settings whether clearrec may use the microphone, then try again.</string>
+    <string name="recording_failed">Something went wrong. If something was recorded, it is in the list.</string>
+    <string name="not_playable">Can\'t be played</string>
+    <string name="playback_missing">“%1$s” is no longer there. Maybe another app moved, renamed or deleted it.</string>
+    <string name="playback_unreadable">“%1$s” can\'t be read right now. If it is on a memory card, check that the card is in.</string>
+    <string name="playback_unplayable">“%1$s” is damaged or in a format Android can\'t play.</string>
+    <string name="rescued_title">Interrupted recording saved</string>
+    <string name="rescued_one">The recording “%1$s” ended unexpectedly. It is in the list, up to shortly before that moment.</string>
+    <string name="rescued_many">These recordings ended unexpectedly. They are in the list, up to shortly before that moment:\n\n%1$s</string>
 </resources>

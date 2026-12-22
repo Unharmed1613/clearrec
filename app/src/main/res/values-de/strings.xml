@@ -1,12 +1,147 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Recording, also in the notification -->
+    <string name="starting">Startet …</string>
     <string name="recording">Aufnahme läuft</string>
+    <string name="paused">Pausiert</string>
     <string name="paused_at">Pausiert bei %1$s</string>
+    <string name="saving">Wird gespeichert …</string>
+    <string name="silenced">Gerade stumm: Eine andere App oder ein Anruf benutzt das Mikrofon.</string>
     <string name="action_record">Aufnehmen</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Fortsetzen</string>
     <string name="action_stop">Stopp</string>
     <string name="channel_recording">Laufende Aufnahme</string>
+    <string name="recording_time">Aufnahmezeit</string>
+    <string name="level">Pegel</string>
+    <string name="open_recording">Laufende Aufnahme öffnen</string>
+    <string name="nothing_recorded">Es wurde nichts aufgenommen</string>
+
+    <!-- General -->
+    <string name="back">Zurück</string>
+    <string name="menu">Menü</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="save">Speichern</string>
+    <string name="skip">Überspringen</string>
+    <string name="rename">Umbenennen</string>
+    <string name="move">Verschieben</string>
+    <string name="share">Teilen</string>
+    <string name="delete">Löschen</string>
+    <string name="undo">Rückgängig</string>
+    <string name="create">Anlegen</string>
+    <string name="name">Name</string>
+    <string name="name_invalid">Bitte gib Buchstaben oder Ziffern ein</string>
+    <string name="working">Bitte warten …</string>
+    <string name="try_again">Noch mal versuchen</string>
+    <string name="choose_folder">Ordner wählen</string>
+    <string name="app_settings">Einstellungen</string>
+
+    <!-- List -->
+    <string name="empty_title">Noch keine Aufnahmen</string>
+    <string name="empty_text">Drück auf das Mikrofon, um zu starten.</string>
+    <string name="empty_folder">Dieser Ordner ist leer.</string>
+    <string name="being_recorded">Wird gerade aufgenommen</string>
+    <string name="playing">Wird abgespielt</string>
+    <string name="folder">Ordner</string>
+    <string name="new_folder">Neuer Ordner</string>
+    <string name="rename_folder">Ordner umbenennen</string>
+    <string name="delete_folder">Ordner löschen</string>
+    <string name="folder_deleted">Ordner „%1$s“ gelöscht</string>
+    <string name="folder_gone">Diesen Ordner gibt es nicht mehr</string>
+    <string name="recording_gone">Diese Aufnahme gibt es nicht mehr</string>
+    <string name="list_no_storage">clearrec braucht Zugriff auf den Speicher, um Aufnahmen zu zeigen und zu speichern.</string>
+    <string name="allow_access">Zugriff erlauben</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Aufnahme gespeichert</string>
+    <string name="recording_saved_text">Du kannst ihr jetzt einen Namen geben.</string>
+
+    <!-- Player -->
+    <string name="play">Abspielen</string>
     <string name="skip_back">10 Sekunden zurück</string>
     <string name="skip_forward">10 Sekunden vor</string>
+    <string name="skip_back_short">−10 s</string>
+    <string name="skip_forward_short">+10 s</string>
+    <string name="position">Position</string>
+    <string name="position_of">%1$s von %2$s</string>
+    <string name="no_playback_while_recording">Während einer Aufnahme kannst du nichts abspielen.</string>
+    <string name="rename_recording">Aufnahme umbenennen</string>
+    <string name="move_to">Verschieben nach</string>
+    <string name="move_here">Hierher verschieben</string>
+    <string name="folder_up">Hoch zu „%1$s“</string>
+    <string name="no_subfolders">Hier gibt es keine weiteren Ordner.</string>
+    <string name="moved_to">Nach „%1$s“ verschoben</string>
+    <string name="moved_to_trash">In den Papierkorb gelegt</string>
+
+    <!-- Trash -->
+    <string name="trash">Papierkorb</string>
+    <string name="trash_empty">Der Papierkorb ist leer.</string>
+    <string name="trash_hint">Nach 30 Tagen werden Aufnahmen endgültig gelöscht.</string>
+    <plurals name="days_left">
+        <item quantity="one">noch %1$d Tag</item>
+        <item quantity="other">noch %1$d Tage</item>
+    </plurals>
+    <string name="days_left_none">Wird bald gelöscht</string>
+    <string name="restore_named">„%1$s“ zurückholen</string>
+    <string name="restored_to">Nach „%1$s“ zurückgeholt</string>
+    <string name="delete_forever">Endgültig löschen</string>
+    <string name="delete_forever_named">„%1$s“ endgültig löschen</string>
+    <string name="delete_forever_title">Endgültig löschen?</string>
+    <string name="delete_forever_text">„%1$s“ wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="empty_trash">Papierkorb leeren</string>
+    <string name="empty_trash_title">Papierkorb leeren?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d Aufnahme wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">%1$d Aufnahmen werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Speicherort</string>
+    <string name="storage_location_text">Aufnahmen und Ordner liegen in „%1$s“.\n\nWenn du einen anderen Ordner wählst, bleiben vorhandene Aufnahmen, wo sie sind.</string>
+    <string name="chosen_folder">dem Ordner, den du gewählt hast</string>
+    <string name="use_default_folder">Standardordner benutzen</string>
+    <string name="not_while_recording">Nicht während einer Aufnahme</string>
+    <string name="location_locked">Während einer Aufnahme kannst du den Speicherort nicht ändern.</string>
+    <string name="no_folder_picker">Auf diesem Gerät gibt es keine App, mit der du Ordner wählen kannst.</string>
+    <string name="folder_refused_title">Ordner geht nicht</string>
+    <string name="folder_refused">clearrec bekommt keinen dauerhaften Zugriff auf diesen Ordner. Bitte wähl einen anderen.</string>
+    <string name="location_unreachable_title">Ordner nicht erreichbar</string>
+    <string name="location_unreachable">Dein gewählter Ordner ist gerade nicht da, zum Beispiel weil die Speicherkarte fehlt. Bis er wieder da ist, benutzt clearrec den Standardordner. Aufnahmen, die du in der Zeit machst, bleiben dort.</string>
+    <string name="location_lost_title">Kein Zugriff mehr auf deinen Ordner</string>
+    <string name="location_lost">Android hat den Zugriff auf deinen gewählten Ordner entzogen. clearrec benutzt jetzt den Standardordner. Aufnahmen, die du in der Zeit machst, bleiben dort. Um deinen Ordner wieder zu benutzen, wähl ihn noch einmal.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Mikrofon nicht erlaubt</string>
+    <string name="no_microphone">Ohne Mikrofon kann clearrec nicht aufnehmen. Du kannst es in den Einstellungen unter „Berechtigungen“ erlauben.</string>
+    <string name="no_storage_title">Speicher nicht erlaubt</string>
+    <string name="no_storage">Ohne Zugriff auf den Speicher kann clearrec keine Aufnahmen speichern oder zeigen. Du kannst ihn in den Einstellungen unter „Berechtigungen“ erlauben.</string>
+    <string name="old_hidden_title">Ältere Aufnahmen bleiben verborgen</string>
+    <string name="old_hidden">Vielleicht gibt es Aufnahmen aus einer früheren Installation. Um sie zu sehen, erlaube in den Einstellungen unter „Berechtigungen“ den Zugriff auf Musik und Audio.</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">Das hat nicht geklappt</string>
+    <string name="not_renamed">Aufnahme behält ihren Namen</string>
+    <string name="storage_no_access">clearrec darf das nicht ändern, wahrscheinlich weil es aus einer früheren Installation stammt. Wähl den Ordner mit deinen Aufnahmen einmal aus, dann geht es.</string>
+    <string name="storage_not_found">Das gibt es nicht mehr. Vielleicht hat es eine andere App verschoben, umbenannt oder gelöscht.</string>
+    <string name="storage_location_gone">Der Speicherort ist gerade nicht erreichbar. Falls er auf einer Speicherkarte liegt, prüf, ob sie steckt.</string>
+    <string name="storage_in_use">Das wird gerade aufgenommen. Stoppe zuerst die Aufnahme.</string>
+    <string name="storage_full">Der Speicher ist voll. Schaff etwas Platz und versuch es noch mal.</string>
+    <string name="storage_failed">Etwas ist schiefgegangen. Bitte versuch es noch mal.</string>
+    <string name="folder_not_empty_title">Ordner ist nicht leer</string>
+    <string name="folder_not_empty">Verschieb oder lösch zuerst, was darin liegt. Es können auch Dateien darin sein, die clearrec nicht zeigt.</string>
+    <string name="recording_ended">Aufnahme vorzeitig beendet</string>
+    <string name="recording_not_started">Aufnahme nicht gestartet</string>
+    <string name="recording_mic_busy">Das Mikrofon ist nicht verfügbar. Vielleicht benutzt es eine andere App. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
+    <string name="recording_storage_full">Der Speicher ist voll. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
+    <string name="recording_storage_gone">Die Aufnahme wurde an ihrem Platz nicht gefunden. Vielleicht wurde sie verschoben oder umbenannt, oder die Speicherkarte fehlt. Falls schon etwas aufgenommen wurde, such dort danach.</string>
+    <string name="recording_not_allowed">Android hat die Aufnahme nicht erlaubt. Prüf in den Einstellungen, ob clearrec das Mikrofon benutzen darf, und versuch es dann noch mal.</string>
+    <string name="recording_failed">Etwas ist schiefgegangen. Falls schon etwas aufgenommen wurde, ist es in der Liste.</string>
+    <string name="not_playable">Lässt sich nicht abspielen</string>
+    <string name="playback_missing">„%1$s“ gibt es nicht mehr. Vielleicht hat eine andere App die Aufnahme verschoben, umbenannt oder gelöscht.</string>
+    <string name="playback_unreadable">„%1$s“ lässt sich gerade nicht lesen. Falls die Aufnahme auf einer Speicherkarte liegt, prüf, ob sie steckt.</string>
+    <string name="playback_unplayable">„%1$s“ ist beschädigt oder in einem Format, das Android nicht abspielen kann.</string>
+    <string name="rescued_title">Unterbrochene Aufnahme gerettet</string>
+    <string name="rescued_one">Die Aufnahme „%1$s“ wurde unerwartet beendet. Sie ist in der Liste, bis kurz vor diesem Moment.</string>
+    <string name="rescued_many">Diese Aufnahmen wurden unerwartet beendet. Sie sind in der Liste, bis kurz vor diesem Moment:\n\n%1$s</string>
 </resources>

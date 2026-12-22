@@ -1,0 +1,99 @@
+package eu.clearrec.app
+
+import androidx.annotation.StringRes
+import eu.clearrec.app.play.PlaybackProblem
+import eu.clearrec.app.record.FailReason
+import eu.clearrec.app.storage.LocationProblem
+import eu.clearrec.app.storage.StorageError
+
+/** Something the user has to be told, one at a time. */
+sealed interface Notice {
+    /** [keptName]: a recording was to be named and still has this name. */
+    data class StorageFailed(val error: StorageError, val keptName: String? = null) : Notice
+    data class RecordingFailed(val reason: FailReason) : Notice
+    data class NotPlayable(val name: String, val problem: PlaybackProblem) : Notice
+    data class Location(val problem: LocationProblem) : Notice
+    data class Rescued(val names: List<String>) : Notice
+    data class PermissionMissing(val access: Access) : Notice
+    data object FolderNotEmpty : Notice
+
+    /** The provider of the chosen folder gives no lasting access. */
+    data object FolderRefused : Notice
+    data object LocationLocked : Notice
+    data object NoFolderPicker : Notice
+}
+
+enum class Access {
+    MICROPHONE,
+
+    /** Up to Android 10, for everything. */
+    STORAGE,
+
+    /** Since Android 11, for recordings of an earlier installation. */
+    OLD_RECORDINGS,
+}
+
+enum class NoticeAction { CHOOSE_FOLDER, APP_SETTINGS }
+
+/** [arg] goes into [text]. */
+data class NoticeText(
+    @param:StringRes val title: Int,
+    @param:StringRes val text: Int,
+    val action: NoticeAction? = null,
+    val arg: String? = null,
+)
+
+fun Notice.text(): NoticeText = when (this) {
+    is Notice.StorageFailed -> error.text().let {
+        if (keptName == null) it else it.copy(title = R.string.not_renamed)
+    }
+    is Notice.RecordingFailed -> reason.text()
+    is Notice.NotPlayable -> when (problem) {
+        PlaybackProblem.MISSING -> NoticeText(R.string.not_playable, R.string.playback_missing, arg = name)
+        PlaybackProblem.UNREADABLE -> NoticeText(R.string.not_playable, R.string.playback_unreadable, arg = name)
+        PlaybackProblem.UNPLAYABLE -> NoticeText(R.string.not_playable, R.string.playback_unplayable, arg = name)
+    }
+    is Notice.Location -> when (problem) {
+        LocationProblem.UNREACHABLE ->
+            NoticeText(R.string.location_unreachable_title, R.string.location_unreachable, NoticeAction.CHOOSE_FOLDER)
+        LocationProblem.ACCESS_LOST ->
+            NoticeText(R.string.location_lost_title, R.string.location_lost, NoticeAction.CHOOSE_FOLDER)
+    }
+    is Notice.Rescued ->
+        if (names.size == 1) {
+            NoticeText(R.string.rescued_title, R.string.rescued_one, arg = names.single())
+        } else {
+            NoticeText(R.string.rescued_title, R.string.rescued_many, arg = names.joinToString("\n"))
+        }
+    is Notice.PermissionMissing -> when (access) {
+        Access.MICROPHONE ->
+            NoticeText(R.string.no_microphone_title, R.string.no_microphone, NoticeAction.APP_SETTINGS)
+        Access.STORAGE -> NoticeText(R.string.no_storage_title, R.string.no_storage, NoticeAction.APP_SETTINGS)
+        Access.OLD_RECORDINGS ->
+            NoticeText(R.string.old_hidden_title, R.string.old_hidden, NoticeAction.APP_SETTINGS)
+    }
+    Notice.FolderNotEmpty -> NoticeText(R.string.folder_not_empty_title, R.string.folder_not_empty)
+    Notice.FolderRefused ->
+        NoticeText(R.string.folder_refused_title, R.string.folder_refused, NoticeAction.CHOOSE_FOLDER)
+    Notice.LocationLocked -> NoticeText(R.string.storage_location, R.string.location_locked)
+    Notice.NoFolderPicker -> NoticeText(R.string.storage_location, R.string.no_folder_picker)
+}
+
+fun StorageError.text(): NoticeText = when (this) {
+    StorageError.NO_ACCESS -> NoticeText(R.string.failed, R.string.storage_no_access, NoticeAction.CHOOSE_FOLDER)
+    StorageError.NOT_FOUND -> NoticeText(R.string.failed, R.string.storage_not_found)
+    StorageError.LOCATION_GONE ->
+        NoticeText(R.string.failed, R.string.storage_location_gone, NoticeAction.CHOOSE_FOLDER)
+    StorageError.IN_USE -> NoticeText(R.string.failed, R.string.storage_in_use)
+    StorageError.STORAGE_FULL -> NoticeText(R.string.failed, R.string.storage_full)
+    StorageError.FAILED -> NoticeText(R.string.failed, R.string.storage_failed)
+}
+
+private fun FailReason.text(): NoticeText = when (this) {
+    FailReason.MIC_BUSY -> NoticeText(R.string.recording_ended, R.string.recording_mic_busy)
+    FailReason.STORAGE_FULL -> NoticeText(R.string.recording_ended, R.string.recording_storage_full)
+    FailReason.STORAGE_GONE -> NoticeText(R.string.recording_ended, R.string.recording_storage_gone)
+    FailReason.PERMISSION ->
+        NoticeText(R.string.recording_not_started, R.string.recording_not_allowed, NoticeAction.APP_SETTINGS)
+    FailReason.FAILED -> NoticeText(R.string.recording_ended, R.string.recording_failed)
+}

@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class FailReason {
     MIC_BUSY,
     STORAGE_FULL,
+
+    /** The file or the whole storage cannot be found where it was; it may only have been moved. */
     STORAGE_GONE,
 
     /**
@@ -15,6 +17,9 @@ enum class FailReason {
      * the app was not visible when the recording should start.
      */
     PERMISSION,
+
+    /** Anything else. */
+    FAILED,
 }
 
 /** The times count what is in the file. */

@@ -1,0 +1,63 @@
+package eu.clearrec.app
+
+import android.net.Uri
+import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingRef
+
+sealed interface Screen {
+    data class Library(val folder: FolderPath) : Screen
+    data object Recording : Screen
+    data class Player(val ref: RecordingRef) : Screen
+    data object Trash : Screen
+}
+
+/** Where the user is. [folder] is the one seen last; new recordings go there. */
+data class AppState(
+    val screen: Screen = Screen.Library(FolderPath.ROOT),
+    val folder: FolderPath = (screen as? Screen.Library)?.folder ?: FolderPath.ROOT,
+) {
+    fun at(screen: Screen) = AppState(screen, (screen as? Screen.Library)?.folder ?: folder)
+
+    /** One level up; null closes the app. */
+    fun back(): AppState? = when (screen) {
+        is Screen.Library -> if (folder.isRoot) null else at(Screen.Library(folder.parent))
+        is Screen.Player -> at(Screen.Library(screen.ref.folder))
+        Screen.Recording, Screen.Trash -> at(Screen.Library(folder))
+    }
+
+    fun save(): ArrayList<String> = arrayListOf(folder.toString()).apply {
+        when (screen) {
+            is Screen.Library -> add(LIBRARY)
+            Screen.Recording -> add(RECORDING)
+            Screen.Trash -> add(TRASH)
+            is Screen.Player -> {
+                add(PLAYER)
+                addAll(screen.ref.save())
+            }
+        }
+    }
+
+    companion object {
+        private const val LIBRARY = "library"
+        private const val RECORDING = "recording"
+        private const val TRASH = "trash"
+        private const val PLAYER = "player"
+
+        /** [saved] is null at the first start. */
+        fun restore(saved: List<String>?): AppState {
+            if (saved == null) return AppState()
+            val folder = FolderPath.parse(saved[0])
+            val screen = when (saved[1]) {
+                RECORDING -> Screen.Recording
+                TRASH -> Screen.Trash
+                PLAYER -> Screen.Player(recordingRef(saved.drop(2)))
+                else -> Screen.Library(folder)
+            }
+            return AppState(screen, folder)
+        }
+    }
+}
+
+fun RecordingRef.save(): ArrayList<String> = arrayListOf(folder.toString(), name, uri.toString())
+
+fun recordingRef(saved: List<String>) = RecordingRef(FolderPath.parse(saved[0]), saved[1], Uri.parse(saved[2]))

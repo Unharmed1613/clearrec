@@ -1,0 +1,237 @@
+package eu.clearrec.app.ui
+
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import eu.clearrec.app.AppViewModel
+import eu.clearrec.app.ClearRecApp
+import eu.clearrec.app.Dialog
+import eu.clearrec.app.R
+import eu.clearrec.app.storage.RecordingEntry
+import eu.clearrec.app.storage.RecordingRef
+import eu.clearrec.app.ui.theme.LocalClearColors
+
+private const val SKIP_MS = 10_000L
+
+@Composable
+fun PlayerScreen(viewModel: AppViewModel, ref: RecordingRef) {
+    val current by viewModel.recording.collectAsStateWithLifecycle()
+    val entry = current?.takeIf { it.ref == ref }
+    Column(Modifier.fillMaxSize()) {
+        TopBar(ref.name, viewModel::back)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (maxWidth > maxHeight) {
+                Row {
+                    Playback(viewModel, ref, entry, Modifier.weight(1.3f).fillMaxHeight(), low = true)
+                    Actions(viewModel, ref, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
+                }
+            } else {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Playback(viewModel, ref, entry, Modifier.fillMaxWidth(), low = false)
+                    Actions(viewModel, ref, Modifier.fillMaxWidth())
+                }
+            }
+        }
+    }
+}
+
+/** If the screen is [low], the buttons stay in sight and only what is above them scrolls. */
+@Composable
+private fun Playback(
+    viewModel: AppViewModel, ref: RecordingRef, entry: RecordingEntry?, modifier: Modifier, low: Boolean,
+) {
+    val colors = LocalClearColors.current
+    val player = (LocalContext.current.applicationContext as ClearRecApp).player
+    val playerState by player.state.collectAsStateWithLifecycle()
+    val recording by viewModel.recorderActive.collectAsStateWithLifecycle()
+    val loaded = playerState.takeIf { it.ref?.uri == ref.uri }
+    // The player knows it even for files that clearrec cannot read itself.
+    val duration = loaded?.durationMs?.takeIf { it > 0 } ?: entry?.durationMs ?: 0
+    var scrubbed by remember(ref) { mutableStateOf<Float?>(null) }
+    val position = scrubbed?.let { (it * duration).toLong() } ?: loaded?.positionMs ?: 0
+
+    Column(
+        modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Column(
+            if (low) Modifier.weight(1f).verticalScroll(rememberScrollState()) else Modifier,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (low && recording) {
+                NoPlayback()
+            } else if (entry != null) {
+                Text(formatDate(LocalContext.current, entry.modified), color = colors.body, fontSize = 15.sp)
+            }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.raised).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val spokenPosition = spokenDuration(position)
+                Waveform(
+                    peaks = waveform(viewModel, entry),
+                    progress = if (duration > 0) position.toFloat() / duration else 0f,
+                    enabled = duration > 0 && !recording,
+                    label = stringResource(R.string.position),
+                    state = if (duration > 0) {
+                        stringResource(R.string.position_of, spokenPosition, spokenDuration(duration))
+                    } else {
+                        spokenPosition
+                    },
+                    onScrub = { scrubbed = it },
+                    onSeek = {
+                        val target = (it * duration).toLong()
+                        if (loaded != null) player.seekTo(target) else player.play(ref, target)
+                    },
+                    modifier = Modifier.fillMaxWidth().height(if (low) 64.dp else 112.dp),
+                )
+                // Said by the waveform already.
+                Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(formatDuration(position), color = colors.heading, fontSize = 16.sp)
+                    if (duration > 0) Text(formatDuration(duration), color = colors.body, fontSize = 16.sp)
+                }
+            }
+        }
+        Row(
+            Modifier.padding(vertical = if (low) 0.dp else 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val canSkip = loaded != null && !recording
+            SkipButton(R.string.skip_back_short, R.string.skip_back, canSkip) { player.skip(-SKIP_MS) }
+            val plays = loaded?.isPlaying == true
+            RoundButton(
+                stringResource(if (plays) R.string.action_pause else R.string.play),
+                { if (loaded != null) player.toggle() else player.play(ref) },
+                84.dp, enabled = !recording,
+            ) {
+                val icon = if (plays) R.drawable.ic_pause else R.drawable.ic_play
+                Icon(painterResource(icon), null, Modifier.size(44.dp), colors.onAction)
+            }
+            SkipButton(R.string.skip_forward_short, R.string.skip_forward, canSkip) { player.skip(SKIP_MS) }
+        }
+        if (!low && recording) NoPlayback()
+    }
+}
+
+@Composable
+private fun NoPlayback() = Text(
+    stringResource(R.string.no_playback_while_recording),
+    color = LocalClearColors.current.body, fontSize = 15.sp, textAlign = TextAlign.Center,
+)
+
+/** Computed only while this is on the screen. */
+@Composable
+private fun waveform(viewModel: AppViewModel, entry: RecordingEntry?): FloatArray? {
+    var peaks by remember(entry) { mutableStateOf<FloatArray?>(null) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(entry, lifecycle) {
+        if (entry == null) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            if (peaks == null) peaks = viewModel.waveform(entry)
+        }
+    }
+    return peaks
+}
+
+@Composable
+private fun SkipButton(text: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
+    val colors = LocalClearColors.current
+    RoundButton(stringResource(label), onClick, 68.dp, color = colors.tint, enabled = enabled) {
+        BasicText(
+            stringResource(text), Modifier.padding(6.dp).clearAndSetSemantics { },
+            style = TextStyle(color = colors.heading), maxLines = 1, softWrap = false,
+            autoSize = TextAutoSize.StepBased(8.sp, 18.sp, 0.5.sp),
+        )
+    }
+}
+
+@Composable
+private fun Actions(viewModel: AppViewModel, ref: RecordingRef, modifier: Modifier) {
+    val context = LocalContext.current
+    val title = stringResource(R.string.share)
+    Column(modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Action(R.drawable.ic_edit, R.string.rename) { viewModel.open(Dialog.RenameRecording(ref)) }
+        Action(R.drawable.ic_folder, R.string.move) { viewModel.chooseFolderFor(ref) }
+        Action(R.drawable.ic_share, R.string.share) { share(context, ref, title) }
+        Action(R.drawable.ic_delete, R.string.delete) { viewModel.moveToTrash(ref) }
+    }
+}
+
+@Composable
+private fun Action(@DrawableRes icon: Int, text: Int, onClick: () -> Unit) {
+    val colors = LocalClearColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 52.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(painterResource(icon), null, tint = colors.mark)
+        Text(stringResource(text), color = colors.heading, fontSize = 17.sp)
+    }
+}
+
+internal fun shareIntent(ref: RecordingRef): Intent = Intent(Intent.ACTION_SEND)
+    .setType("audio/wav")
+    .putExtra(Intent.EXTRA_STREAM, ref.uri)
+    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    // Without it, the chooser does not pass the permission on.
+    .apply { clipData = ClipData.newRawUri(ref.name, ref.uri) }
+
+private fun share(context: Context, ref: RecordingRef, title: String) =
+    context.startActivity(Intent.createChooser(shareIntent(ref), title))

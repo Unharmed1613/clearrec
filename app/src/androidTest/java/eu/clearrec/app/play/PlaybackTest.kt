@@ -1,7 +1,6 @@
 package eu.clearrec.app.play
 
 import android.app.NotificationManager
-import android.content.Intent
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
@@ -10,7 +9,6 @@ import android.os.Process
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession.ControllerInfo
-import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.MainActivity
 import eu.clearrec.app.data.RecordingMeta
@@ -26,6 +24,7 @@ import eu.clearrec.app.storage.SafStore
 import eu.clearrec.app.storage.clearTestRoot
 import eu.clearrec.app.storage.context
 import eu.clearrec.app.storage.grantedTree
+import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.shell
 import eu.clearrec.app.storage.testRoot
 import java.io.FileOutputStream
@@ -68,8 +67,7 @@ class PlaybackTest {
     }
 
     private fun openApp() {
-        val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        activity = InstrumentationRegistry.getInstrumentation().startActivitySync(intent) as MainActivity
+        activity = openMainActivity()
     }
 
     /** The end of every test: with the app closed, nothing may be left but what plays. */

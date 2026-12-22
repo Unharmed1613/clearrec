@@ -93,13 +93,14 @@ class PlayerConnection(private val context: Context, private val positions: Posi
 
     /**
      * Goes on where [ref] was left. Does nothing from the start of a recording until it is
-     * complete, see [RecorderStateHolder.busy].
+     * complete, see [RecorderStateHolder.busy]. [fromMs]: start there instead.
      */
-    fun play(ref: RecordingRef) {
+    fun play(ref: RecordingRef, fromMs: Long? = null) {
         if (RecorderStateHolder.busy.value) return
         opening?.cancel()
         val current = controller
         if (current != null && _state.value.ref?.uri == ref.uri) {
+            fromMs?.let(::seekTo)
             current.play()
             return
         }
@@ -118,7 +119,7 @@ class PlayerConnection(private val context: Context, private val positions: Posi
                 fail(ref, PlaybackProblem.UNPLAYABLE)
                 return@launch
             }
-            player.setMediaItem(mediaItem(id, ref), position)
+            player.setMediaItem(mediaItem(id, ref), fromMs ?: position)
             player.prepare()
             player.play()
         }

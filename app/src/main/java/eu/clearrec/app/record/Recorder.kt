@@ -213,11 +213,13 @@ internal fun failReason(e: Exception): FailReason = when {
         StorageError.STORAGE_FULL -> FailReason.STORAGE_FULL
         // Newer versions of Android need no permission for new files.
         StorageError.NO_ACCESS if Build.VERSION.SDK_INT <= 29 -> FailReason.PERMISSION
-        else -> FailReason.STORAGE_GONE
+        StorageError.NOT_FOUND, StorageError.LOCATION_GONE -> FailReason.STORAGE_GONE
+        else -> FailReason.FAILED
     }
     e is IOException -> if (e.isStorageFull()) FailReason.STORAGE_FULL else FailReason.STORAGE_GONE
     e is SecurityException -> FailReason.PERMISSION
-    else -> FailReason.MIC_BUSY
+    // A busy microphone does not throw, see Microphone.start().
+    else -> FailReason.FAILED
 }
 
 private fun IOException.isStorageFull(): Boolean {

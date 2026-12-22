@@ -173,7 +173,7 @@ class RecorderService : Service() {
     @SuppressLint("InlinedApi")
     private fun enterForeground(): Boolean = try {
         ServiceCompat.startForeground(
-            this, NOTIFICATION, notification(getString(R.string.recording), null, false),
+            this, NOTIFICATION, notification(getString(R.string.starting), null, false),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE,
         )
         true

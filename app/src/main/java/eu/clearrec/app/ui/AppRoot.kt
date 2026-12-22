@@ -1,0 +1,204 @@
+package eu.clearrec.app.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
+import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import eu.clearrec.app.AppViewModel
+import eu.clearrec.app.Notice
+import eu.clearrec.app.NoticeAction
+import eu.clearrec.app.R
+import eu.clearrec.app.Screen
+import eu.clearrec.app.storagePermissions
+import eu.clearrec.app.ui.theme.LocalClearColors
+import kotlinx.coroutines.delay
+
+/** What takes longer than this gets a sign that something is happening. */
+private const val PATIENCE_MS = 500L
+
+/** All screens, with what may appear on top of any of them, and the questions to the system. */
+@Composable
+fun AppRoot(viewModel: AppViewModel) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    val askToRecord = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
+        // Empty if the question was not even shown, for example after a double tap.
+        if (it.isNotEmpty()) viewModel.recordIfAllowed()
+    }
+    val askForStorage = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
+        if (it.isNotEmpty()) viewModel.onStorageAccessAnswered()
+    }
+    val pickFolder = rememberLauncherForActivityResult(OpenDocumentTree()) {
+        if (it != null) viewModel.chooseLocation(it)
+    }
+    val chooseLocation = {
+        if (viewModel.mayChooseLocation()) {
+            try {
+                pickFolder.launch(defaultFolder())
+            } catch (_: ActivityNotFoundException) {
+                viewModel.report(Notice.NoFolderPicker)
+            }
+        }
+    }
+    val allowStorage = { askForStorage.launch(storagePermissions(Build.VERSION.SDK_INT).toTypedArray()) }
+
+    val askForOldRecordings by viewModel.askForOldRecordings.collectAsStateWithLifecycle()
+    LaunchedEffect(askForOldRecordings) {
+        if (askForOldRecordings) {
+            viewModel.oldRecordingsAsked()
+            allowStorage()
+        }
+    }
+
+    BackHandler(enabled = state.back() != null, onBack = viewModel::back)
+
+    Box(Modifier.fillMaxSize().background(LocalClearColors.current.page).safeDrawingPadding()) {
+        val screen = state.screen
+        // Keeps how far a list was scrolled while something else is shown.
+        val screens = rememberSaveableStateHolder()
+        screens.SaveableStateProvider(screen.key()) {
+            when (screen) {
+                is Screen.Library -> LibraryScreen(
+                    viewModel, screen.folder,
+                    onRecord = {
+                        // Asking takes a moment even if all is granted, and a quick Stop would be lost.
+                        val missing = viewModel.missingToRecord()
+                        if (missing.isEmpty()) viewModel.record() else askToRecord.launch(missing.toTypedArray())
+                    },
+                    onAllowAccess = allowStorage,
+                )
+                Screen.Recording -> RecordingScreen(viewModel)
+                is Screen.Player -> PlayerScreen(viewModel, screen.ref)
+                Screen.Trash -> TrashScreen(viewModel)
+            }
+        }
+        Working(viewModel, Modifier.align(Alignment.TopCenter))
+        val configuration = LocalConfiguration.current
+        val aboveButton = screen is Screen.Library && configuration.screenHeightDp >= configuration.screenWidthDp
+        Messages(
+            viewModel,
+            Modifier.align(Alignment.BottomCenter).padding(bottom = if (aboveButton) RECORD_AREA else 0.dp),
+        )
+    }
+
+    OnTop(viewModel, chooseLocation)
+}
+
+/** One at a time. */
+@Composable
+private fun OnTop(viewModel: AppViewModel, onChooseLocation: () -> Unit) {
+    val context = LocalContext.current
+    val naming by viewModel.naming.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val dialog by viewModel.dialog.collectAsStateWithLifecycle()
+    val recording = naming
+    val told = notice
+    if (recording != null) {
+        NameSheet(recording, viewModel::endNaming)
+    } else if (told != null) {
+        NoticeDialog(
+            told,
+            onAction = {
+                when (it) {
+                    NoticeAction.CHOOSE_FOLDER -> onChooseLocation()
+                    NoticeAction.APP_SETTINGS -> openAppSettings(context)
+                }
+            },
+            onDismiss = { viewModel.dismiss(told) },
+        )
+    } else {
+        dialog?.let { AppDialog(it, viewModel, onChooseLocation) }
+    }
+}
+
+private fun Screen.key(): String = when (this) {
+    is Screen.Library -> "library/$folder"
+    Screen.Recording -> "recording"
+    is Screen.Player -> "player"
+    Screen.Trash -> "trash"
+}
+
+/** Where recordings of an earlier installation are. Other pickers ignore it. */
+private fun defaultFolder(): Uri {
+    val parent = if (Build.VERSION.SDK_INT >= 31) "Recordings" else "Music"
+    return DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:$parent/clearrec")
+}
+
+private fun openAppSettings(context: Context) = context.startActivity(
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+)
+
+@Composable
+private fun Working(viewModel: AppViewModel, modifier: Modifier) {
+    val working by viewModel.working.collectAsStateWithLifecycle()
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(working) {
+        if (working) delay(PATIENCE_MS)
+        shown = working
+    }
+    if (shown) {
+        val label = stringResource(R.string.working)
+        val colors = LocalClearColors.current
+        LinearProgressIndicator(
+            modifier.fillMaxWidth().semantics { contentDescription = label }, color = colors.mark, trackColor = colors.tint,
+        )
+    }
+}
+
+@Composable
+private fun Messages(viewModel: AppViewModel, modifier: Modifier) {
+    val colors = LocalClearColors.current
+    val resources = LocalResources.current
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val host = remember { SnackbarHostState() }
+    LaunchedEffect(message) {
+        val now = message ?: return@LaunchedEffect
+        val text = now.arg?.let { resources.getString(now.text, it) } ?: resources.getString(now.text)
+        val undo = now.undo
+        val result = host.showSnackbar(
+            text, undo?.let { resources.getString(R.string.undo) },
+            duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+        )
+        viewModel.messageShown(now)
+        if (undo != null && result == SnackbarResult.ActionPerformed) viewModel.restore(undo)
+    }
+    SnackbarHost(host, modifier) {
+        Snackbar(it, containerColor = colors.action, contentColor = colors.onAction, actionColor = colors.onAction)
+    }
+}
