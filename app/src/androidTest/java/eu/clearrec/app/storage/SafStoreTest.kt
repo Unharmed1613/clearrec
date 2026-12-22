@@ -4,14 +4,21 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.CountDownLatch
 
 /** Against Android's own documents provider, with a real grant. */
 open class SafStoreTest : RecordingStoreContract() {
@@ -65,6 +72,39 @@ class SafStoreCopyTest : SafStoreTest() {
         assertArrayEquals(content, store.bytes(ref))
     }
 
+    @Test
+    fun aHangingProviderDoesNotDelayOtherLocations() = runBlocking {
+        val hanging = CountDownLatch(1)
+        val go = CountDownLatch(1)
+        val tree = grantedTree()
+        val slow = object : SafStore(context.contentResolver, tree) {
+            override fun name(cursor: Cursor): String? {
+                // Asked while the new file's name is checked, under the lock.
+                val name = super.name(cursor)
+                if (name == "slow.wav") {
+                    hanging.countDown()
+                    go.await()
+                }
+                return name
+            }
+        }
+        val waiting = async(Dispatchers.IO) { slow.createRecording(FolderPath.ROOT, "slow") }
+        hanging.await()
+        val sameLocation = async(Dispatchers.IO) { safStore(tree).createRecording(FolderPath.ROOT, "b") }
+        try {
+            val elsewhere = async(Dispatchers.IO) {
+                FileStore(testRoot, Uri::fromFile).createRecording(FolderPath.ROOT, "c")
+            }
+            // Creating cannot be cancelled, so a timeout around it would hang as well.
+            withTimeout(5_000) { while (!elsewhere.isCompleted) delay(50) }
+            assertFalse(sameLocation.isCompleted)
+        } finally {
+            go.countDown()
+        }
+        assertEquals("slow", waiting.await().name)
+        assertEquals("b", sameLocation.await().name)
+    }
+
     /** The name is taken in the target, so the store renames before it tries to move. */
     @Test
     fun failedMoveTakesTheNewNameBack() = runBlocking {
@@ -113,5 +153,21 @@ class SafStoreLoadingTest : SafStoreTest() {
         assertEquals(1, store.listTrash().size)
         assertEquals(listOf("f"), store.listFolders(FolderPath.ROOT))
         assertTrue(store.deleteFolder(folder))
+    }
+}
+
+/** A provider that gives one folder no name. */
+class SafStoreUnnamedTest : SafStoreTest() {
+    override fun safStore(tree: Uri) = object : SafStore(context.contentResolver, tree) {
+        override fun name(cursor: Cursor) = super.name(cursor).takeIf { it != "unnamed" }
+    }
+
+    @Test
+    fun unnamedContentIsNotListedButKeepsItsFolder() = runBlocking {
+        val folder = store.createFolder(FolderPath.ROOT, "f")
+        assertTrue(File(testRoot, "f/unnamed").mkdir())
+        assertEquals(emptyList<String>(), store.listFolders(folder))
+        assertFalse(store.deleteFolder(folder))
+        assertTrue(File(testRoot, "f/unnamed").isDirectory)
     }
 }

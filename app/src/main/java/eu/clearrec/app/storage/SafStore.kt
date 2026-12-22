@@ -69,6 +69,8 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
         }
     }
 
+    internal open fun name(cursor: Cursor): String? = cursor.getString(1)
+
     internal open fun extras(cursor: Cursor): Bundle = cursor.extras ?: Bundle.EMPTY
 
     override fun create(folder: Doc, fileName: String, isFolder: Boolean): Doc? = synchronized(nameLock) {
@@ -209,7 +211,7 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
                 Doc(
                     DocumentsContract.buildDocumentUriUsingTree(tree, getString(0)),
                     // Unnamed ones still count when a folder is checked for content.
-                    getString(1).orEmpty(), getString(2), getLong(3), getLong(4), getInt(5),
+                    name(this@docs).orEmpty(), getString(2), getLong(3), getLong(4), getInt(5),
                 ),
             )
         }

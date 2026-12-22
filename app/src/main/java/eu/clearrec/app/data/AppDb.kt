@@ -17,7 +17,8 @@ data class RecordingMeta(@PrimaryKey val key: String, val playbackPositionMs: Lo
 
 /**
  * Where a recording in the trash came from; [key] is its uri in the trash of [location].
- * [sizeBytes] and [modified] tell whether that uri still means the same file.
+ * [sizeBytes] and [modified] tell whether that uri still means the same file; both are
+ * [UNKNOWN] if the store could not tell.
  */
 @Entity
 data class TrashMeta(
@@ -27,7 +28,15 @@ data class TrashMeta(
     val trashedAt: Long,
     val sizeBytes: Long,
     val modified: Long,
-)
+) {
+    companion object {
+        const val UNKNOWN = -1L
+    }
+}
+
+/** The storage location used last; a single row. */
+@Entity
+data class LastLocation(@PrimaryKey val id: Int, val location: String)
 
 @Dao
 abstract class MetaDao {
@@ -51,21 +60,42 @@ abstract class MetaDao {
 }
 
 @Dao
-interface TrashDao {
+abstract class TrashDao {
     @Query("SELECT * FROM TrashMeta WHERE location = :location")
-    suspend fun inLocation(location: String): List<TrashMeta>
+    abstract suspend fun inLocation(location: String): List<TrashMeta>
 
     @Query("SELECT * FROM TrashMeta WHERE `key` = :key")
-    suspend fun get(key: String): TrashMeta?
+    abstract suspend fun get(key: String): TrashMeta?
 
     @Upsert
-    suspend fun put(meta: TrashMeta)
+    abstract suspend fun put(meta: TrashMeta)
 
     @Query("DELETE FROM TrashMeta WHERE `key` = :key")
-    suspend fun delete(key: String)
+    abstract suspend fun delete(key: String)
+
+    @Query("SELECT location FROM LastLocation")
+    protected abstract suspend fun lastLocation(): String?
+
+    @Query("INSERT OR REPLACE INTO LastLocation (id, location) VALUES (0, :location)")
+    protected abstract suspend fun setLastLocation(location: String)
+
+    @Query("UPDATE TrashMeta SET trashedAt = :now WHERE location = :location")
+    protected abstract suspend fun restartAges(location: String, now: Long)
+
+    /**
+     * To be called before the trash of [location] is trusted. Two locations can be the same
+     * folder (default and chosen), so while another one was in use, a recording may have been
+     * restored and deleted again. Its age then starts anew. [changed] enforces that.
+     */
+    @Transaction
+    open suspend fun enter(location: String, now: Long, changed: Boolean) {
+        if (!changed && lastLocation() == location) return
+        restartAges(location, now)
+        setLastLocation(location)
+    }
 }
 
-@Database(entities = [RecordingMeta::class, TrashMeta::class], version = 1, exportSchema = false)
+@Database(entities = [RecordingMeta::class, TrashMeta::class, LastLocation::class], version = 1, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun meta(): MetaDao
     abstract fun trash(): TrashDao

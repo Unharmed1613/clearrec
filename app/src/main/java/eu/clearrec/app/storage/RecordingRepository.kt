@@ -32,6 +32,9 @@ class RecordingRepository(
     /** One at a time, so that nothing is purged that is just being restored. */
     private val changes = Mutex()
 
+    /** Set while the database may not know which location was used last. */
+    private var locationUncertain = false
+
     suspend fun rename(ref: RecordingRef, newName: String) = change { store ->
         store.rename(ref, newName).also { remember { rekey(ref, it) } }
     }
@@ -49,8 +52,18 @@ class RecordingRepository(
         store.moveToTrash(ref).also { trashed ->
             remember { rekey(ref, trashed) }
             remember {
-                store.listTrash().firstOrNull { it.ref.uri == trashed.uri }
-                    ?.let { trash.put(it.toMeta(store, ref.folder)) }
+                val listed = try {
+                    store.listTrash().firstOrNull { it.ref.uri == trashed.uri }
+                } catch (_: StorageException) {
+                    null
+                }
+                trash.put(
+                    store.trashMeta(
+                        trashed, ref.folder,
+                        listed?.sizeBytes ?: TrashMeta.UNKNOWN,
+                        listed?.modified?.toEpochMilli() ?: TrashMeta.UNKNOWN,
+                    ),
+                )
             }
         }
     }
@@ -108,25 +121,34 @@ class RecordingRepository(
      * its 30 days start now, because nobody knows when it was deleted.
      */
     private suspend fun RecordingStore.trashEntries(): List<TrashEntry> {
+        enter(this)
         val listed = listTrash()
         val known = trash.inLocation(location).associateBy { it.key }
         for (key in known.keys - listed.map { it.ref.key }.toSet()) trash.delete(key)
         return listed.map { entry ->
-            val row = known[entry.ref.key]
-                ?.takeIf { it.sizeBytes == entry.sizeBytes && it.modified == entry.modified.toEpochMilli() }
-                ?: entry.toMeta(this, FolderPath.ROOT).also { trash.put(it) }
+            val size = entry.sizeBytes
+            val modified = entry.modified.toEpochMilli()
+            val old = known[entry.ref.key]
+            val row = old?.takeIf { it.sizeBytes == size && it.modified == modified } ?: run {
+                val unchecked = old?.takeIf { it.sizeBytes == TrashMeta.UNKNOWN }
+                val origin = unchecked?.originalFolder?.let(FolderPath::parse) ?: FolderPath.ROOT
+                trashMeta(entry.ref, origin, size, modified).also { trash.put(it) }
+            }
             TrashEntry(entry, FolderPath.parse(row.originalFolder), Instant.ofEpochMilli(row.trashedAt))
         }
     }
 
-    private fun RecordingEntry.toMeta(store: RecordingStore, origin: FolderPath) = TrashMeta(
-        key = ref.key,
-        location = store.location,
-        originalFolder = origin.toString(),
-        trashedAt = now().toEpochMilli(),
-        sizeBytes = sizeBytes,
-        modified = modified.toEpochMilli(),
-    )
+    /** In the trash since now. */
+    private fun RecordingStore.trashMeta(ref: RecordingRef, origin: FolderPath, size: Long, modified: Long) =
+        TrashMeta(ref.key, location, origin.toString(), now().toEpochMilli(), size, modified)
+
+    /** Failing is safe: the trash is not trusted then, and its ages start anew next time. */
+    private suspend fun enter(store: RecordingStore) {
+        val changed = locationUncertain
+        locationUncertain = true
+        trash.enter(store.location, now().toEpochMilli(), changed)
+        locationUncertain = false
+    }
 
     private suspend fun RecordingStore.deleteAndForget(ref: RecordingRef) {
         try {
@@ -169,7 +191,10 @@ class RecordingRepository(
     private suspend fun <T> change(block: suspend (RecordingStore) -> T): T = changes.withLock {
         withContext(NonCancellable) {
             try {
-                block(currentStore())
+                val store = currentStore()
+                // Every use counts, not only those that look at the trash.
+                remember { enter(store) }
+                block(store)
             } catch (e: StorageException) {
                 throw e
             } catch (e: Exception) {

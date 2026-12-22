@@ -244,4 +244,72 @@ class RecordingRepositoryTest {
         }
         purgeAtStart { throw IllegalStateException("cannot even be opened") }
     }
+
+    /** The same folder, reached in another way, as the default location and through the picker. */
+    private fun otherWayToTheSameFolder(): RecordingStore {
+        val files = FileStore(testRoot) { Uri.Builder().scheme("content").authority("other").path(it.path).build() }
+        return object : RecordingStore by files {
+            override val location = "other"
+        }
+    }
+
+    @Test
+    fun trashedAgainThroughAnotherLocationStartsAnew() = runBlocking {
+        val direct = store
+        val folder = store.createFolder(root, "f")
+        val first = repository.moveToTrash(store.record(folder, "a"))
+        now += Duration.ofDays(39)
+        store = otherWayToTheSameFolder()
+        val restored = repository.restore(repository.listTrash().single().entry.ref)
+        repository.moveToTrash(restored)
+
+        now += Duration.ofDays(1)
+        store = direct
+        repository = RecordingRepository(db, { now }) { store } // As after a restart.
+        repository.purgeExpiredTrash()
+        val entry = repository.listTrash().single()
+        assertEquals(first, entry.entry.ref)
+        assertEquals(now.toEpochMilli(), entry.trashedAt.toEpochMilli())
+        assertEquals(folder, entry.originalFolder)
+
+        now += Duration.ofDays(30)
+        repository.purgeExpiredTrash()
+        assertEquals(0, store.listTrash().size)
+    }
+
+    @Test
+    fun aLocationThatCouldNotBeNotedCountsAsChanged() = runBlocking {
+        val direct = store
+        repository.moveToTrash(store.record(root, "a"))
+        now += Duration.ofDays(39)
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("CREATE TRIGGER fail BEFORE INSERT ON LastLocation BEGIN SELECT RAISE(ABORT, 'no'); END")
+        store = otherWayToTheSameFolder()
+        val restored = repository.restore(store.listTrash().single().ref)
+        repository.moveToTrash(restored)
+        assertFails(StorageError.FAILED) { repository.purgeExpiredTrash() }
+        sql.execSQL("DROP TRIGGER fail")
+
+        store = direct
+        repository.purgeExpiredTrash()
+        assertEquals(now.toEpochMilli(), repository.listTrash().single().trashedAt.toEpochMilli())
+    }
+
+    @Test
+    fun theOriginSurvivesWhenTheTrashCannotBeListed() = runBlocking {
+        val folder = store.createFolder(root, "f")
+        val ref = store.record(folder, "a")
+        val working = store
+        store = object : RecordingStore by working {
+            override suspend fun listTrash() = throw StorageException(StorageError.FAILED)
+        }
+        repository.moveToTrash(ref)
+        store = working
+        now += Duration.ofDays(31)
+        repository.purgeExpiredTrash()
+        val entry = repository.listTrash().single()
+        assertEquals(folder, entry.originalFolder)
+        assertEquals(now.toEpochMilli(), entry.trashedAt.toEpochMilli())
+        assertEquals(ref, repository.restore(entry.entry.ref))
+    }
 }

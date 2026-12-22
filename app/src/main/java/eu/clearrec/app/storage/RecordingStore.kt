@@ -55,7 +55,7 @@ class StorageException(val error: StorageError, cause: Throwable? = null) :
  * Names are taken as given (see `sanitizeName`). A name that is taken gets " (2)" and so on;
  * nothing is ever overwritten. The returned value holds the name actually used.
  *
- * Names starting with "." are never listed, nor are files other than `.wav`.
+ * Names that are blank or start with "." are never listed, nor are files other than `.wav`.
  */
 interface RecordingStore {
     /** Identifies the storage location. */
@@ -87,11 +87,7 @@ interface RecordingStore {
     suspend fun listTrash(): List<RecordingEntry>
 }
 
-/**
- * Held for a moment while a name is checked and taken, or a folder is found empty and deleted.
- * Shared by all stores, because two of them can point to the same folder.
- */
-internal val nameLock = Any()
+private val nameLocks = ConcurrentHashMap<String, Any>()
 
 private const val EXTENSION = ".wav"
 private const val HEADER_BYTES = 8 * 1024
@@ -116,6 +112,13 @@ abstract class TreeStore<N : Any> : RecordingStore {
 
     /** Keeps the check for a free name and the change that uses it together. */
     private val changes = Mutex()
+
+    /**
+     * Held for a moment while a name is checked and taken, or a folder is found empty and
+     * deleted. Shared by all stores of the same location, but not with others: a slow
+     * provider must not delay a recording elsewhere.
+     */
+    protected val nameLock: Any by lazy { nameLocks.computeIfAbsent(location) { Any() } }
 
     /** Null if it does not exist. */
     protected abstract fun findFolder(folder: FolderPath): N?
@@ -289,7 +292,7 @@ abstract class TreeStore<N : Any> : RecordingStore {
         return bytes.copyOf(length)
     }
 
-    private val N.isHidden get() = fileName.startsWith(".")
+    private val N.isHidden get() = fileName.isBlank() || fileName.startsWith(".")
 
     private fun require(folder: FolderPath): N = findFolder(folder)
         ?: if (folder.isRoot) createRoot() else throw FileNotFoundException(folder.toString())
