@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.R
 import eu.clearrec.app.core.AudioFormat
+import eu.clearrec.app.play.PlaybackService
 import eu.clearrec.app.storage.FolderPath
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -100,6 +101,7 @@ class RecorderService : Service() {
             return
         }
         wakeLock.acquire()
+        RecorderStateHolder.setBusy(true)
         RecorderStateHolder.set(RecorderState.Idle)
         val app = application as ClearRecApp
         val format = AudioFormat()
@@ -111,6 +113,7 @@ class RecorderService : Service() {
         }
         this.recorder = recorder
         scope.launch {
+            PlaybackService.pauseForRecording()
             val updates = launch { showChanges() }
             val end = record(recorder)
             updates.cancel()
@@ -134,6 +137,7 @@ class RecorderService : Service() {
         wakeLock.release()
         // Not if another start is already on its way.
         stopSelf(lastStartId)
+        RecorderStateHolder.setBusy(false)
         RecorderStateHolder.set(end)
     }
 

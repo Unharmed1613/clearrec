@@ -41,6 +41,18 @@ object RecorderStateHolder {
     private val _state = MutableStateFlow<RecorderState>(RecorderState.Idle)
     val state: StateFlow<RecorderState> = _state.asStateFlow()
 
+    private val _busy = MutableStateFlow(false)
+
+    /**
+     * True from before the microphone opens until the recording is complete, unlike [state] also
+     * while there is no file yet. Nothing may be played then, because it would be recorded.
+     */
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    internal fun setBusy(busy: Boolean) {
+        _busy.value = busy
+    }
+
     internal fun set(state: RecorderState) {
         _state.value = state
     }

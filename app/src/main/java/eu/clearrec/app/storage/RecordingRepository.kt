@@ -4,6 +4,7 @@ import android.util.Log
 import eu.clearrec.app.core.isExpired
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.TrashMeta
+import eu.clearrec.app.play.PositionSaver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
@@ -39,15 +40,18 @@ interface UnfinishedRecordings {
  * Recordings that are not finished are protected, see [UnfinishedRecordings]. Locks are taken in
  * this order: [changes], the location's lock in [UnfinishedRecordings], those of the store.
  *
+ * What is being played follows a rename or move, and stops when its file goes to the trash or
+ * is deleted; [PositionSaver] sees to that.
+ *
  * The file counts: once it is changed, trouble with the database is only logged.
  */
 class RecordingRepository(
     db: AppDb,
     private val unfinished: UnfinishedRecordings,
     private val now: () -> Instant = Instant::now,
+    private val positions: PositionSaver = PositionSaver(db.meta()),
     private val currentStore: suspend () -> RecordingStore,
 ) {
-    private val meta = db.meta()
     private val trash = db.trash()
 
     /** One at a time, so that nothing is purged that is just being restored. */
@@ -71,16 +75,20 @@ class RecordingRepository(
 
     /**
      * To be called before the content of a recording is replaced. Throws like the changes here
-     * if it is not finished and cannot be.
+     * if it is not finished and cannot be. Ends its playback and forgets the position, which
+     * means nothing in the new content.
      */
-    suspend fun ensureFinished(ref: RecordingRef) = change { it.withFinished(ref) {} }
+    suspend fun ensureFinished(ref: RecordingRef) = change { store ->
+        store.withFinished(ref) {}
+        remember { positions.forget(ref) }
+    }
 
     suspend fun moveToTrash(ref: RecordingRef) = change { store ->
         store.withFinished(ref) {} // See move.
         // Drops what is left of an earlier file that had the same name in the trash.
         remember { store.trashEntries() }
         store.moveToTrash(ref).also { trashed ->
-            remember { rekey(ref, trashed) }
+            remember { positions.moved(ref, trashed, stop = true) }
             remember {
                 val listed = try {
                     store.listTrash().firstOrNull { it.ref.uri == trashed.uri }
@@ -211,10 +219,10 @@ class RecordingRepository(
     private suspend fun RecordingStore.recordingsBelow(folder: FolderPath): List<RecordingRef> =
         listRecordings(folder).map { it.ref } + listFolders(folder).flatMap { recordingsBelow(folder + it) }
 
-    private suspend fun rekey(from: RecordingRef, to: RecordingRef) = meta.rekey(from.key, to.key)
+    private suspend fun rekey(from: RecordingRef, to: RecordingRef) = positions.moved(from, to)
 
     private suspend fun forget(ref: RecordingRef) {
-        remember { meta.delete(ref.key) }
+        remember { positions.forget(ref) }
         remember { trash.delete(ref.key) }
     }
 

@@ -2,9 +2,13 @@ package eu.clearrec.app
 
 import android.app.Activity
 import android.app.Application
+import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.Settings
+import eu.clearrec.app.play.PlayerConnection
+import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.Recovery
@@ -14,15 +18,24 @@ import eu.clearrec.app.storage.StoreProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 
 class ClearRecApp : Application() {
+    /** Whether the app is open or in the recents list, as opposed to closed or swiped away. */
+    val uiOpen: StateFlow<Boolean> get() = _uiOpen
+    private val _uiOpen = MutableStateFlow(false)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     val db by lazy { AppDb.open(this) }
     val stores by lazy { StoreProvider(this, Settings(this)) }
-    val recordings by lazy { RecordingRepository(db, recovery) { stores.current() } }
+    val recordings by lazy { RecordingRepository(db, recovery, positions = positions) { stores.current() } }
+    val positions by lazy { PositionSaver(db.meta()) { fileExists(it.uri) } }
+    val player by lazy { PlayerConnection(this, positions) }
     val activeRecordings by lazy { ActiveRecordings(File(filesDir, "active-recording")) }
     val recovery by lazy { Recovery(activeRecordings) { stores.at(it) } }
 
@@ -31,28 +44,60 @@ class ClearRecApp : Application() {
         RecorderService.createChannel(this)
         scope.launch { recovery.run() }
         // A location that was out of reach may be back.
-        registerActivityLifecycleCallbacks(OnForeground { scope.launch { recovery.run() } })
+        registerActivityLifecycleCallbacks(Activities({ scope.launch { recovery.run() } }, { _uiOpen.value = it }))
         scope.launch {
             purgeAtStart { recordings }
         }
     }
+
+    /** Android may have removed the activity long before, without closing the app. */
+    fun onTaskRemoved() {
+        _uiOpen.value = false
+    }
+
+    /** False also if that cannot be told. */
+    private suspend fun fileExists(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        try {
+            if (DocumentsContract.isDocumentUri(this@ClearRecApp, uri)) {
+                // Opening it might make a cloud provider download it.
+                val columns = arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                contentResolver.query(uri, columns, null, null, null)?.use { it.count > 0 } == true
+            } else {
+                contentResolver.openFileDescriptor(uri, "r")?.close() != null
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
 }
 
-/** Calls [action] whenever the first activity becomes visible. */
-private class OnForeground(private val action: () -> Unit) : Application.ActivityLifecycleCallbacks {
+/** [onForeground]: the first activity becomes visible. [onOpen]: the first is created, or the last closed. */
+private class Activities(
+    private val onForeground: () -> Unit,
+    private val onOpen: (Boolean) -> Unit,
+) : Application.ActivityLifecycleCallbacks {
+    private var existing = 0
     private var visible = 0
 
+    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+        existing++
+        onOpen(true)
+    }
+
+    override fun onActivityDestroyed(activity: Activity) {
+        // Otherwise it comes back, for example after the screen was turned.
+        if (--existing == 0 && activity.isFinishing) onOpen(false)
+    }
+
     override fun onActivityStarted(activity: Activity) {
-        if (visible++ == 0) action()
+        if (visible++ == 0) onForeground()
     }
 
     override fun onActivityStopped(activity: Activity) {
         visible--
     }
 
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
     override fun onActivityResumed(activity: Activity) = Unit
     override fun onActivityPaused(activity: Activity) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
-    override fun onActivityDestroyed(activity: Activity) = Unit
 }

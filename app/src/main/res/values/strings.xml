@@ -8,4 +8,6 @@
     <string name="action_resume">Resume</string>
     <string name="action_stop">Stop</string>
     <string name="channel_recording">Ongoing recording</string>
+    <string name="skip_back">Back 10 seconds</string>
+    <string name="skip_forward">Forward 10 seconds</string>
 </resources>

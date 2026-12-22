@@ -7,4 +7,6 @@
     <string name="action_resume">Fortsetzen</string>
     <string name="action_stop">Stopp</string>
     <string name="channel_recording">Laufende Aufnahme</string>
+    <string name="skip_back">10 Sekunden zurück</string>
+    <string name="skip_forward">10 Sekunden vor</string>
 </resources>

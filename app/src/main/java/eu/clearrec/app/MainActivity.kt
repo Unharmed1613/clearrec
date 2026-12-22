@@ -7,6 +7,7 @@ import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -14,12 +15,20 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -28,8 +37,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
+import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.ui.theme.ClearRecTheme
 import eu.clearrec.app.ui.theme.LocalClearColors
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -76,6 +88,47 @@ private fun RecorderTestScreen() {
         }
         Text(state.summary(), color = LocalClearColors.current.body)
         Text(rescued.joinToString { "Rescued: ${it.name}" }, color = LocalClearColors.current.body)
+        PlayerTestControls(app, state)
+    }
+}
+
+/** Temporary as well. */
+@Composable
+private fun PlayerTestControls(app: ClearRecApp, recorder: RecorderState) {
+    val scope = rememberCoroutineScope()
+    val player by app.player.state.collectAsStateWithLifecycle()
+    var changes by remember { mutableIntStateOf(0) }
+    val finished = recorder is RecorderState.Finished
+    val recordings by produceState(emptyList<RecordingEntry>(), changes, finished) {
+        value = runCatching { app.stores.current().listRecordings(FolderPath.ROOT) }.getOrDefault(emptyList())
+    }
+    fun change(action: suspend () -> Unit) {
+        scope.launch {
+            runCatching { action() }.onFailure { Log.w("TestScreen", it) }
+            changes++
+        }
+    }
+
+    Text(
+        "Player ${player.ref?.name}, ${player.positionMs} of ${player.durationMs}, playing ${player.isPlaying}",
+        color = LocalClearColors.current.body,
+    )
+    player.error?.let { Button(app.player::acknowledgeError) { Text("${it.problem}: ${it.ref.name}") } }
+    Row {
+        Button({ app.player.skip(-10_000) }) { Text("-10") }
+        Button(app.player::toggle) { Text("Toggle") }
+        Button({ app.player.skip(10_000) }) { Text("+10") }
+        Button({ changes++ }) { Text("List") }
+    }
+    LazyColumn {
+        items(recordings) {
+            Text("${it.ref.name}, ${it.durationMs}", color = LocalClearColors.current.body)
+            Row {
+                Button({ app.player.play(it.ref) }) { Text("Play") }
+                Button({ change { app.recordings.rename(it.ref, it.ref.name + "x") } }) { Text("Rename") }
+                Button({ change { app.recordings.moveToTrash(it.ref) } }) { Text("Trash") }
+            }
+        }
     }
 }
 
