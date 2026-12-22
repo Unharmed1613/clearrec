@@ -5,6 +5,9 @@ import androidx.room.Room
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.RecordingMeta
 import eu.clearrec.app.data.TrashMeta
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -57,7 +60,7 @@ class RecordingRepositoryTest {
             repository.listTrash().single())
         assertEquals(moved, repository.restore(trashed))
         assertEquals(42L, position(moved))
-        assertEquals(0, db.trash().all().size)
+        assertEquals(0, db.trash().inLocation(store.location).size)
         repository.delete(moved)
         assertNull(position(moved))
     }
@@ -105,7 +108,7 @@ class RecordingRepositoryTest {
         repository.purgeExpiredTrash()
         assertEquals(listOf("young"), store.listTrash().map { it.ref.name })
         assertNull(position(old))
-        assertEquals(1, db.trash().all().size)
+        assertEquals(1, db.trash().inLocation(store.location).size)
     }
 
     @Test
@@ -140,6 +143,105 @@ class RecordingRepositoryTest {
         store = FileStore(other, Uri::fromFile)
         repository.delete(repository.moveToTrash(store.record(root, "a")))
         store = first
-        assertEquals(listOf(trashed.uri.toString()), db.trash().all().map(TrashMeta::key))
+        assertEquals(listOf(trashed.uri.toString()), db.trash().inLocation(store.location).map(TrashMeta::key))
+    }
+
+    /** The uri only names a place; what lies there may be another file by now. */
+    @Test
+    fun aLaterFileDoesNotInheritTheAgeOfAVanishedOne() = runBlocking {
+        val vanished = repository.moveToTrash(store.record(store.createFolder(root, "f"), "a"))
+        shell("rm ${testRoot.path}/.trash/a.wav")
+        now += Duration.ofDays(31)
+        val later = store.moveToTrash(store.record(root, "a"))
+        assertEquals(vanished.uri, later.uri)
+        repository.purgeExpiredTrash()
+        val entry = repository.listTrash().single()
+        assertEquals(later, entry.entry.ref)
+        assertEquals(root, entry.originalFolder)
+        assertEquals(now.toEpochMilli(), entry.trashedAt.toEpochMilli())
+    }
+
+    @Test
+    fun entriesOfVanishedFilesAreDropped() = runBlocking {
+        repository.moveToTrash(store.record(root, "a"))
+        val missing = repository.moveToTrash(store.record(root, "b"))
+        shell("rm ${testRoot.path}/.trash/a.wav ${testRoot.path}/.trash/b.wav")
+        assertFails(StorageError.NOT_FOUND) { repository.delete(missing) }
+        assertNull(db.trash().get(missing.uri.toString()))
+        assertEquals(1, db.trash().inLocation(store.location).size)
+        assertEquals(0, repository.listTrash().size)
+        assertEquals(0, db.trash().inLocation(store.location).size)
+    }
+
+    @Test
+    fun entriesSurviveAFailedListing() = runBlocking {
+        val trashed = repository.moveToTrash(store.record(root, "a"))
+        val working = store
+        store = object : RecordingStore by working {
+            override suspend fun listTrash() = throw StorageException(StorageError.FAILED)
+        }
+        assertFails(StorageError.FAILED) { repository.purgeExpiredTrash() }
+        store = working
+        assertEquals(listOf(trashed.uri.toString()), db.trash().inLocation(store.location).map(TrashMeta::key))
+    }
+
+    @Test
+    fun folderRenameLeavesTheTrashOfOtherLocationsAlone() = runBlocking {
+        val first = store
+        repository.moveToTrash(store.record(store.createFolder(root, "f"), "a"))
+        store = FileStore(File(testRoot, "other"), Uri::fromFile)
+        repository.renameFolder(store.createFolder(root, "f"), "g")
+        store = first
+        assertEquals(FolderPath("f"), repository.listTrash().single().originalFolder)
+    }
+
+    @Test
+    fun aRecordingBeingRestoredIsNotPurged() = runBlocking {
+        val trashed = repository.moveToTrash(store.record(root, "a"))
+        now += Duration.ofDays(31)
+        val working = store
+        val restoring = CompletableDeferred<Unit>()
+        val go = CompletableDeferred<Unit>()
+        store = object : RecordingStore by working {
+            override suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath): RecordingRef {
+                restoring.complete(Unit)
+                go.await()
+                return working.restoreFromTrash(trashRef, target)
+            }
+        }
+        val restore = async { repository.restore(trashed) }
+        restoring.await()
+        val purge = async { repository.purgeExpiredTrash() }
+        delay(500)
+        go.complete(Unit)
+        val restored = restore.await()
+        purge.await()
+        assertEquals(restored, working.listRecordings(root).single().ref)
+    }
+
+    @Test
+    fun aBrokenDatabaseHidesNoFileChangeAndDoesNotStopTheStart() = runBlocking {
+        val name = "broken-test.db"
+        val path = context.getDatabasePath(name)
+        assertTrue(path.mkdirs())
+        val broken = Room.databaseBuilder(context, AppDb::class.java, name).build()
+        try {
+            val repository = RecordingRepository(broken, { now }) { store }
+            val folder = store.createFolder(root, "f")
+            val moved = repository.move(store.record(root, "a"), folder)
+            assertEquals(moved, store.listRecordings(folder).single().ref)
+            val renamed = repository.rename(moved, "b")
+            val trashed = repository.moveToTrash(renamed)
+            assertEquals(trashed, store.listTrash().single().ref)
+            assertFails(StorageError.FAILED) { repository.listTrash() }
+            purgeAtStart { repository }
+            assertEquals(1, store.listTrash().size)
+            assertEquals("b", repository.restore(trashed).name)
+            assertEquals(FolderPath("g"), repository.renameFolder(folder, "g"))
+        } finally {
+            broken.close()
+            path.deleteRecursively()
+        }
+        purgeAtStart { throw IllegalStateException("cannot even be opened") }
     }
 }

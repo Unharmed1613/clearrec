@@ -3,6 +3,7 @@ package eu.clearrec.app.storage
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import eu.clearrec.app.data.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,7 +13,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
+private const val TAG = "StoreProvider"
 private const val READ_WRITE = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
 /** Why the default location stands in for the chosen folder. */
@@ -30,7 +33,8 @@ class StoreProvider(context: Context, private val settings: Settings) {
     private val lock = Mutex()
     private var chosen: Pair<Uri, SafStore>? = null
 
-    private var unreachable = false
+    /** What was reported last, so that it is reported only once. */
+    private var known: LocationProblem? = null
 
     private val _locationProblem = MutableStateFlow<LocationProblem?>(null)
 
@@ -48,10 +52,13 @@ class StoreProvider(context: Context, private val settings: Settings) {
             ?: SafStore(resolver, tree).also { chosen = tree to it }
         when {
             !holdsGrant(tree) -> {
-                settings.setStorageTreeUri(null)
                 release(tree) // Half a grant may be left.
-                unreachable = false
-                _locationProblem.value = LocationProblem.ACCESS_LOST
+                report(LocationProblem.ACCESS_LOST)
+                try {
+                    settings.setStorageTreeUri(null)
+                } catch (e: IOException) {
+                    Log.w(TAG, "Lost folder is still in the settings", e)
+                }
                 default
             }
             store.isReachable() -> {
@@ -59,8 +66,7 @@ class StoreProvider(context: Context, private val settings: Settings) {
                 store
             }
             else -> {
-                if (!unreachable) _locationProblem.value = LocationProblem.UNREACHABLE
-                unreachable = true
+                report(LocationProblem.UNREACHABLE)
                 default
             }
         }
@@ -68,7 +74,8 @@ class StoreProvider(context: Context, private val settings: Settings) {
 
     /**
      * [tree] is the picker's answer, null means back to the default. Throws [StorageException]
-     * if the provider of the folder grants no lasting access; the location then stays as it was.
+     * if the provider of the folder grants no lasting access or the choice cannot be saved; the
+     * location then stays as it was.
      */
     suspend fun choose(tree: Uri?) = locked {
         val previous = settings.storageTreeUri.first()
@@ -77,14 +84,24 @@ class StoreProvider(context: Context, private val settings: Settings) {
         } catch (e: SecurityException) {
             throw StorageException(StorageError.NO_ACCESS, e)
         }
-        settings.setStorageTreeUri(tree)
+        try {
+            settings.setStorageTreeUri(tree)
+        } catch (e: IOException) {
+            if (tree != null && tree != previous) release(tree)
+            throw e
+        }
         if (previous != null && previous != tree) release(previous)
-        unreachable = false
+        known = null
         _locationProblem.value = null
     }
 
+    private fun report(problem: LocationProblem) {
+        if (known != problem) _locationProblem.value = problem
+        known = problem
+    }
+
     private fun reachableAgain() {
-        unreachable = false
+        known = null
         _locationProblem.compareAndSet(LocationProblem.UNREACHABLE, null)
     }
 
@@ -100,5 +117,13 @@ class StoreProvider(context: Context, private val settings: Settings) {
     }
 
     private suspend fun <T> locked(block: suspend () -> T): T =
-        withContext(Dispatchers.IO) { lock.withLock { block() } }
+        withContext(Dispatchers.IO) {
+            try {
+                lock.withLock { block() }
+            } catch (e: StorageException) {
+                throw e
+            } catch (e: IOException) {
+                throw StorageException(StorageError.FAILED, e)
+            }
+        }
 }

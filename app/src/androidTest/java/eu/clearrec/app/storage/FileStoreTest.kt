@@ -1,11 +1,14 @@
 package eu.clearrec.app.storage
 
 import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
 
 class FileStoreTest : RecordingStoreContract() {
     override fun openStore() = FileStore(testRoot, Uri::fromFile)
@@ -62,5 +65,23 @@ class FileStoreTest : RecordingStoreContract() {
         } finally {
             store.delete(ref)
         }
+    }
+
+    @Test
+    fun cancellationDoesNotHideANewRecording() = runBlocking {
+        val reached = CountDownLatch(1)
+        val go = CountDownLatch(1)
+        val slow = FileStore(testRoot) {
+            reached.countDown()
+            go.await()
+            Uri.fromFile(it)
+        }
+        var ref: RecordingRef? = null
+        val job = launch(Dispatchers.Default) { ref = slow.createRecording(FolderPath.ROOT, "a") }
+        reached.await()
+        job.cancel()
+        go.countDown()
+        job.join()
+        assertEquals("a", ref?.name)
     }
 }

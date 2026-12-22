@@ -4,7 +4,7 @@ import android.app.Application
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.Settings
 import eu.clearrec.app.storage.RecordingRepository
-import eu.clearrec.app.storage.StorageException
+import eu.clearrec.app.storage.purgeAtStart
 import eu.clearrec.app.storage.StoreProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,11 +21,7 @@ class ClearRecApp : Application() {
     override fun onCreate() {
         super.onCreate()
         scope.launch {
-            try {
-                recordings.purgeExpiredTrash()
-            } catch (_: StorageException) {
-                // Tried again at the next start.
-            }
+            purgeAtStart { recordings }
         }
     }
 }

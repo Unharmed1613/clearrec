@@ -8,6 +8,7 @@ import eu.clearrec.app.core.uniqueName
 import eu.clearrec.app.core.wavDurationMs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -57,6 +58,9 @@ class StorageException(val error: StorageError, cause: Throwable? = null) :
  * Names starting with "." are never listed, nor are files other than `.wav`.
  */
 interface RecordingStore {
+    /** Identifies the storage location. */
+    val location: String
+
     suspend fun listFolders(folder: FolderPath): List<String>
     suspend fun listRecordings(folder: FolderPath): List<RecordingEntry>
     suspend fun createFolder(parent: FolderPath, name: String): FolderPath
@@ -65,9 +69,10 @@ interface RecordingStore {
     /** False if the folder is not empty; it may hold files the app does not list. */
     suspend fun deleteFolder(folder: FolderPath): Boolean
 
+    /** Not interrupted by cancellation, so the caller always learns of the new file. */
     suspend fun createRecording(folder: FolderPath, name: String): RecordingRef
 
-    /** Opened as "rw", without truncating. */
+    /** Opened as "rw", without truncating. The caller always gets the descriptor and closes it. */
     suspend fun openWrite(ref: RecordingRef): ParcelFileDescriptor
     suspend fun openRead(ref: RecordingRef): ParcelFileDescriptor
     suspend fun rename(ref: RecordingRef, newName: String): RecordingRef
@@ -77,8 +82,16 @@ interface RecordingStore {
     suspend fun delete(ref: RecordingRef)
     suspend fun moveToTrash(ref: RecordingRef): RecordingRef
     suspend fun restoreFromTrash(trashRef: RecordingRef, target: FolderPath): RecordingRef
+
+    /** Complete, or it fails. */
     suspend fun listTrash(): List<RecordingEntry>
 }
+
+/**
+ * Held for a moment while a name is checked and taken, or a folder is found empty and deleted.
+ * Shared by all stores, because two of them can point to the same folder.
+ */
+internal val nameLock = Any()
 
 private const val EXTENSION = ".wav"
 private const val HEADER_BYTES = 8 * 1024
@@ -108,6 +121,8 @@ abstract class TreeStore<N : Any> : RecordingStore {
     protected abstract fun findFolder(folder: FolderPath): N?
     protected abstract fun createRoot(): N
     protected abstract fun findFile(ref: RecordingRef, folder: N): N
+
+    /** All of them, or it throws. */
     protected abstract fun children(folder: N): List<N>
     protected abstract fun create(folder: N, fileName: String, isFolder: Boolean): N?
     protected abstract fun rename(node: N, folder: N, fileName: String): N?
@@ -132,7 +147,11 @@ abstract class TreeStore<N : Any> : RecordingStore {
     override suspend fun listRecordings(folder: FolderPath) = io { recordings(folder) }
 
     override suspend fun listTrash() = io {
-        if (findFolder(TRASH) == null) emptyList() else recordings(TRASH)
+        when {
+            findFolder(TRASH) != null -> recordings(TRASH)
+            isReachable() -> emptyList()
+            else -> throw StorageException(StorageError.LOCATION_GONE)
+        }
     }
 
     override suspend fun createFolder(parent: FolderPath, name: String) = change {
@@ -153,7 +172,7 @@ abstract class TreeStore<N : Any> : RecordingStore {
     }
 
     // Not under the lock: a long copy must not delay the start of a recording.
-    override suspend fun createRecording(folder: FolderPath, name: String) = io {
+    override suspend fun createRecording(folder: FolderPath, name: String) = uncancelled {
         val parent = require(folder)
         val created = firstFree(name, parent.names(EXTENSION), EXTENSION) {
             create(parent, it, isFolder = false)
@@ -161,9 +180,9 @@ abstract class TreeStore<N : Any> : RecordingStore {
         ref(folder, created)
     }
 
-    override suspend fun openWrite(ref: RecordingRef) = io { open(node(ref), writable = true) }
+    override suspend fun openWrite(ref: RecordingRef) = uncancelled { open(node(ref), writable = true) }
 
-    override suspend fun openRead(ref: RecordingRef) = io { open(node(ref), writable = false) }
+    override suspend fun openRead(ref: RecordingRef) = uncancelled { open(node(ref), writable = false) }
 
     override suspend fun rename(ref: RecordingRef, newName: String) = change {
         if (newName == ref.name) return@change ref
@@ -200,7 +219,9 @@ abstract class TreeStore<N : Any> : RecordingStore {
         val from = require(ref.folder)
         val to = require(target)
         val file = findFile(ref, from)
-        return ref(target, firstFree(ref.name, to.names(EXTENSION), EXTENSION) { move(file, from, to, it) })
+        // Kept as it is written, ".WAV" would otherwise be a rename.
+        val extension = file.fileName.takeLast(EXTENSION.length)
+        return ref(target, firstFree(ref.name, to.names(EXTENSION), extension) { move(file, from, to, it) })
     }
 
     private fun relabel(node: N, folder: N, wanted: String, extension: String): N {
@@ -217,6 +238,7 @@ abstract class TreeStore<N : Any> : RecordingStore {
 
     /** [attempt] returns null if the name turns out to be taken by something not listed. */
     private fun firstFree(wanted: String, taken: Set<String>, extension: String, attempt: (String) -> N?): N {
+        require(wanted.isNotBlank() && wanted != "." && wanted != ".." && '/' !in wanted) { "Not a name: $wanted" }
         val used = taken.toMutableSet()
         repeat(MAX_NAME_ATTEMPTS) {
             val name = uniqueName(wanted, used)
@@ -277,7 +299,13 @@ abstract class TreeStore<N : Any> : RecordingStore {
     private fun ref(folder: FolderPath, file: N) =
         RecordingRef(folder, file.fileName.dropLast(EXTENSION.length), file.uri)
 
-    private suspend fun <T> change(block: () -> T): T = changes.withLock { io(block) }
+    private suspend fun <T> change(block: () -> T): T = changes.withLock { uncancelled(block) }
+
+    /**
+     * Switching back from another dispatcher drops the result if the caller was cancelled
+     * meanwhile. Within [NonCancellable] it does not.
+     */
+    private suspend fun <T> uncancelled(block: () -> T): T = withContext(NonCancellable) { io(block) }
 
     private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) {
         try {

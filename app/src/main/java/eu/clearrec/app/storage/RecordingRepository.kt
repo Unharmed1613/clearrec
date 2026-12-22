@@ -1,17 +1,25 @@
 package eu.clearrec.app.storage
 
+import android.util.Log
 import eu.clearrec.app.core.isExpired
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.TrashMeta
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
+
+private const val TAG = "RecordingRepository"
 
 data class TrashEntry(val entry: RecordingEntry, val originalFolder: FolderPath, val trashedAt: Instant)
 
 /**
  * Changes to recordings that also carry along what the database knows about them, because a
  * recording's uri changes with its name and folder. Throws [StorageException].
+ *
+ * The file counts: once it is changed, trouble with the database is only logged.
  */
 class RecordingRepository(
     db: AppDb,
@@ -21,81 +29,113 @@ class RecordingRepository(
     private val meta = db.meta()
     private val trash = db.trash()
 
+    /** One at a time, so that nothing is purged that is just being restored. */
+    private val changes = Mutex()
+
     suspend fun rename(ref: RecordingRef, newName: String) = change { store ->
-        store.rename(ref, newName).also { rekey(ref, it) }
+        store.rename(ref, newName).also { remember { rekey(ref, it) } }
     }
 
     suspend fun move(ref: RecordingRef, target: FolderPath) = change { store ->
-        store.move(ref, target).also { rekey(ref, it) }
+        store.move(ref, target).also { remember { rekey(ref, it) } }
     }
 
     /** Permanent; also for recordings in the trash. */
-    suspend fun delete(ref: RecordingRef) = change { store ->
-        store.delete(ref)
-        forget(ref)
-    }
+    suspend fun delete(ref: RecordingRef) = change { it.deleteAndForget(ref) }
 
     suspend fun moveToTrash(ref: RecordingRef) = change { store ->
-        store.moveToTrash(ref).also {
-            trash.put(TrashMeta(it.key, ref.folder.toString(), now().toEpochMilli()))
-            rekey(ref, it)
+        // Drops what is left of an earlier file that had the same name in the trash.
+        remember { store.trashEntries() }
+        store.moveToTrash(ref).also { trashed ->
+            remember { rekey(ref, trashed) }
+            remember {
+                store.listTrash().firstOrNull { it.ref.uri == trashed.uri }
+                    ?.let { trash.put(it.toMeta(store, ref.folder)) }
+            }
         }
     }
 
     /** Back to the original folder, which is created again if it is gone. */
     suspend fun restore(trashRef: RecordingRef) = change { store ->
-        val origin = trash.get(trashRef.key)?.originalFolder.orEmpty()
-        val target = store.ensureFolder(FolderPath.parse(origin))
-        store.restoreFromTrash(trashRef, target).also {
-            trash.delete(trashRef.key)
-            rekey(trashRef, it)
+        var origin = FolderPath.ROOT
+        remember {
+            store.trashEntries().firstOrNull { it.entry.ref.uri == trashRef.uri }?.let { origin = it.originalFolder }
+        }
+        store.restoreFromTrash(trashRef, store.ensureFolder(origin)).also {
+            remember { trash.delete(trashRef.key) }
+            remember { rekey(trashRef, it) }
         }
     }
 
     suspend fun renameFolder(folder: FolderPath, newName: String) = change { store ->
         val before = store.recordingsBelow(folder)
-        val renamed = store.renameFolder(folder, newName)
-        for (entry in trash.all()) {
-            val origin = FolderPath.parse(entry.originalFolder).rebased(folder, renamed) ?: continue
-            trash.put(entry.copy(originalFolder = origin.toString()))
+        store.renameFolder(folder, newName).also { renamed ->
+            remember {
+                for (entry in trash.inLocation(store.location)) {
+                    val origin = FolderPath.parse(entry.originalFolder).rebased(folder, renamed) ?: continue
+                    trash.put(entry.copy(originalFolder = origin.toString()))
+                }
+            }
+            remember {
+                val after = store.recordingsBelow(renamed).associateBy { it.folder to it.name }
+                for (ref in before) {
+                    after[ref.folder.rebased(folder, renamed) to ref.name]?.let { rekey(ref, it) }
+                }
+            }
         }
-        val after = try {
-            store.recordingsBelow(renamed).associateBy { it.folder to it.name }
-        } catch (_: StorageException) {
-            // The folder is renamed; only the playback positions are lost.
-            emptyMap()
-        }
-        for (ref in before) {
-            after[ref.folder.rebased(folder, renamed) to ref.name]?.let { rekey(ref, it) }
-        }
-        renamed
     }
 
-    /**
-     * A recording without a [TrashMeta], as after a reinstallation, belongs to the root, and
-     * its 30 days start now: nobody knows when it was deleted.
-     */
     suspend fun listTrash(): List<TrashEntry> = change { it.trashEntries() }
-
-    private suspend fun RecordingStore.trashEntries(): List<TrashEntry> = listTrash().map { entry ->
-        val key = entry.ref.key
-        // Not overwriting: the recording may be on its way into the trash right now.
-        val known = trash.get(key)
-            ?: TrashMeta(key, FolderPath.ROOT.toString(), now().toEpochMilli())
-                .also { trash.putIfAbsent(it) }.let { trash.get(key) ?: it }
-        TrashEntry(entry, FolderPath.parse(known.originalFolder), Instant.ofEpochMilli(known.trashedAt))
-    }
 
     /** Files that cannot be deleted stay and are tried again next time. */
     suspend fun purgeExpiredTrash() = change { store ->
         for (item in store.trashEntries()) {
-            if (!isExpired(item.trashedAt, now())) continue
+            val ref = item.entry.ref
+            val trashedAt = trash.get(ref.key)?.trashedAt ?: continue
+            if (!isExpired(Instant.ofEpochMilli(trashedAt), now())) continue
             try {
-                store.delete(item.entry.ref)
-                forget(item.entry.ref)
-            } catch (_: StorageException) {
+                store.deleteAndForget(ref)
+            } catch (e: StorageException) {
+                Log.w(TAG, "Expired recording stays in the trash", e)
             }
         }
+    }
+
+    /**
+     * The trash of this location, with the database brought in line. An entry only counts for
+     * the very file it was made for: a later file of the same name must not inherit its age.
+     * A recording without a valid entry, as after a reinstallation, belongs to the root, and
+     * its 30 days start now, because nobody knows when it was deleted.
+     */
+    private suspend fun RecordingStore.trashEntries(): List<TrashEntry> {
+        val listed = listTrash()
+        val known = trash.inLocation(location).associateBy { it.key }
+        for (key in known.keys - listed.map { it.ref.key }.toSet()) trash.delete(key)
+        return listed.map { entry ->
+            val row = known[entry.ref.key]
+                ?.takeIf { it.sizeBytes == entry.sizeBytes && it.modified == entry.modified.toEpochMilli() }
+                ?: entry.toMeta(this, FolderPath.ROOT).also { trash.put(it) }
+            TrashEntry(entry, FolderPath.parse(row.originalFolder), Instant.ofEpochMilli(row.trashedAt))
+        }
+    }
+
+    private fun RecordingEntry.toMeta(store: RecordingStore, origin: FolderPath) = TrashMeta(
+        key = ref.key,
+        location = store.location,
+        originalFolder = origin.toString(),
+        trashedAt = now().toEpochMilli(),
+        sizeBytes = sizeBytes,
+        modified = modified.toEpochMilli(),
+    )
+
+    private suspend fun RecordingStore.deleteAndForget(ref: RecordingRef) {
+        try {
+            delete(ref)
+        } catch (e: StorageException) {
+            if (e.error == StorageError.NOT_FOUND) forget(ref)
+            throw e
+        }
+        forget(ref)
     }
 
     private suspend fun RecordingStore.ensureFolder(folder: FolderPath): FolderPath =
@@ -110,13 +150,42 @@ class RecordingRepository(
     private suspend fun rekey(from: RecordingRef, to: RecordingRef) = meta.rekey(from.key, to.key)
 
     private suspend fun forget(ref: RecordingRef) {
-        meta.delete(ref.key)
-        trash.delete(ref.key)
+        remember { meta.delete(ref.key) }
+        remember { trash.delete(ref.key) }
     }
 
     private val RecordingRef.key get() = uri.toString()
 
+    /** For what must not hide the result of a file change. */
+    private suspend fun remember(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            Log.w(TAG, "Database entry not updated", e)
+        }
+    }
+
     /** Leaving the screen must not separate a change from its database entry. */
-    private suspend fun <T> change(block: suspend (RecordingStore) -> T): T =
-        withContext(NonCancellable) { block(currentStore()) }
+    private suspend fun <T> change(block: suspend (RecordingStore) -> T): T = changes.withLock {
+        withContext(NonCancellable) {
+            try {
+                block(currentStore())
+            } catch (e: StorageException) {
+                throw e
+            } catch (e: Exception) {
+                throw StorageException(StorageError.FAILED, e)
+            }
+        }
+    }
+}
+
+/** Whatever goes wrong here must not keep the app from starting. */
+suspend fun purgeAtStart(recordings: () -> RecordingRepository) {
+    try {
+        recordings().purgeExpiredTrash()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "Trash not purged, tried again at the next start", e)
+    }
 }

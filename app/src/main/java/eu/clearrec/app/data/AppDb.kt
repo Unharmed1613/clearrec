@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
@@ -18,11 +16,18 @@ import androidx.room.Upsert
 data class RecordingMeta(@PrimaryKey val key: String, val playbackPositionMs: Long)
 
 /**
- * Where a recording in the trash came from; [key] is its uri in the trash. The uri, not the
- * name, because every storage location has its own trash.
+ * Where a recording in the trash came from; [key] is its uri in the trash of [location].
+ * [sizeBytes] and [modified] tell whether that uri still means the same file.
  */
 @Entity
-data class TrashMeta(@PrimaryKey val key: String, val originalFolder: String, val trashedAt: Long)
+data class TrashMeta(
+    @PrimaryKey val key: String,
+    val location: String,
+    val originalFolder: String,
+    val trashedAt: Long,
+    val sizeBytes: Long,
+    val modified: Long,
+)
 
 @Dao
 abstract class MetaDao {
@@ -47,17 +52,14 @@ abstract class MetaDao {
 
 @Dao
 interface TrashDao {
-    @Query("SELECT * FROM TrashMeta")
-    suspend fun all(): List<TrashMeta>
+    @Query("SELECT * FROM TrashMeta WHERE location = :location")
+    suspend fun inLocation(location: String): List<TrashMeta>
 
     @Query("SELECT * FROM TrashMeta WHERE `key` = :key")
     suspend fun get(key: String): TrashMeta?
 
     @Upsert
     suspend fun put(meta: TrashMeta)
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun putIfAbsent(meta: TrashMeta)
 
     @Query("DELETE FROM TrashMeta WHERE `key` = :key")
     suspend fun delete(key: String)

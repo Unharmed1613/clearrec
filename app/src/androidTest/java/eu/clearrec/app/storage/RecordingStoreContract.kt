@@ -1,12 +1,16 @@
 package eu.clearrec.app.storage
 
+import android.net.Uri
 import eu.clearrec.app.core.AudioFormat
 import eu.clearrec.app.core.wavHeader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -191,5 +195,46 @@ abstract class RecordingStoreContract {
         store.record(inner, "x")
         assertEquals(FolderPath("c 🎤"), store.renameFolder(outer, "c 🎤"))
         assertEquals(setOf("x"), store.names(FolderPath("c 🎤", "b")))
+    }
+
+    @Test
+    fun namesThatLeadElsewhereAreRejected() = runBlocking {
+        val ref = store.record(root, "a")
+        for (name in listOf("../b", "x/y", "..", ".", " ")) {
+            assertFails(StorageError.FAILED) { store.createRecording(root, name) }
+            assertFails(StorageError.FAILED) { store.rename(ref, name) }
+            assertFails(StorageError.FAILED) { store.createFolder(root, name) }
+        }
+        assertEquals(setOf("a"), store.names())
+        assertEquals(emptyList<String>(), store.listFolders(root))
+    }
+
+    @Test
+    fun upperCaseExtensionDoesNotCollideWithItself() = runBlocking {
+        val folder = store.createFolder(root, "f")
+        File(testRoot, "a.WAV").writeBytes(ByteArray(500))
+        assertEquals("a", store.move(store.listRecordings(root).single().ref, folder).name)
+        assertEquals(setOf("a"), store.names(folder))
+    }
+
+    @Test
+    fun referencesOfAnotherLocationAreNotFound() = runBlocking {
+        store.record(root, "a")
+        val foreign = RecordingRef(root, "a", Uri.parse("content://elsewhere/recordings/a.wav"))
+        assertFails(StorageError.NOT_FOUND) { store.delete(foreign) }
+        assertFails(StorageError.NOT_FOUND) { store.openRead(foreign) }
+        assertEquals(setOf("a"), store.names())
+    }
+
+    @Test
+    fun creatingAndRenamingAtTheSameTimeLosesNothing() = runBlocking {
+        repeat(20) { round ->
+            val ref = store.record(root, "old $round", ms = 100)
+            val renamed = async(Dispatchers.IO) { store.rename(ref, "new $round") }
+            val created = async(Dispatchers.IO) { store.createRecording(root, "new $round") }
+            assertNotEquals(created.await().name, renamed.await().name)
+        }
+        assertEquals(40, store.names().size)
+        assertEquals(20, store.listRecordings(root).count { it.durationMs == 100L })
     }
 }

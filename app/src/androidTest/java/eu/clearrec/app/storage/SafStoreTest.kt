@@ -1,6 +1,9 @@
 package eu.clearrec.app.storage
 
+import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
+import android.provider.DocumentsContract
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -38,18 +41,18 @@ open class SafStoreTest : RecordingStoreContract() {
 /** A provider that cannot move, so the store has to copy. */
 class SafStoreCopyTest : SafStoreTest() {
     private var interrupted = false
+    private var answersNull = false
 
     override fun safStore(tree: Uri) = object : SafStore(context.contentResolver, tree) {
-        override fun moveDocument(source: Uri, from: Uri, to: Uri): Uri? = throw UnsupportedOperationException()
+        override fun moveDocument(source: Uri, from: Uri, to: Uri): Uri? =
+            if (answersNull) null else throw UnsupportedOperationException()
 
         override fun copy(input: InputStream, output: OutputStream): Long {
             if (!interrupted) return super.copy(input, output)
-            output.write(input.readNBytesCompat(1000))
+            output.write(ByteArray(1000).also { input.read(it) })
             throw IOException("Interrupted")
         }
     }
-
-    private fun InputStream.readNBytesCompat(count: Int) = ByteArray(count).also { read(it) }
 
     @Test
     fun failedCopyKeepsTheSourceAndLeavesNothingBehind() = runBlocking {
@@ -60,5 +63,55 @@ class SafStoreCopyTest : SafStoreTest() {
         assertFails(StorageError.FAILED) { store.move(ref, folder) }
         assertEquals(emptySet<String>(), store.names(folder))
         assertArrayEquals(content, store.bytes(ref))
+    }
+
+    /** The name is taken in the target, so the store renames before it tries to move. */
+    @Test
+    fun failedMoveTakesTheNewNameBack() = runBlocking {
+        val folder = store.createFolder(FolderPath.ROOT, "f")
+        store.record(folder, "a", ms = 100)
+        val ref = store.record(FolderPath.ROOT, "a", ms = 200)
+        for (answer in listOf(false, true)) {
+            answersNull = answer
+            interrupted = true
+            assertFails(StorageError.FAILED) { store.move(ref, folder) }
+            assertEquals(ref, store.listRecordings(FolderPath.ROOT).single().ref)
+        }
+        interrupted = false
+        val moved = store.move(ref, folder)
+        assertEquals("a (2)", moved.name)
+        assertEquals(200L, store.listRecordings(folder).single { it.ref == moved }.durationMs)
+        assertEquals(emptySet<String>(), store.names())
+    }
+}
+
+/** A provider that first answers with an incomplete listing. */
+class SafStoreLoadingTest : SafStoreTest() {
+    private var incompleteAnswers = 0
+    private var error: String? = null
+
+    override fun safStore(tree: Uri) = object : SafStore(context.contentResolver, tree) {
+        override fun extras(cursor: Cursor) = Bundle().apply {
+            putBoolean(DocumentsContract.EXTRA_LOADING, incompleteAnswers-- > 0)
+            putString(DocumentsContract.EXTRA_ERROR, error)
+        }
+    }
+
+    @Test
+    fun anIncompleteListingDoesNotCountAsEmpty() = runBlocking {
+        val folder = store.createFolder(FolderPath.ROOT, "f")
+        store.moveToTrash(store.record(FolderPath.ROOT, "a"))
+        incompleteAnswers = 1000
+        assertFails(StorageError.FAILED) { store.deleteFolder(folder) }
+        assertFails(StorageError.FAILED) { store.listTrash() }
+        incompleteAnswers = 0
+        error = "Offline"
+        assertFails(StorageError.FAILED) { store.deleteFolder(folder) }
+        assertFails(StorageError.FAILED) { store.listTrash() }
+        error = null
+        incompleteAnswers = 2
+        assertEquals(1, store.listTrash().size)
+        assertEquals(listOf("f"), store.listFolders(FolderPath.ROOT))
+        assertTrue(store.deleteFolder(folder))
     }
 }

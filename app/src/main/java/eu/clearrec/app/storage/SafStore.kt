@@ -1,7 +1,9 @@
 package eu.clearrec.app.storage
 
 import android.content.ContentResolver
+import android.database.Cursor
 import android.net.Uri
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -31,6 +33,8 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
     private val rootUri: Uri =
         DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 
+    override val location: String = tree.toString()
+
     private val wavType = MimeTypeMap.getSingleton().getMimeTypeFromExtension("wav") ?: "audio/x-wav"
 
     override fun findFolder(folder: FolderPath): Doc? =
@@ -41,15 +45,37 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
     override fun createRoot(): Doc = throw FileNotFoundException(rootUri.toString())
 
     override fun findFile(ref: RecordingRef, folder: Doc): Doc =
-        find(ref.uri) ?: throw FileNotFoundException(ref.uri.toString())
+        // The storage location may have changed since the recording was listed.
+        ref.uri.takeIf { it.toString().startsWith("$tree/document/") }?.let(::find)
+            ?: throw FileNotFoundException(ref.uri.toString())
 
+    /** Waits for providers that answer with what they have and load the rest. */
     override fun children(folder: Doc): List<Doc> {
-        val id = DocumentsContract.getDocumentId(folder.uri)
-        return query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id))
-            ?: throw FileNotFoundException(folder.uri.toString())
+        repeat(LOADING_ATTEMPTS) {
+            childrenNow(folder)?.let { return it }
+            Thread.sleep(LOADING_PAUSE_MS)
+        }
+        throw IOException("Provider is still loading")
     }
 
-    override fun create(folder: Doc, fileName: String, isFolder: Boolean): Doc? {
+    /** Null if the provider is still loading. */
+    private fun childrenNow(folder: Doc): List<Doc>? {
+        val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getDocumentId(folder.uri))
+        val cursor = resolver.query(uri, COLUMNS, null, null, null) ?: throw FileNotFoundException(uri.toString())
+        return cursor.use {
+            val extras = extras(it)
+            extras.getString(DocumentsContract.EXTRA_ERROR)?.let { error -> throw IOException(error) }
+            if (extras.getBoolean(DocumentsContract.EXTRA_LOADING)) null else it.docs()
+        }
+    }
+
+    internal open fun extras(cursor: Cursor): Bundle = cursor.extras ?: Bundle.EMPTY
+
+    override fun create(folder: Doc, fileName: String, isFolder: Boolean): Doc? = synchronized(nameLock) {
+        createLocked(folder, fileName, isFolder)
+    }
+
+    private fun createLocked(folder: Doc, fileName: String, isFolder: Boolean): Doc? {
         val type = when {
             isFolder -> Document.MIME_TYPE_DIR
             fileName.endsWith(".wav") -> wavType
@@ -69,12 +95,12 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
         return renamed
     }
 
-    override fun rename(node: Doc, folder: Doc, fileName: String): Doc? {
+    override fun rename(node: Doc, folder: Doc, fileName: String): Doc? = synchronized(nameLock) {
         val renamed = renamed(node, fileName)
         if (renamed.name == fileName) return renamed
         // Something unlisted has the name, or the provider changed it; go back.
         renamed(renamed, node.name)
-        return null
+        null
     }
 
     private fun renamed(node: Doc, fileName: String): Doc {
@@ -90,18 +116,24 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
         val renames = node.name != fileName
         if (renames && children(from).any { it.name.equals(fileName, ignoreCase = true) }) return null
         val named = if (renames) rename(node, from, fileName) ?: return null else node
+        var failure: Exception? = null
         val uri = try {
             moveDocument(named.uri, from.uri, to.uri)
         } catch (e: Exception) {
-            if (e is UnsupportedOperationException) return moveByCopy(named, to, fileName)
-            if (renames) runCatching { renamed(named, node.name) }
-            throw e
-        } ?: return moveByCopy(named, to, fileName)
-        return find(uri) ?: throw FileNotFoundException(uri.toString())
+            failure = e
+            null
+        }
+        if (uri != null) return find(uri) ?: throw FileNotFoundException(uri.toString())
+
+        // Whatever comes next, the caller's reference has to stay valid.
+        val original = if (renames) runCatching { renamed(named, node.name) }.getOrDefault(named) else node
+        if (failure != null && failure !is UnsupportedOperationException) throw failure
+        return moveByCopy(original, to, fileName)
     }
 
     /** The source is only deleted once the copy is known to be complete. */
     private fun moveByCopy(node: Doc, to: Doc, fileName: String): Doc? {
+        if (node.flags and Document.FLAG_SUPPORTS_DELETE == 0) throw StorageException(StorageError.NO_ACCESS)
         val target = create(to, fileName, isFolder = false) ?: return null
         try {
             copy(node, target)
@@ -109,15 +141,8 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
             runCatching { remove(target) }
             throw e
         }
-        try {
-            remove(node)
-        } catch (e: Exception) {
-            // Without the source, the copy is all there is.
-            if (exists(node)) {
-                runCatching { remove(target) }
-                throw e
-            }
-        }
+        // If this fails, there are two of them, which is better than none.
+        runCatching { remove(node) }
         return find(target.uri) ?: target
     }
 
@@ -140,13 +165,6 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
         if (written != copied) throw IOException("Copy has $written of $copied bytes")
     }
 
-    /** True if unknown, so that nothing is given up by mistake. */
-    private fun exists(node: Doc) = try {
-        find(node.uri) != null
-    } catch (_: Exception) {
-        true
-    }
-
     internal open fun moveDocument(source: Uri, from: Uri, to: Uri): Uri? =
         DocumentsContract.moveDocument(resolver, source, from, to)
 
@@ -159,7 +177,12 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
     override fun removeFolder(folder: Doc): Boolean {
         // Deleting a folder takes its content along.
         if (children(folder).isNotEmpty()) return false
-        remove(folder)
+        synchronized(nameLock) {
+            // Again, as a recording may have started in it; without waiting.
+            val now = childrenNow(folder) ?: throw IOException("Provider is still loading")
+            if (now.isNotEmpty()) return false
+            remove(folder)
+        }
         return true
     }
 
@@ -174,23 +197,22 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
     }
 
     private fun find(uri: Uri): Doc? = try {
-        query(uri)?.firstOrNull()
+        resolver.query(uri, COLUMNS, null, null, null)?.use { it.docs() }?.firstOrNull()
     } catch (_: IllegalArgumentException) {
         // Android cannot tell whether a missing document belongs to the tree.
         null
     }
 
-    private fun query(uri: Uri): List<Doc>? = resolver.query(uri, COLUMNS, null, null, null)?.use { row ->
-        val result = mutableListOf<Doc>()
-        while (row.moveToNext()) {
-            val id = row.getString(0)
-            val name = row.getString(1) ?: continue
-            result += Doc(
-                DocumentsContract.buildDocumentUriUsingTree(tree, id),
-                name, row.getString(2), row.getLong(3), row.getLong(4), row.getInt(5),
+    private fun Cursor.docs(): List<Doc> = buildList {
+        while (moveToNext()) {
+            add(
+                Doc(
+                    DocumentsContract.buildDocumentUriUsingTree(tree, getString(0)),
+                    // Unnamed ones still count when a folder is checked for content.
+                    getString(1).orEmpty(), getString(2), getLong(3), getLong(4), getInt(5),
+                ),
             )
         }
-        result
     }
 
     override val Doc.fileName: String get() = name
@@ -200,6 +222,9 @@ open class SafStore(private val resolver: ContentResolver, private val tree: Uri
     override val Doc.uri: Uri get() = uri
 
     private companion object {
+        const val LOADING_ATTEMPTS = 15
+        const val LOADING_PAUSE_MS = 200L
+
         val COLUMNS = arrayOf(
             Document.COLUMN_DOCUMENT_ID,
             Document.COLUMN_DISPLAY_NAME,

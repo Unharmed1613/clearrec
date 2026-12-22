@@ -14,8 +14,19 @@ import java.io.File
 /** Direct file access, for the default location. [uriOf] must keep the file name as last segment. */
 class FileStore(private val root: File, private val uriOf: (File) -> Uri) : TreeStore<File>() {
 
-    override fun findFolder(folder: FolderPath): File? =
-        folder.segments.fold(root) { parent, name -> File(parent, name) }.takeIf { it.isDirectory }
+    override val location: String = root.path
+
+    override fun findFolder(folder: FolderPath): File? {
+        val file = folder.segments.fold(root) { parent, name -> File(parent, name) }
+        val mode = try {
+            Os.stat(file.path).st_mode
+        } catch (e: ErrnoException) {
+            // Anything else, like a missing permission, does not mean that it is missing.
+            if (e.errno == OsConstants.ENOENT || e.errno == OsConstants.ENOTDIR) return null
+            throw e
+        }
+        return file.takeIf { OsConstants.S_ISDIR(mode) }
+    }
 
     override fun createRoot(): File {
         fun create(folder: File) {
@@ -32,8 +43,11 @@ class FileStore(private val root: File, private val uriOf: (File) -> Uri) : Tree
         return root
     }
 
-    override fun findFile(ref: RecordingRef, folder: File) =
-        File(folder, ref.uri.lastPathSegment ?: throw ErrnoException("find", OsConstants.ENOENT))
+    override fun findFile(ref: RecordingRef, folder: File): File =
+        ref.uri.lastPathSegment?.let { File(folder, it) }
+            // The storage location may have changed since the recording was listed.
+            ?.takeIf { it.parentFile == folder && uriOf(it) == ref.uri }
+            ?: throw ErrnoException("find", OsConstants.ENOENT)
 
     override fun children(folder: File): List<File> =
         folder.listFiles()?.toList() ?: throw ErrnoException("list", OsConstants.EACCES)
@@ -45,7 +59,7 @@ class FileStore(private val root: File, private val uriOf: (File) -> Uri) : Tree
                 Os.mkdir(file.path, FOLDER_MODE)
             } else {
                 val flags = OsConstants.O_CREAT or OsConstants.O_EXCL or OsConstants.O_RDWR
-                Os.close(Os.open(file.path, flags, FILE_MODE))
+                synchronized(nameLock) { Os.close(Os.open(file.path, flags, FILE_MODE)) }
             }
         } catch (e: ErrnoException) {
             if (e.errno == OsConstants.EEXIST) return null
@@ -58,9 +72,11 @@ class FileStore(private val root: File, private val uriOf: (File) -> Uri) : Tree
 
     override fun move(node: File, from: File, to: File, fileName: String): File? {
         val target = File(to, fileName)
-        // rename() would silently replace it.
-        if (target.exists()) return null
-        Os.rename(node.path, target.path)
+        synchronized(nameLock) {
+            // rename() would silently replace it.
+            if (target.exists()) return null
+            Os.rename(node.path, target.path)
+        }
         return target
     }
 
