@@ -20,12 +20,13 @@ class CaptureTest {
         var waiting = 0
         var reads = 0
         val calls = mutableListOf<String>()
-        override val silenced = false
+        var sample: Short = 16384
+        override var silenced = false
 
         override fun start() = available.also { calls += "start" }
         override fun read(samples: ShortArray): Int {
             onRead(++reads)
-            samples.fill(16384)
+            samples.fill(sample)
             return if (fails) -3 else samples.size
         }
 
@@ -66,7 +67,7 @@ class CaptureTest {
         val end = runBlocking {
             Capture(
                 microphone, writer, format, command, inCall, pause,
-                onAudio = { level -> events += "${writer.elapsedMs} $level" },
+                onAudio = { level, quiet -> events += "${writer.elapsedMs} $level" + if (quiet) " quiet" else "" },
                 onPaused = { byCall ->
                     events += "paused ${writer.elapsedMs}" + if (byCall) " by call" else ""
                     onPaused()
@@ -269,5 +270,32 @@ class CaptureTest {
         capture(microphone, inCall = { looks++; false })
         // Once more when the microphone starts.
         assertEquals(4, looks)
+    }
+
+    /** Runs with silence, except that [onRead] may change that, and tells when it was reported. */
+    private fun quietAt(reads: Int, onRead: FakeMicrophone.(Int) -> Unit = {}): List<Int> {
+        lateinit var microphone: FakeMicrophone
+        microphone = FakeMicrophone {
+            microphone.onRead(it)
+            if (it == reads) command.value = Command.STOP
+        }.apply { sample = 0 }
+        capture(microphone) { command.value = Command.RECORD }
+        return events.filter { it.endsWith(" quiet") }.map { it.substringBefore(' ').toInt() }
+    }
+
+    @Test
+    fun reportsWhenNoSoundArrives() {
+        assertEquals(listOf(10_000, 10_100), quietAt(103) { if (it == 102) sample = 16384 })
+    }
+
+    @Test
+    fun aPauseStartsTheCountAgain() {
+        assertEquals(listOf(15_000), quietAt(150) { if (it == 50) command.value = Command.PAUSE })
+    }
+
+    /** Then the reason is known, and afterwards it takes a while to know more. */
+    @Test
+    fun whileSilencedNothingCounts() {
+        assertEquals(listOf(25_000), quietAt(250) { silenced = it in 51..150 })
     }
 }

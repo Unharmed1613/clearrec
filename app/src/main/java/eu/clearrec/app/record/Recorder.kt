@@ -6,6 +6,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import eu.clearrec.app.core.AudioFormat
+import eu.clearrec.app.core.SilenceDetector
 import eu.clearrec.app.core.defaultName
 import eu.clearrec.app.core.level
 import eu.clearrec.app.storage.FolderPath
@@ -38,11 +39,11 @@ internal enum class CaptureEnd { STOPPED, FULL, MIC_FAILED }
 internal class Capture(
     private val microphone: Microphone,
     private val writer: WavWriter,
-    format: AudioFormat,
+    private val format: AudioFormat,
     private val command: StateFlow<Command>,
     inCall: () -> Boolean = { false },
     private val pause: () -> Unit,
-    private val onAudio: (level: Float) -> Unit,
+    private val onAudio: (level: Float, quiet: Boolean) -> Unit,
     private val onPaused: (byCall: Boolean) -> Unit,
 ) {
     /** 100 ms. */
@@ -50,6 +51,7 @@ internal class Capture(
     private var listening = false
     private val callWatch = CallWatch(inCall)
     private var reads = 0
+    private val silence = SilenceDetector()
 
     /** Whether the pause that comes next, if any, is because of a call. */
     private var byCall = false
@@ -81,15 +83,26 @@ internal class Capture(
             // Before the start, so that a call beginning meanwhile is noticed.
             callWatch.reset()
             reads = 0
+            silence.reset()
             if (!microphone.start()) return false
             listening = true
         }
         val count = microphone.read(samples)
         if (count < 0) return false
         writer.write(samples, count)
-        onAudio(level(samples, count))
+        val level = level(samples, count)
+        onAudio(level, isQuiet(level, count))
         if (++reads % READS_PER_LOOK_FOR_CALL == 0) pauseIfCallBegins()
         return true
+    }
+
+    /** While the microphone is silenced, the reason is known and nothing counts. */
+    private fun isQuiet(level: Float, count: Int): Boolean {
+        if (microphone.silenced) {
+            silence.reset()
+            return false
+        }
+        return silence.add(level, format.bytesToMs(count.toLong() * Short.SIZE_BYTES))
     }
 
     /** If the user has just paused or stopped, that counts and not the call. */
@@ -208,7 +221,9 @@ class Recorder(
         val end = microphone.use {
             Capture(
                 microphone, writer, format, command, inCall, ::pause,
-                onAudio = { onState(RecorderState.Recording(ref, writer.elapsedMs, it, microphone.silenced)) },
+                onAudio = { level, quiet ->
+                    onState(RecorderState.Recording(ref, writer.elapsedMs, level, microphone.silenced, quiet))
+                },
                 onPaused = { onState(RecorderState.Paused(ref, writer.elapsedMs, it)) },
             ).run()
         }

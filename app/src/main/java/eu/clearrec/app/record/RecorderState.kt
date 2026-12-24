@@ -1,5 +1,7 @@
 package eu.clearrec.app.record
 
+import androidx.annotation.StringRes
+import eu.clearrec.app.R
 import eu.clearrec.app.storage.RecordingRef
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,12 +31,16 @@ enum class FailReason {
 sealed interface RecorderState {
     data object Idle : RecorderState
 
-    /** [silenced]: another app or a call has the microphone, so only silence is recorded. */
+    /**
+     * [silenced]: another app or a call has the microphone, so only silence is recorded.
+     * [quiet]: no sound has arrived for a while, and Android does not say why.
+     */
     data class Recording(
         val ref: RecordingRef,
         val elapsedMs: Long,
         val level: Float,
         val silenced: Boolean = false,
+        val quiet: Boolean = false,
     ) : RecorderState
 
     /** [byCall]: not by the user, but because a call has begun. */
@@ -47,6 +53,15 @@ sealed interface RecorderState {
 }
 
 fun RecorderState.isPausedByCall() = this is RecorderState.Paused && byCall
+
+/** Why there is nothing to hear, in short; null if nothing is wrong. A known reason goes first. */
+@StringRes
+fun RecorderState.soundProblem(): Int? = when {
+    this !is RecorderState.Recording -> null
+    silenced -> R.string.silenced_short
+    quiet -> R.string.quiet_short
+    else -> null
+}
 
 /** What [RecorderService] is doing, for the whole app. */
 object RecorderStateHolder {

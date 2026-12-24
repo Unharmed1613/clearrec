@@ -34,6 +34,7 @@ import eu.clearrec.app.storage.grantedTree
 import eu.clearrec.app.storage.names
 import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.testRoot
+import eu.clearrec.app.ui.elapsedMs
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -56,14 +57,17 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /** Recorder and Recovery with real files, but without the real microphone. */
 class RecorderTest {
-    private class FakeMicrophone(private val available: Boolean = true, private val onRead: (Int) -> Unit = {}) :
-        Microphone {
+    private class FakeMicrophone(
+        private val available: Boolean = true,
+        private val sample: Short = 16384,
+        private val onRead: (Int) -> Unit = {},
+    ) : Microphone {
         private var reads = 0
         override val silenced = false
         override fun start() = available
         override fun read(samples: ShortArray): Int {
             onRead(++reads)
-            samples.fill(16384)
+            samples.fill(sample)
             return samples.size
         }
 
@@ -155,6 +159,12 @@ class RecorderTest {
         assertEquals(3 * 8820L, store.dataBytes(ref))
         assertEquals(RecorderState.Recording(ref, 300, 0.5f), states.last())
         assertEquals(0, noteCount())
+    }
+
+    @Test
+    fun tellsWhenNoSoundArrives() {
+        record(FakeMicrophone(sample = 0) { if (it == 100) recorder.stop() })
+        assertEquals(listOf(10_000L), states.filter { it is RecorderState.Recording && it.quiet }.map { it.elapsedMs() })
     }
 
     @Test

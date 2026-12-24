@@ -62,6 +62,7 @@ import eu.clearrec.app.NoticeAction
 import eu.clearrec.app.R
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
+import eu.clearrec.app.record.soundProblem
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.storage.StorageError
@@ -420,7 +421,8 @@ private fun RunningRecording(viewModel: AppViewModel) {
         val icon = if (state is RecorderState.Paused) R.drawable.ic_pause else R.drawable.ic_mic
         Icon(painterResource(icon), null, tint = colors.onAction)
         Column(Modifier.weight(1f)) {
-            Text(recorderLabel(state, stopping), color = colors.onAction, fontSize = 17.sp)
+            val problem = state.soundProblem()?.takeUnless { stopping }
+            Text(problem?.let { stringResource(it) } ?: recorderLabel(state, stopping), color = colors.onAction, fontSize = 17.sp)
             state.elapsedMs()?.let { Text(formatDuration(it), color = colors.onAction, fontSize = 15.sp) }
         }
         Icon(painterResource(R.drawable.ic_chevron), null, tint = colors.onAction)

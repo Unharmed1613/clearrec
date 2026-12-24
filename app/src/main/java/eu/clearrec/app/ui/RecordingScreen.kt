@@ -124,9 +124,15 @@ private fun Progress(state: RecorderState, stopping: Boolean, modifier: Modifier
             autoSize = TextAutoSize.StepBased(24.sp, 72.sp, 2.sp),
         )
         LevelBar((state as? RecorderState.Recording)?.level ?: 0f)
-        if (state is RecorderState.Recording && state.silenced) {
+        val warning = when {
+            state !is RecorderState.Recording -> null
+            state.silenced -> R.string.silenced
+            state.quiet -> R.string.quiet
+            else -> null
+        }
+        if (warning != null) {
             Text(
-                stringResource(R.string.silenced), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                stringResource(warning), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = colors.error, fontSize = 17.sp, textAlign = TextAlign.Center,
             )
         }

@@ -17,6 +17,7 @@ import android.os.PowerManager
 import android.os.Process
 import android.text.format.DateUtils
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -160,9 +161,10 @@ class RecorderService : Service() {
     /** Only one update per change; the system itself counts the time. */
     private suspend fun showChanges() {
         val manager = getSystemService(NotificationManager::class.java)
-        RecorderStateHolder.state.distinctUntilChangedBy { it::class to it.isPausedByCall() }.collect {
+        RecorderStateHolder.state.distinctUntilChangedBy { Triple(it::class, it.isPausedByCall(), it.soundProblem()) }.collect {
             when (it) {
-                is RecorderState.Recording -> manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, false))
+                is RecorderState.Recording ->
+                    manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, false, problem = it.soundProblem()))
                 is RecorderState.Paused -> manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, true, it.byCall))
                 else -> Unit
             }
@@ -189,8 +191,14 @@ class RecorderService : Service() {
         false
     }
 
-    /** [elapsedMs] is null before the first audio. */
-    private fun notification(title: String, elapsedMs: Long?, paused: Boolean, byCall: Boolean = false): Notification {
+    /** [elapsedMs] is null before the first audio, [problem] see [soundProblem]. */
+    private fun notification(
+        title: String,
+        elapsedMs: Long?,
+        paused: Boolean,
+        byCall: Boolean = false,
+        @StringRes problem: Int? = null,
+    ): Notification {
         val time = DateUtils.formatElapsedTime((elapsedMs ?: 0) / 1000)
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
@@ -202,6 +210,7 @@ class RecorderService : Service() {
                 when {
                     byCall -> getString(R.string.paused_by_call_at, time)
                     paused -> getString(R.string.paused_at, time)
+                    problem != null -> getString(problem)
                     elapsedMs != null -> getString(R.string.recording)
                     else -> null
                 },

@@ -9,6 +9,9 @@
     <string name="paused_by_call_at">Wegen Anruf pausiert bei %1$s</string>
     <string name="saving">Wird gespeichert …</string>
     <string name="silenced">Gerade stumm: Eine andere App oder ein Anruf benutzt das Mikrofon.</string>
+    <string name="silenced_short">Mikrofon stumm</string>
+    <string name="quiet">Es kommt kein Ton an. Ist das Mikrofon verdeckt oder ein Headset verbunden?</string>
+    <string name="quiet_short">Kein Ton</string>
     <string name="action_record">Aufnehmen</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Fortsetzen</string>
