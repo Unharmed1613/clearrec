@@ -45,6 +45,7 @@ import eu.clearrec.app.R
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
 import eu.clearrec.app.record.isPausedByCall
+import eu.clearrec.app.record.soundProblem
 import eu.clearrec.app.ui.theme.LocalClearColors
 import kotlin.math.sqrt
 
@@ -124,15 +125,10 @@ private fun Progress(state: RecorderState, stopping: Boolean, modifier: Modifier
             autoSize = TextAutoSize.StepBased(24.sp, 72.sp, 2.sp),
         )
         LevelBar((state as? RecorderState.Recording)?.level ?: 0f)
-        val warning = when {
-            state !is RecorderState.Recording -> null
-            state.silenced -> R.string.silenced
-            state.quiet -> R.string.quiet
-            else -> null
-        }
-        if (warning != null) {
+        val problem = state.soundProblem()
+        if (problem != null) {
             Text(
-                stringResource(warning), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                stringResource(problem.text), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 color = colors.error, fontSize = 17.sp, textAlign = TextAlign.Center,
             )
         }

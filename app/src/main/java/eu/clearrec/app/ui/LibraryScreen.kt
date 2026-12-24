@@ -422,7 +422,7 @@ private fun RunningRecording(viewModel: AppViewModel) {
         Icon(painterResource(icon), null, tint = colors.onAction)
         Column(Modifier.weight(1f)) {
             val problem = state.soundProblem()?.takeUnless { stopping }
-            Text(problem?.let { stringResource(it) } ?: recorderLabel(state, stopping), color = colors.onAction, fontSize = 17.sp)
+            Text(problem?.let { stringResource(it.short) } ?: recorderLabel(state, stopping), color = colors.onAction, fontSize = 17.sp)
             state.elapsedMs()?.let { Text(formatDuration(it), color = colors.onAction, fontSize = 15.sp) }
         }
         Icon(painterResource(R.drawable.ic_chevron), null, tint = colors.onAction)

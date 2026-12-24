@@ -16,7 +16,7 @@ private const val TAG = "Microphone"
 
 /** Used by one thread at a time. */
 interface Microphone : AutoCloseable {
-    /** Another app or a call has the microphone; the samples are silence. */
+    /** Another app or a call has the microphone, or the access to it is switched off; the samples are silence. */
     val silenced: Boolean
 
     /** False if the microphone is not available. */

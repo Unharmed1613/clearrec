@@ -17,7 +17,6 @@ import android.os.PowerManager
 import android.os.Process
 import android.text.format.DateUtils
 import android.util.Log
-import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -197,7 +196,7 @@ class RecorderService : Service() {
         elapsedMs: Long?,
         paused: Boolean,
         byCall: Boolean = false,
-        @StringRes problem: Int? = null,
+        problem: SoundProblem? = null,
     ): Notification {
         val time = DateUtils.formatElapsedTime((elapsedMs ?: 0) / 1000)
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
@@ -210,7 +209,7 @@ class RecorderService : Service() {
                 when {
                     byCall -> getString(R.string.paused_by_call_at, time)
                     paused -> getString(R.string.paused_at, time)
-                    problem != null -> getString(problem)
+                    problem != null -> getString(problem.short)
                     elapsedMs != null -> getString(R.string.recording)
                     else -> null
                 },

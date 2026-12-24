@@ -32,7 +32,8 @@ sealed interface RecorderState {
     data object Idle : RecorderState
 
     /**
-     * [silenced]: another app or a call has the microphone, so only silence is recorded.
+     * [silenced]: another app or a call has the microphone, or the access to it is switched off,
+     * so only silence is recorded.
      * [quiet]: no sound has arrived for a while, and Android does not say why.
      */
     data class Recording(
@@ -54,12 +55,17 @@ sealed interface RecorderState {
 
 fun RecorderState.isPausedByCall() = this is RecorderState.Paused && byCall
 
-/** Why there is nothing to hear, in short; null if nothing is wrong. A known reason goes first. */
-@StringRes
-fun RecorderState.soundProblem(): Int? = when {
+/** Why there is nothing to hear. */
+enum class SoundProblem(@param:StringRes val text: Int, @param:StringRes val short: Int) {
+    SILENCED(R.string.silenced, R.string.silenced_short),
+    QUIET(R.string.quiet, R.string.quiet_short),
+}
+
+/** Null if nothing is wrong. A known reason goes first. */
+fun RecorderState.soundProblem(): SoundProblem? = when {
     this !is RecorderState.Recording -> null
-    silenced -> R.string.silenced_short
-    quiet -> R.string.quiet_short
+    silenced -> SoundProblem.SILENCED
+    quiet -> SoundProblem.QUIET
     else -> null
 }
 

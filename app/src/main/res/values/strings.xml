@@ -10,7 +10,7 @@
     <string name="paused_by_call">Paused because of a call</string>
     <string name="paused_by_call_at">Paused at %1$s because of a call</string>
     <string name="saving">Saving…</string>
-    <string name="silenced">Silent right now: another app or a call is using the microphone.</string>
+    <string name="silenced">Silent right now: another app or a call is using the microphone, or microphone access is switched off.</string>
     <string name="silenced_short">Microphone muted</string>
     <string name="quiet">No sound is arriving. Is the microphone covered or a headset connected?</string>
     <string name="quiet_short">No sound</string>
