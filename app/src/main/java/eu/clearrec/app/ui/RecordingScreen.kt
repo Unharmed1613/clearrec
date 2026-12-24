@@ -82,7 +82,7 @@ fun RecordingScreen(viewModel: AppViewModel) {
             if (maxWidth > maxHeight) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1.2f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                        Progress(state, stopping, Modifier.verticalScroll(rememberScrollState()))
+                        Progress(state, stopping, Modifier.verticalScroll(rememberScrollState()), isLow = true)
                     }
                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                         Controls(viewModel, state, stopping, Modifier.verticalScroll(rememberScrollState()))
@@ -94,7 +94,7 @@ fun RecordingScreen(viewModel: AppViewModel) {
                     verticalArrangement = Arrangement.SpaceEvenly,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Progress(state, stopping, Modifier)
+                    Progress(state, stopping, Modifier, isLow = false)
                     Controls(viewModel, state, stopping, Modifier)
                 }
             }
@@ -102,9 +102,19 @@ fun RecordingScreen(viewModel: AppViewModel) {
     }
 }
 
+/** [isLow]: with a large font not everything fits, and a warning must not be what is out of sight. */
 @Composable
-private fun Progress(state: RecorderState, stopping: Boolean, modifier: Modifier) {
+private fun Progress(state: RecorderState, stopping: Boolean, modifier: Modifier, isLow: Boolean) {
     val colors = LocalClearColors.current
+    val problem = state.soundProblem()?.takeUnless { stopping }
+    val warning = @Composable {
+        if (problem != null) {
+            Text(
+                stringResource(problem.text), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                color = colors.error, fontSize = 17.sp, textAlign = TextAlign.Center,
+            )
+        }
+    }
     Column(
         modifier.widthIn(max = 480.dp).padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -114,6 +124,7 @@ private fun Progress(state: RecorderState, stopping: Boolean, modifier: Modifier
             recorderLabel(state, stopping), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             color = colors.mark, fontSize = 20.sp, textAlign = TextAlign.Center,
         )
+        if (isLow) warning()
         val elapsed = state.elapsedMs() ?: 0
         val spoken = stringResource(R.string.recording_time) + ", " + spokenDuration(elapsed)
         BasicText(
@@ -125,13 +136,7 @@ private fun Progress(state: RecorderState, stopping: Boolean, modifier: Modifier
             autoSize = TextAutoSize.StepBased(24.sp, 72.sp, 2.sp),
         )
         LevelBar((state as? RecorderState.Recording)?.level ?: 0f)
-        val problem = state.soundProblem()
-        if (problem != null) {
-            Text(
-                stringResource(problem.text), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = colors.error, fontSize = 17.sp, textAlign = TextAlign.Center,
-            )
-        }
+        if (!isLow) warning()
     }
 }
 

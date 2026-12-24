@@ -3,6 +3,8 @@ package eu.clearrec.app.ui
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.media.MediaCodec
 import android.net.Uri
 import android.os.SystemClock
@@ -13,10 +15,18 @@ import android.view.MotionEvent
 import androidx.activity.compose.setContent
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -51,7 +61,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
@@ -101,6 +114,7 @@ import eu.clearrec.app.storage.shell
 import eu.clearrec.app.storage.testRoot
 import eu.clearrec.app.ui.theme.ClearRecTheme
 import java.time.Instant
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -527,6 +541,82 @@ class MainFlowTest {
         menu(R.string.sort_by)
         waitFor(R.string.sort_name).performClick()
         waitUntil("saved") { viewModel.sortOrder.value == SortOrder.NAME }
+    }
+
+    /**
+     * The app with the largest font on [width] and [height] in dp, without the bars of the system, in
+     * German, where words are long. Gives its texts.
+     */
+    private fun showLarge(width: Int, height: Int): Resources {
+        val german = Configuration(activity.resources.configuration).apply { setLocale(Locale.GERMAN) }
+        val resources = activity.createConfigurationContext(german).resources
+        onMain {
+            val window = activity.window.decorView
+            val density = Density(minOf(window.width / width.toFloat(), window.height / height.toFloat()), 2f)
+            activity.setContent {
+                CompositionLocalProvider(LocalDensity provides density, LocalResources provides resources) {
+                    ClearRecTheme {
+                        Box(Modifier.size(width.dp, height.dp).consumeWindowInsets(WindowInsets.safeDrawing)) { AppRoot(viewModel) }
+                    }
+                }
+            }
+        }
+        return resources
+    }
+
+    private fun SemanticsNodeInteraction.textLayout(): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+        return results.single()
+    }
+
+    private fun SemanticsNodeInteraction.heightInDp() =
+        fetchSemanticsNode().run { boundsInRoot.height / layoutInfo.density.density }
+
+    @Test
+    fun theSelectionBarStaysLowWithTheLargestFont() {
+        listed("a", 1000)
+        pick("a")
+        val german = showLarge(320, 640)
+        val count = waitFor(german.getString(R.string.picked, 1))
+        assertTrue("${count.heightInDp()} dp", count.heightInDp() <= 56)
+        assertEquals(1, count.textLayout().lineCount)
+        waitFor(german.getString(R.string.pick_all)).assertHasClickAction()
+    }
+
+    @Test
+    fun whatCanBeDoneWithTheSelectionIsReadableWithTheLargestFont() {
+        listed("a", 1000)
+        pick("a")
+        val german = showLarge(320, 640)
+        for (label in listOf(R.string.move, R.string.share, R.string.delete).map(german::getString)) {
+            waitFor(label).assertHasClickAction()
+            val layout = compose.onNode(hasText(label), useUnmergedTree = true).textLayout()
+            assertFalse(label, layout.hasVisualOverflow || layout.isLineEllipsized(0))
+        }
+    }
+
+    @Test
+    fun theSilenceWarningIsVisibleInLandscapeWithTheLargestFont() {
+        val ref = RecordingRef(folder, "a", Uri.EMPTY)
+        onMain {
+            RecorderStateHolder.setBusy(true)
+            RecorderStateHolder.set(RecorderState.Recording(ref, 76_000, 0f, quiet = true))
+            viewModel.openRunning()
+        }
+        try {
+            val german = showLarge(660, 270)
+            // What the screen cuts off does not count here.
+            val visible = waitFor(german.getString(R.string.quiet))
+            val twoLines = visible.textLayout().getLineBottom(1)
+            val height = visible.fetchSemanticsNode().boundsInRoot.height
+            assertTrue("$height of $twoLines px", height >= twoLines)
+        } finally {
+            onMain {
+                RecorderStateHolder.set(RecorderState.Idle)
+                RecorderStateHolder.setBusy(false)
+            }
+        }
     }
 
     /** [name] in the folder "inner" of the open one, and "Chor" beside that. */

@@ -8,8 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -105,12 +104,14 @@ fun SearchBar(
 fun PickBar(count: Int, onAll: () -> Unit, onEnd: () -> Unit, modifier: Modifier) =
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconAction(R.drawable.ic_close, stringResource(R.string.end_picking), onEnd)
-        Text(
+        // One line even with a large font. If at all, the end is missing and not the number.
+        BasicText(
             stringResource(R.string.picked, count),
             Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
-            color = LocalClearColors.current.heading, fontSize = 20.sp,
+            style = TextStyle(color = LocalClearColors.current.heading), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            autoSize = TextAutoSize.StepBased(10.sp, 20.sp, 0.5.sp),
         )
-        TextButton(onAll, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.pick_all), fontSize = 16.sp) }
+        IconAction(R.drawable.ic_select_all, stringResource(R.string.pick_all), onAll)
     }
 
 /** In place of the record button: what can be done with [entries], the picked recordings. */
@@ -152,16 +153,16 @@ private fun PickAction(@DrawableRes icon: Int, text: Int, enabled: Boolean, onCl
             .background(colors.tint)
             .clickable(enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .heightIn(min = 72.dp)
-            .padding(8.dp),
+            .sizeIn(minWidth = 72.dp, minHeight = 72.dp)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
         Icon(painterResource(icon), null, tint = colors.heading)
         // Three of them side by side leave little room for a large font.
         BasicText(
-            stringResource(text), style = TextStyle(color = colors.heading), maxLines = 1, softWrap = false,
-            autoSize = TextAutoSize.StepBased(8.sp, 16.sp, 0.5.sp),
+            stringResource(text), style = TextStyle(color = colors.heading), maxLines = 1,
+            overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(6.sp, 16.sp, 0.5.sp),
         )
     }
 }
