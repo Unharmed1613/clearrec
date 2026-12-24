@@ -44,6 +44,7 @@ import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.R
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
+import eu.clearrec.app.record.isPausedByCall
 import eu.clearrec.app.ui.theme.LocalClearColors
 import kotlin.math.sqrt
 
@@ -59,6 +60,7 @@ fun recorderLabel(state: RecorderState, stopping: Boolean): String = stringResou
     when {
         stopping -> R.string.saving
         state is RecorderState.Recording -> R.string.recording
+        state.isPausedByCall() -> R.string.paused_by_call
         state is RecorderState.Paused -> R.string.paused
         else -> R.string.starting
     },

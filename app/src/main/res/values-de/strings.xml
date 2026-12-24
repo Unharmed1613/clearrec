@@ -5,6 +5,8 @@
     <string name="recording">Aufnahme läuft</string>
     <string name="paused">Pausiert</string>
     <string name="paused_at">Pausiert bei %1$s</string>
+    <string name="paused_by_call">Wegen Anruf pausiert</string>
+    <string name="paused_by_call_at">Wegen Anruf pausiert bei %1$s</string>
     <string name="saving">Wird gespeichert …</string>
     <string name="silenced">Gerade stumm: Eine andere App oder ein Anruf benutzt das Mikrofon.</string>
     <string name="action_record">Aufnehmen</string>

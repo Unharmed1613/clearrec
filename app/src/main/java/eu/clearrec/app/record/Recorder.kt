@@ -23,23 +23,36 @@ import java.time.LocalDateTime
 
 private const val TAG = "Recorder"
 
+/** Pieces of 100 ms. */
+private const val READS_PER_LOOK_FOR_CALL = 10
+
 /** What the user wants. */
 internal enum class Command { RECORD, PAUSE, STOP }
 
 internal enum class CaptureEnd { STOPPED, FULL, MIC_FAILED }
 
-/** Moves audio from the microphone into the file until told to stop. */
+/**
+ * Moves audio from the microphone into the file until told to stop. Calls [pause] when a call
+ * begins, which is to change [command] unless it is already to stop.
+ */
 internal class Capture(
     private val microphone: Microphone,
     private val writer: WavWriter,
     format: AudioFormat,
     private val command: StateFlow<Command>,
+    inCall: () -> Boolean = { false },
+    private val pause: () -> Unit,
     private val onAudio: (level: Float) -> Unit,
-    private val onPaused: () -> Unit,
+    private val onPaused: (byCall: Boolean) -> Unit,
 ) {
     /** 100 ms. */
     private val samples = ShortArray(format.sampleRate / 10 * format.channels)
     private var listening = false
+    private val callWatch = CallWatch(inCall)
+    private var reads = 0
+
+    /** Whether the pause that comes next, if any, is because of a call. */
+    private var byCall = false
 
     /** Throws an IOException if the file cannot be written. */
     suspend fun run(): CaptureEnd {
@@ -53,7 +66,7 @@ internal class Capture(
                     stopListening()
                     if (writer.isFull) continue
                     writer.force()
-                    onPaused()
+                    onPaused(byCall)
                     command.first { it != Command.PAUSE }
                 }
                 Command.RECORD -> if (!listen()) return CaptureEnd.MIC_FAILED
@@ -63,13 +76,27 @@ internal class Capture(
     }
 
     private fun listen(): Boolean {
-        if (!listening && !microphone.start()) return false
-        listening = true
+        byCall = false
+        if (!listening) {
+            // Before the start, so that a call beginning meanwhile is noticed.
+            callWatch.reset()
+            reads = 0
+            if (!microphone.start()) return false
+            listening = true
+        }
         val count = microphone.read(samples)
         if (count < 0) return false
         writer.write(samples, count)
         onAudio(level(samples, count))
+        if (++reads % READS_PER_LOOK_FOR_CALL == 0) pauseIfCallBegins()
         return true
+    }
+
+    /** If the user has just paused or stopped, that counts and not the call. */
+    private fun pauseIfCallBegins() {
+        if (!callWatch.hasBegun() || command.value != Command.RECORD) return
+        byCall = true
+        pause()
     }
 
     /** If the storage was slow, there may be more waiting than the last piece. */
@@ -92,6 +119,7 @@ class Recorder(
     private val microphone: Microphone,
     private val format: AudioFormat = AudioFormat(),
     private val now: () -> LocalDateTime = LocalDateTime::now,
+    private val inCall: () -> Boolean = { false },
     private val onState: (RecorderState) -> Unit,
 ) {
     private class Target(val store: RecordingStore, val ref: RecordingRef, val note: ActiveRecordings.Note)
@@ -179,9 +207,9 @@ class Recorder(
         writer.start()
         val end = microphone.use {
             Capture(
-                microphone, writer, format, command,
+                microphone, writer, format, command, inCall, ::pause,
                 onAudio = { onState(RecorderState.Recording(ref, writer.elapsedMs, it, microphone.silenced)) },
-                onPaused = { onState(RecorderState.Paused(ref, writer.elapsedMs)) },
+                onPaused = { onState(RecorderState.Paused(ref, writer.elapsedMs, it)) },
             ).run()
         }
         if (end == CaptureEnd.MIC_FAILED) FailReason.MIC_BUSY else null

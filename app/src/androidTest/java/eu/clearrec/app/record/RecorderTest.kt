@@ -38,6 +38,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -51,6 +52,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.time.LocalDateTime
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Recorder and Recovery with real files, but without the real microphone. */
 class RecorderTest {
@@ -434,6 +436,43 @@ class RecorderTest {
         recorder.stop()
         recording.await()
         lock.release()
+    }
+
+    @Test
+    fun aCallPausesUntilResumed() = runBlocking {
+        val lock = RecordingWakeLock(context)
+        val inCall = AtomicBoolean()
+        val state = MutableStateFlow<RecorderState>(RecorderState.Idle)
+        val microphone = FakeMicrophone { Thread.sleep(20) }
+        lock.acquire()
+        recorder = Recorder(FolderPath.ROOT, { store }, active, microphone, inCall = inCall::get, onState = {
+            lock.follow(it)
+            state.value = it
+        })
+        val recording = async(Dispatchers.IO) { recorder.run() }
+        try {
+            withTimeout(5000) { state.first { it is RecorderState.Recording } }
+            assertTrue(lock.isHeld)
+            inCall.set(true)
+            val paused = withTimeout(5000) { state.first { it is RecorderState.Paused } } as RecorderState.Paused
+            assertTrue(paused.byCall)
+            assertFalse(lock.isHeld)
+            val file = File(testRoot, "${paused.ref.name}.wav")
+            val size = file.length()
+            assertEquals(44 + AudioFormat().msToBytes(paused.elapsedMs), size)
+            delay(300)
+            assertEquals(size, file.length())
+            recorder.resume()
+            // The call goes on, but is not a reason to pause any more.
+            withTimeout(5000) { state.first { it is RecorderState.Recording && it.elapsedMs > paused.elapsedMs + 2500 } }
+            assertTrue(lock.isHeld)
+            assertTrue("${file.length()}", file.length() > size)
+        } finally {
+            recorder.stop()
+            recording.await()
+            lock.release()
+        }
+        assertTrue(recording.await() is RecorderState.Finished)
     }
 
     /** With the app's own objects and the default location, as nothing else is wired up. */

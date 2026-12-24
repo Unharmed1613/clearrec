@@ -7,6 +7,8 @@
     <string name="recording">Recording</string>
     <string name="paused">Paused</string>
     <string name="paused_at">Paused at %1$s</string>
+    <string name="paused_by_call">Paused because of a call</string>
+    <string name="paused_by_call_at">Paused at %1$s because of a call</string>
     <string name="saving">Saving…</string>
     <string name="silenced">Silent right now: another app or a call is using the microphone.</string>
     <string name="action_record">Record</string>

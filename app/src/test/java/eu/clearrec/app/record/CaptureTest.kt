@@ -2,6 +2,7 @@ package eu.clearrec.app.record
 
 import eu.clearrec.app.core.AudioFormat
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -47,21 +48,27 @@ class CaptureTest {
     private val format = AudioFormat()
     private val command = MutableStateFlow(Command.RECORD)
     private val events = mutableListOf<String>()
+    private var audioMode = 0
+
+    /** Like the one of the recorder. */
+    private fun pause() = command.update { if (it == Command.STOP) it else Command.PAUSE }
 
     private fun capture(
         microphone: Microphone,
         channel: FileChannel = folder.newFile().channel(),
         maxBytes: Long = Long.MAX_VALUE,
+        inCall: () -> Boolean = { isCall(audioMode) },
+        pause: () -> Unit = ::pause,
         onPaused: () -> Unit = {},
     ): Pair<CaptureEnd, Long> = channel.use {
         val writer = WavWriter(it, format, maxBytes)
         writer.start()
         val end = runBlocking {
             Capture(
-                microphone, writer, format, command,
+                microphone, writer, format, command, inCall, pause,
                 onAudio = { level -> events += "${writer.elapsedMs} $level" },
-                onPaused = {
-                    events += "paused ${writer.elapsedMs}"
+                onPaused = { byCall ->
+                    events += "paused ${writer.elapsedMs}" + if (byCall) " by call" else ""
                     onPaused()
                 },
             ).run()
@@ -132,5 +139,125 @@ class CaptureTest {
         val end = capture(microphone, maxBytes = 44L + format.msToBytes(250)) { command.value = Command.STOP }
         assertEquals(CaptureEnd.FULL to 250L, end)
         assertEquals(listOf("100 0.5"), events)
+    }
+
+    private fun pauses() = events.filter { it.startsWith("paused") }
+
+    @Test
+    fun aCallPausesTheRecording() {
+        val microphone = FakeMicrophone {
+            if (it == 12) audioMode = 2
+            if (it == 25) command.value = Command.STOP
+        }.apply { waiting = 4410 }
+        // 20 pieces, one that was still waiting, then 5 more into the same file.
+        assertEquals(CaptureEnd.STOPPED to 2600L, capture(microphone) { command.value = Command.RECORD })
+        assertEquals(listOf("paused 2100 by call"), pauses())
+        assertEquals(listOf("start", "stop", "start", "stop"), microphone.calls)
+    }
+
+    @Test
+    fun resumingDuringACallRecordsOn() {
+        val microphone = FakeMicrophone {
+            if (it == 2) audioMode = 3
+            if (it == 60) command.value = Command.STOP
+        }
+        assertEquals(CaptureEnd.STOPPED to 6000L, capture(microphone) { command.value = Command.RECORD })
+        assertEquals(listOf("paused 1000 by call"), pauses())
+    }
+
+    @Test
+    fun aCallThatWasThereFromTheBeginningIsRecorded() {
+        audioMode = 2
+        val microphone = FakeMicrophone { if (it == 30) command.value = Command.STOP }
+        assertEquals(CaptureEnd.STOPPED to 3000L, capture(microphone))
+        assertEquals(emptyList<String>(), pauses())
+    }
+
+    @Test
+    fun aRingingPhoneChangesNothing() {
+        val microphone = FakeMicrophone {
+            if (it == 2) audioMode = 1
+            if (it == 30) command.value = Command.STOP
+        }
+        assertEquals(CaptureEnd.STOPPED to 3000L, capture(microphone))
+        assertEquals(emptyList<String>(), pauses())
+    }
+
+    @Test
+    fun aPauseByHandIsNotByCall() {
+        val microphone = FakeMicrophone {
+            if (it == 5) audioMode = 2
+            if (it == 15) command.value = Command.PAUSE
+            if (it == 20) command.value = Command.STOP
+        }
+        capture(microphone) { command.value = Command.RECORD }
+        assertEquals(listOf("paused 1000 by call", "paused 1500"), pauses())
+    }
+
+    /** The call begins, but the user was faster. */
+    @Test
+    fun aPauseByHandInTheSameMomentIsNotByCall() {
+        val microphone = FakeMicrophone {
+            if (it == 10) {
+                audioMode = 2
+                command.value = Command.PAUSE
+            }
+        }
+        capture(microphone) { command.value = Command.STOP }
+        assertEquals(listOf("paused 1000"), pauses())
+    }
+
+    /** Resumed before the recording has even paused; the next pause has nothing to do with the call. */
+    @Test
+    fun resumingInTheSameMomentLeavesNoTrace() {
+        val microphone = FakeMicrophone {
+            if (it == 5) audioMode = 2
+            if (it == 35) command.value = Command.PAUSE
+        }
+        var asked = 0
+        val pause = {
+            asked++
+            pause()
+            command.value = Command.RECORD
+        }
+        capture(microphone, pause = pause) { command.value = Command.STOP }
+        assertEquals(1, asked)
+        assertEquals(listOf("paused 3500"), pauses())
+    }
+
+    /** Ends by itself, if nothing else does. */
+    private fun callAt5() = FakeMicrophone {
+        if (it == 5) audioMode = 2
+        if (it == 50) command.value = Command.STOP
+    }
+
+    /** Stopped right before the recording is to pause, and right after. */
+    @Test
+    fun stopWinsOverACall() {
+        val before = callAt5()
+        val stopThenPause = {
+            command.value = Command.STOP
+            pause()
+        }
+        assertEquals(CaptureEnd.STOPPED to 1000L, capture(before, pause = stopThenPause))
+
+        audioMode = 0
+        command.value = Command.RECORD
+        val after = callAt5()
+        val pauseThenStop = {
+            pause()
+            command.value = Command.STOP
+        }
+        assertEquals(CaptureEnd.STOPPED to 1000L, capture(after, pause = pauseThenStop))
+        assertEquals(emptyList<String>(), pauses())
+    }
+
+    @Test
+    fun looksForACallOncePerSecond() {
+        var looks = 0
+        val microphone = FakeMicrophone { if (it == 35) command.value = Command.STOP }
+        capture(microphone, inCall = { looks++; false })
+        // Once more when the microphone starts.
+        assertEquals(4, looks)
     }
 }

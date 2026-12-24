@@ -37,12 +37,16 @@ sealed interface RecorderState {
         val silenced: Boolean = false,
     ) : RecorderState
 
-    data class Paused(val ref: RecordingRef, val elapsedMs: Long) : RecorderState
+    /** [byCall]: not by the user, but because a call has begun. */
+    data class Paused(val ref: RecordingRef, val elapsedMs: Long, val byCall: Boolean = false) : RecorderState
+
     data class Finished(val ref: RecordingRef) : RecorderState
 
     /** Whatever was recorded until then is kept, unless the file itself is gone. */
     data class Failed(val reason: FailReason) : RecorderState
 }
+
+fun RecorderState.isPausedByCall() = this is RecorderState.Paused && byCall
 
 /** What [RecorderService] is doing, for the whole app. */
 object RecorderStateHolder {

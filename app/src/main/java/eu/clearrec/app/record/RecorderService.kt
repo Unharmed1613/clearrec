@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.Process
@@ -107,8 +108,10 @@ class RecorderService : Service() {
         RecorderStateHolder.set(RecorderState.Idle)
         val app = application as ClearRecApp
         val format = AudioFormat()
+        val audioManager = getSystemService(AudioManager::class.java)
         val recorder = Recorder(
             folder, { app.stores.current() }, app.activeRecordings, SystemMicrophone(format), format,
+            inCall = { isCall(audioManager.mode) },
         ) {
             wakeLock.follow(it)
             RecorderStateHolder.set(it)
@@ -157,10 +160,10 @@ class RecorderService : Service() {
     /** Only one update per change; the system itself counts the time. */
     private suspend fun showChanges() {
         val manager = getSystemService(NotificationManager::class.java)
-        RecorderStateHolder.state.distinctUntilChangedBy { it::class }.collect {
+        RecorderStateHolder.state.distinctUntilChangedBy { it::class to it.isPausedByCall() }.collect {
             when (it) {
                 is RecorderState.Recording -> manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, false))
-                is RecorderState.Paused -> manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, true))
+                is RecorderState.Paused -> manager.notify(NOTIFICATION, notification(it.ref.name, it.elapsedMs, true, it.byCall))
                 else -> Unit
             }
         }
@@ -187,7 +190,7 @@ class RecorderService : Service() {
     }
 
     /** [elapsedMs] is null before the first audio. */
-    private fun notification(title: String, elapsedMs: Long?, paused: Boolean): Notification {
+    private fun notification(title: String, elapsedMs: Long?, paused: Boolean, byCall: Boolean = false): Notification {
         val time = DateUtils.formatElapsedTime((elapsedMs ?: 0) / 1000)
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let {
             PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE)
@@ -197,6 +200,7 @@ class RecorderService : Service() {
             .setContentTitle(title)
             .setContentText(
                 when {
+                    byCall -> getString(R.string.paused_by_call_at, time)
                     paused -> getString(R.string.paused_at, time)
                     elapsedMs != null -> getString(R.string.recording)
                     else -> null
