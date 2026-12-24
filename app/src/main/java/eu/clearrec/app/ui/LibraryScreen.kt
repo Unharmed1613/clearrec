@@ -89,12 +89,15 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, query: String?, o
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (query != null) {
-                    SearchBar(folder, query, viewModel::search, Modifier.weight(1f))
+                    SearchBar(
+                        folder, query, viewModel::search,
+                        viewModel.isTypingSearch, viewModel::onSearchFocus, Modifier.weight(1f),
+                    )
                 } else {
                     Path(folder, viewModel::open, Modifier.weight(1f))
                     IconAction(R.drawable.ic_search, stringResource(R.string.search), { viewModel.search("") })
                 }
-                Menu(viewModel, folder, content.location, active)
+                Menu(viewModel, folder, content.location, active, isSearch)
             }
             Content(viewModel, content, ways, Modifier.weight(1f).fillMaxWidth())
         }
@@ -155,7 +158,7 @@ private fun Path(folder: FolderPath, onOpen: (FolderPath) -> Unit, modifier: Mod
 }
 
 @Composable
-private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?, recording: Boolean) {
+private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?, recording: Boolean, isSearch: Boolean) {
     var open by remember { mutableStateOf(false) }
     val mayChange by viewModel.mayChange.collectAsStateWithLifecycle()
     // Without the location, the folder of the same name in another one could be changed.
@@ -179,8 +182,11 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?,
             // In the dark there is no shadow, and the rows behind it have the same color.
             border = BorderStroke(1.dp, LocalClearColors.current.mark),
         ) {
-            Item(R.string.new_folder, mayChangeFolders) { viewModel.open(Dialog.NewFolder(folder, location)) }
-            if (!folder.isRoot) {
+            // A search lists no folders.
+            if (!isSearch) {
+                Item(R.string.new_folder, mayChangeFolders) { viewModel.open(Dialog.NewFolder(folder, location)) }
+            }
+            if (!isSearch && !folder.isRoot) {
                 Item(R.string.rename_folder, mayChangeFolders) { viewModel.open(Dialog.RenameFolder(folder, location)) }
                 Item(R.string.delete_folder, mayChangeFolders) { viewModel.deleteFolder(folder, location) }
             }

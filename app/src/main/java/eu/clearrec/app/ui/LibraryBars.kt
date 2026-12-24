@@ -16,8 +16,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
@@ -26,19 +29,28 @@ import androidx.compose.ui.unit.dp
 import eu.clearrec.app.R
 import eu.clearrec.app.storage.FolderPath
 
-/** In place of the path to [folder]. [query] is only what the field begins with; [onSearch] gets null at the end. */
+/**
+ * In place of the path to [folder]. [query] and [isTyping] are only what the field begins with;
+ * [onSearch] gets null at the end.
+ */
 @Composable
-fun SearchBar(folder: FolderPath, query: String, onSearch: (String?) -> Unit, modifier: Modifier) {
+fun SearchBar(
+    folder: FolderPath, query: String, onSearch: (String?) -> Unit,
+    isTyping: Boolean, onTyping: (Boolean) -> Unit, modifier: Modifier,
+) {
     var typed by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
+    // The field reports that it is not focused before the effect runs.
+    val beginsTyping = remember { isTyping }
     LaunchedEffect(Unit) {
         // Back from something found, the keyboard would cover the others.
-        if (query.isEmpty()) {
+        if (beginsTyping) {
             focus.requestFocus()
             keyboard?.show()
         }
     }
+    val label = stringResource(R.string.search_in, folderLabel(folder))
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             typed,
@@ -47,10 +59,14 @@ fun SearchBar(folder: FolderPath, query: String, onSearch: (String?) -> Unit, mo
                 typed = it
                 if (isNew) onSearch(it.text)
             },
-            Modifier.weight(1f).padding(vertical = 4.dp).focusRequester(focus),
-            placeholder = {
-                Text(stringResource(R.string.search_in, folderLabel(folder)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            },
+            Modifier
+                .weight(1f)
+                .padding(vertical = 4.dp)
+                .focusRequester(focus)
+                .onFocusChanged { onTyping(it.isFocused) }
+                // The placeholder is gone once something is typed.
+                .semantics { contentDescription = label },
+            placeholder = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions { keyboard?.hide() },

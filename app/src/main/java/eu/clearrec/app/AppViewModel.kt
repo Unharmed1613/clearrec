@@ -251,7 +251,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The app comes to the front, but not when the screen was only turned. */
     fun onStart() {
-        if (turning) return
+        if (turning) {
+            turning = false
+            return
+        }
         // Files may have changed meanwhile.
         if (recorderActive.value) show(Screen.Recording) else refresh()
     }
@@ -274,12 +277,26 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         app.player.play(entry.ref)
     }
 
+    /** Whether the search field has the keyboard, to give it back after turning, but not after a find. */
+    var isTypingSearch = false
+        private set
+
+    fun onSearchFocus(hasFocus: Boolean) {
+        // The screen that is given up for turning loses it, too.
+        if (!turning) isTypingSearch = hasFocus
+    }
+
     /** Begins a search or changes its text, which loads nothing anew. Null ends it. */
     fun search(query: String?) {
         val old = _state.value
         if (old.screen !is Screen.Library) return
         val new = old.search(query)
-        if (old.query != null && query != null) set(new) else go(new)
+        if (old.query != null && query != null) {
+            set(new)
+        } else {
+            go(new)
+            isTypingSearch = query != null
+        }
     }
 
     private fun show(screen: Screen) = go(_state.value.at(screen))
@@ -290,6 +307,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     private fun go(state: AppState) {
         if (_state.value.screen is Screen.Trim && state.screen !is Screen.Trim) leaveTrim()
+        isTypingSearch = false
         set(state)
         refresh()
     }

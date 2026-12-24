@@ -20,7 +20,9 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -28,6 +30,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -599,6 +602,57 @@ class MainFlowTest {
         waitFor(hasSetTextAction()).assert(hasText("muller"))
         waitFor("Müller Interview")
         assertTrue(nodes(hasText("Chor")).isEmpty())
+    }
+
+    @Test
+    fun typingGoesOnAfterTurningButNotAfterAFind() {
+        recordedBelow("Müller Interview")
+        search("muller")
+        waitFor(hasSetTextAction()).assertIsFocused()
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        waitFor(hasSetTextAction() and isFocused()).assert(hasText("muller"))
+        turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        waitFor(hasSetTextAction() and isFocused())
+
+        for (query in listOf("muller", "")) {
+            waitFor(hasSetTextAction()).performTextReplacement(query)
+            waitFor("Müller Interview").performClick()
+            waitFor(R.string.back).performClick()
+            waitFor("Müller Interview")
+            compose.waitForIdle()
+            waitFor(hasSetTextAction()).assertIsNotFocused()
+        }
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        waitFor("Müller Interview")
+        compose.waitForIdle()
+        waitFor(hasSetTextAction()).assertIsNotFocused()
+    }
+
+    @Test
+    fun theSearchSaysWhatItIsAndOffersNoFolders() {
+        recordedBelow("Müller Interview")
+        search("muller")
+        waitFor(hasSetTextAction()).assert(hasContentDescription(text(R.string.search_in, folder.name)))
+        waitFor(R.string.menu).performClick()
+        waitFor(R.string.sort_by)
+        for (item in listOf(R.string.new_folder, R.string.rename_folder, R.string.delete_folder)) {
+            assertTrue(nodes(has(text(item))).isEmpty())
+        }
+    }
+
+    @Test
+    fun recordingEndsTheSearchAndGoesToTheOpenFolder() {
+        recordedBelow("Müller Interview")
+        search("muller")
+        waitFor("Müller Interview")
+        waitFor(R.string.action_record).performClick()
+        waitForAudio(500)
+        assertEquals(AppState(Screen.Recording, folder), viewModel.state.value)
+        waitFor(R.string.action_stop).performClick()
+        waitFor(R.string.skip).performClick()
+        waitFor("inner")
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+        assertEquals(1, (names() - "Chor").size)
     }
 
     @Test
