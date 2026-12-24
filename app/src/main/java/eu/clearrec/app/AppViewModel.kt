@@ -13,8 +13,11 @@ import androidx.core.content.ContextCompat.checkSelfPermission
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import eu.clearrec.app.core.Listed
+import eu.clearrec.app.core.SortOrder
 import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.core.canTrim
+import eu.clearrec.app.core.comparator
 import eu.clearrec.app.core.sanitizeName
 import eu.clearrec.app.edit.RunningTrim
 import eu.clearrec.app.edit.TrimMode
@@ -57,7 +60,7 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "AppViewModel"
 
-/** Newest recording first. [error]: it could not be listed. [location] is where it is, null as long as unknown. */
+/** [error]: it could not be listed. [location] is where it is, null as long as unknown. */
 data class LibraryContent(
     val folder: FolderPath,
     val folders: List<String> = emptyList(),
@@ -98,6 +101,7 @@ sealed interface Dialog {
 
     /** [name] is null if the provider does not tell. [isUnreachable]: the default folder stands in for it. */
     data class Location(val name: String?, val isDefault: Boolean, val isUnreachable: Boolean = false) : Dialog
+    data object Sort : Dialog
 }
 
 /** Shown for a moment. [undo] is a recording in the trash that can be restored. */
@@ -116,7 +120,13 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val state: StateFlow<AppState> = _state.asStateFlow()
 
     private val _library = MutableStateFlow(LibraryContent(_state.value.folder))
-    val library: StateFlow<LibraryContent> = _library.asStateFlow()
+
+    /** As shown. Waits for the setting, so that the list never appears in another order first. */
+    val library: StateFlow<LibraryContent> = combine(_library, app.settings.sortOrder, ::arranged)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, _library.value)
+
+    val sortOrder: StateFlow<SortOrder> =
+        app.settings.sortOrder.stateIn(viewModelScope, SharingStarted.Eagerly, SortOrder.DATE)
 
     /** What the player and the trim screen show. */
     private val _recording = MutableStateFlow<RecordingEntry?>(null)
@@ -290,7 +300,6 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             location = store.location
             val folders = store.listFolders(folder).sortedWith(Collator.getInstance())
             val recordings = store.listRecordings(folder)
-                .sortedWith(compareByDescending<RecordingEntry> { it.modified }.thenByDescending { it.ref.name })
             _library.value = LibraryContent(folder, folders, recordings, loaded = true, location = location)
         } catch (e: StorageException) {
             if (e.error == StorageError.NOT_FOUND && !folder.isRoot) {
@@ -301,6 +310,20 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 _library.value = LibraryContent(folder, loaded = true, error = e.error, location = location)
             }
         }
+    }
+
+    private fun arranged(content: LibraryContent, order: SortOrder): LibraryContent {
+        val collator = Collator.getInstance()
+        val comparator = order.comparator { a, b -> collator.compare(a, b) }
+        return content.copy(
+            recordings = content.recordings.sortedWith(
+                compareBy(comparator) { Listed(it.ref.name, it.modified, it.durationMs) },
+            ),
+        )
+    }
+
+    fun sortBy(order: SortOrder) {
+        changes.launch { app.settings.setSortOrder(order) }
     }
 
     private suspend fun loadRecording(ref: RecordingRef) {

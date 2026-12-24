@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import eu.clearrec.app.core.SortOrder
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,7 @@ private val Context.settings: DataStore<Preferences> by preferencesDataStore(
 )
 private val STORAGE_TREE_URI = stringPreferencesKey("storage_tree_uri")
 private val OLD_RECORDINGS_CHECKED = longPreferencesKey("old_recordings_checked")
+private val SORT_ORDER = stringPreferencesKey("sort_order")
 
 class Settings(private val context: Context) {
     /** The storage location the user chose; null for the default one. */
@@ -30,6 +32,15 @@ class Settings(private val context: Context) {
         context.settings.edit {
             if (uri == null) it.remove(STORAGE_TREE_URI) else it[STORAGE_TREE_URI] = uri.toString()
         }
+    }
+
+    /** How the list of recordings is sorted. */
+    val sortOrder: Flow<SortOrder> = context.settings.data.map { data ->
+        SortOrder.entries.firstOrNull { it.name == data[SORT_ORDER] } ?: SortOrder.DATE
+    }
+
+    suspend fun setSortOrder(order: SortOrder) {
+        context.settings.edit { it[SORT_ORDER] = order.name }
     }
 
     /**

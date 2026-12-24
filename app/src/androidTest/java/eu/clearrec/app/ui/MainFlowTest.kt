@@ -21,8 +21,10 @@ import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -31,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
@@ -55,6 +58,7 @@ import eu.clearrec.app.R
 import eu.clearrec.app.Screen
 import eu.clearrec.app.TrashContent
 import eu.clearrec.app.core.AudioFormat
+import eu.clearrec.app.core.SortOrder
 import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.core.wavHeader
 import eu.clearrec.app.data.RecordingMeta
@@ -122,6 +126,7 @@ class MainFlowTest {
         withTimeout(10_000) { RecorderStateHolder.busy.first { !it } }
         RecorderStateHolder.acknowledge(RecorderStateHolder.state.value)
         onMain { activity.finishAndRemoveTask() }
+        app.settings.setSortOrder(SortOrder.DATE)
         for (item in app.recordings.listTrash()) {
             if (item.originalFolder == folder) app.recordings.delete(item.entry.ref)
         }
@@ -423,6 +428,62 @@ class MainFlowTest {
         assertTrue(viewModel.library.value.recordings.none { it.ref.name == "b" })
         shell("am start -n ${context.packageName}/eu.clearrec.app.MainActivity")
         waitFor("b")
+    }
+
+    @Test
+    fun theOrderIsKeptAfterARestart() {
+        listed("a", 1000)
+        listed("b", 1000)
+        // "b" is the newer one, however close the two were made.
+        assertTrue(File("${store.location}/${folder.name}/a.wav").setLastModified(1_700_000_000_000))
+        onMain(viewModel::refresh)
+        waitUntil("newest first") { isAbove("b", "a") }
+
+        menu(R.string.sort_by)
+        waitFor(R.string.sort_date).assertIsSelected()
+        waitFor(R.string.sort_name).performClick()
+        waitUntil("by name") { viewModel.dialog.value == null && isAbove("a", "b") }
+
+        onMain { activity.finishAndRemoveTask() }
+        waitUntil("closed") { activity.isDestroyed }
+        activity = openMainActivity()
+        onMain { viewModel.open(folder) }
+        waitFor("a")
+        waitUntil("still by name") { isAbove("a", "b") }
+        menu(R.string.sort_by)
+        waitFor(R.string.sort_name).assertIsSelected()
+    }
+
+    private fun isAbove(upper: String, lower: String): Boolean {
+        val first = nodes(hasText(upper)).singleOrNull() ?: return false
+        val second = nodes(hasText(lower)).singleOrNull() ?: return false
+        return first.boundsInRoot.top < second.boundsInRoot.top
+    }
+
+    @Test
+    fun theListIsAtTheTopAfterSorting() {
+        // More than fit on the screen; the newest one is the last by name.
+        val wanted = ('a'..'o').map { it.toString() }
+        runBlocking { wanted.forEach { store.record(folder, it, 1000) } }
+        wanted.forEachIndexed { i, name ->
+            assertTrue(File("${store.location}/${folder.name}/$name.wav").setLastModified(1_700_000_000_000 + i * 60_000))
+        }
+        onMain(viewModel::refresh)
+        waitFor("o")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(wanted.lastIndex)
+        waitFor("a").assertIsDisplayed()
+
+        menu(R.string.sort_by)
+        waitFor(R.string.sort_name).performClick()
+        waitUntil("at the top") { nodes(hasText("a")).size == 1 && isAbove("a", "b") && nodes(hasText("o")).isEmpty() }
+        waitFor("a").assertIsDisplayed()
+
+        // The other way round, from the middle.
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(7)
+        menu(R.string.sort_by)
+        waitFor(R.string.sort_date).performClick()
+        waitUntil("at the top again") { isAbove("o", "n") && nodes(hasText("a")).isEmpty() }
+        waitFor("o").assertIsDisplayed()
     }
 
     @Test

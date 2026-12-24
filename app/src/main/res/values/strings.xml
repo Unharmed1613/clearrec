@@ -47,6 +47,10 @@
     <string name="being_recorded">Being recorded right now</string>
     <string name="playing">Playing</string>
     <string name="folder">Folder</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_date">Date (newest first)</string>
+    <string name="sort_name">Name (A–Z)</string>
+    <string name="sort_length">Length (longest first)</string>
     <string name="new_folder">New folder</string>
     <string name="rename_folder">Rename folder</string>
     <string name="delete_folder">Delete folder</string>

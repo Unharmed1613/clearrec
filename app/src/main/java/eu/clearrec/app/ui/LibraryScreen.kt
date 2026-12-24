@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -65,6 +66,7 @@ import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.text
 import eu.clearrec.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
 /** Room at the bottom in portrait, for the record button. */
@@ -174,6 +176,7 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?,
                 Item(R.string.rename_folder, mayChangeFolders) { viewModel.open(Dialog.RenameFolder(folder, location)) }
                 Item(R.string.delete_folder, mayChangeFolders) { viewModel.deleteFolder(folder, location) }
             }
+            Item(R.string.sort_by) { viewModel.open(Dialog.Sort) }
             Item(
                 R.string.storage_location, enabled = !recording,
                 hint = R.string.not_while_recording.takeIf { recording }, onClick = viewModel::openLocation,
@@ -190,6 +193,11 @@ private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: Ways
     val playing by remember {
         app.player.state.map { state -> state.ref?.uri?.takeIf { state.isPlaying } }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(null)
+    val scroll = rememberLazyListState()
+    // A new order is read from the top. The first value is the one already shown.
+    LaunchedEffect(scroll) {
+        app.settings.sortOrder.distinctUntilChanged().drop(1).collect { scroll.requestScrollToItem(0) }
+    }
     when {
         !content.loaded -> Box(modifier)
         content.error != null -> ListError(viewModel, content.error, ways, modifier)
@@ -202,6 +210,7 @@ private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: Ways
         // Without keys, so that a list at its top stays there when something new comes.
         else -> LazyColumn(
             modifier,
+            scroll,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {

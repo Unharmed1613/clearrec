@@ -45,6 +45,10 @@
     <string name="being_recorded">Wird gerade aufgenommen</string>
     <string name="playing">Wird abgespielt</string>
     <string name="folder">Ordner</string>
+    <string name="sort_by">Sortieren nach</string>
+    <string name="sort_date">Datum (neueste zuerst)</string>
+    <string name="sort_name">Name (A–Z)</string>
+    <string name="sort_length">Länge (längste zuerst)</string>
     <string name="new_folder">Neuer Ordner</string>
     <string name="rename_folder">Ordner umbenennen</string>
     <string name="delete_folder">Ordner löschen</string>

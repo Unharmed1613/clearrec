@@ -10,9 +10,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,6 +42,7 @@ import eu.clearrec.app.Dialog
 import eu.clearrec.app.Notice
 import eu.clearrec.app.NoticeAction
 import eu.clearrec.app.R
+import eu.clearrec.app.core.SortOrder
 import eu.clearrec.app.core.sanitizeName
 import eu.clearrec.app.edit.TrimMode
 import eu.clearrec.app.storage.FolderPath
@@ -118,6 +122,7 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
             dismissButton = { DialogButton(R.string.cancel, close) },
         )
         is Dialog.Location -> LocationDialog(dialog, viewModel, onChooseLocation, close)
+        Dialog.Sort -> SortDialog(viewModel, close)
     }
 }
 
@@ -297,6 +302,39 @@ private fun LocationDialog(
     confirmButton = { DialogButton(R.string.choose_folder, { if (onChooseLocation()) onDismiss() }) },
     dismissButton = { DialogButton(R.string.cancel, onDismiss) },
 )
+
+@Composable
+private fun SortDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
+    val chosen by viewModel.sortOrder.collectAsStateWithLifecycle()
+    ClearDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.sort_by)) },
+        text = {
+            val colors = LocalClearColors.current
+            Scrolling {
+                for (order in SortOrder.entries) {
+                    val label = when (order) {
+                        SortOrder.DATE -> R.string.sort_date
+                        SortOrder.NAME -> R.string.sort_name
+                        SortOrder.LENGTH -> R.string.sort_length
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(order == chosen, role = Role.RadioButton) { onDismiss(); viewModel.sortBy(order) }
+                            .heightIn(min = 52.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        RadioButton(order == chosen, null, colors = RadioButtonDefaults.colors(colors.mark, colors.mark))
+                        Text(stringResource(label), color = colors.heading)
+                    }
+                }
+            }
+        },
+        confirmButton = { DialogButton(R.string.cancel, onDismiss) },
+    )
+}
 
 /** It stays open if [onAction] is refused. */
 @Composable
