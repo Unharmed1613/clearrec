@@ -1,8 +1,5 @@
 package eu.clearrec.app.ui
 
-import android.content.ClipData
-import android.content.Context
-import android.content.Intent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -211,8 +208,6 @@ private fun SkipButton(text: Int, label: Int, enabled: Boolean, onClick: () -> U
 
 @Composable
 private fun Actions(viewModel: AppViewModel, ref: RecordingRef, entry: RecordingEntry?, modifier: Modifier) {
-    val context = LocalContext.current
-    val title = stringResource(R.string.share)
     val enabled by viewModel.mayChange.collectAsStateWithLifecycle()
     Column(modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Action(R.drawable.ic_edit, R.string.rename, enabled) { viewModel.open(Dialog.RenameRecording(ref)) }
@@ -221,7 +216,7 @@ private fun Actions(viewModel: AppViewModel, ref: RecordingRef, entry: Recording
             Action(R.drawable.ic_trim, R.string.trim, enabled && entry != null) { entry?.let(viewModel::openTrim) }
         }
         Action(R.drawable.ic_folder, R.string.move, enabled) { viewModel.chooseFolderFor(listOf(ref)) }
-        Action(R.drawable.ic_share, R.string.share, enabled) { share(context, ref, title) }
+        Action(R.drawable.ic_share, R.string.share, enabled && entry != null) { entry?.let { viewModel.openShare(listOf(it)) } }
         Action(R.drawable.ic_delete, R.string.delete, enabled) { viewModel.moveToTrash(listOf(ref)) }
     }
 }
@@ -244,13 +239,3 @@ private fun Action(@DrawableRes icon: Int, text: Int, enabled: Boolean, onClick:
         Text(stringResource(text), color = colors.heading, fontSize = 17.sp)
     }
 }
-
-internal fun shareIntent(ref: RecordingRef): Intent = Intent(Intent.ACTION_SEND)
-    .setType("audio/wav")
-    .putExtra(Intent.EXTRA_STREAM, ref.uri)
-    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    // Without it, the chooser does not pass the permission on.
-    .apply { clipData = ClipData.newRawUri(ref.name, ref.uri) }
-
-private fun share(context: Context, ref: RecordingRef, title: String) =
-    context.startActivity(Intent.createChooser(shareIntent(ref), title))

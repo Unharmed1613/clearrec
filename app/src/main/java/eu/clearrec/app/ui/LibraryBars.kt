@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -39,9 +41,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,7 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.R
 import eu.clearrec.app.storage.FolderPath
-import eu.clearrec.app.storage.RecordingRef
+import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.ui.theme.LocalClearColors
 
 /**
@@ -111,12 +113,16 @@ fun PickBar(count: Int, onAll: () -> Unit, onEnd: () -> Unit, modifier: Modifier
         TextButton(onAll, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.pick_all), fontSize = 16.sp) }
     }
 
-/** In place of the record button: what can be done with [refs], the picked recordings. */
+/** In place of the record button: what can be done with [entries], the picked recordings. */
 @Composable
-fun PickActions(viewModel: AppViewModel, refs: List<RecordingRef>, isColumn: Boolean) {
+fun PickActions(viewModel: AppViewModel, entries: List<RecordingEntry>, isColumn: Boolean) {
+    val refs = entries.map { it.ref }
     val enabled by viewModel.mayChange.collectAsStateWithLifecycle()
     val move = @Composable { modifier: Modifier ->
         PickAction(R.drawable.ic_folder, R.string.move, enabled, { viewModel.chooseFolderFor(refs) }, modifier)
+    }
+    val share = @Composable { modifier: Modifier ->
+        PickAction(R.drawable.ic_share, R.string.share, enabled, { viewModel.openShare(entries) }, modifier)
     }
     val delete = @Composable { modifier: Modifier ->
         PickAction(R.drawable.ic_delete, R.string.delete, enabled, { viewModel.moveToTrash(refs) }, modifier)
@@ -125,11 +131,13 @@ fun PickActions(viewModel: AppViewModel, refs: List<RecordingRef>, isColumn: Boo
         // As wide as the widest of them.
         Column(Modifier.width(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
             move(Modifier.fillMaxWidth())
+            share(Modifier.fillMaxWidth())
             delete(Modifier.fillMaxWidth())
         }
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             move(Modifier.weight(1f))
+            share(Modifier.weight(1f))
             delete(Modifier.weight(1f))
         }
     }
@@ -145,11 +153,15 @@ private fun PickAction(@DrawableRes icon: Int, text: Int, enabled: Boolean, onCl
             .clickable(enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .heightIn(min = 72.dp)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(8.dp),
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
         Icon(painterResource(icon), null, tint = colors.heading)
-        Text(stringResource(text), color = colors.heading, fontSize = 16.sp, textAlign = TextAlign.Center)
+        // Three of them side by side leave little room for a large font.
+        BasicText(
+            stringResource(text), style = TextStyle(color = colors.heading), maxLines = 1, softWrap = false,
+            autoSize = TextAutoSize.StepBased(8.sp, 16.sp, 0.5.sp),
+        )
     }
 }

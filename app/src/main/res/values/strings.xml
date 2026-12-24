@@ -121,6 +121,14 @@
     <string name="saving_percent">Saving… %1$d\u00a0%%</string>
     <string name="recording_changed">This recording has changed. Please select again.</string>
 
+    <!-- Sharing -->
+    <string name="share_original">Original (WAV)</string>
+    <string name="share_small">Small (M4A)</string>
+    <string name="share_small_text">much smaller, well suited for speech</string>
+    <string name="shrinking_percent">Making it smaller… %1$d\u00a0%%</string>
+    <string name="not_shrunk_title">Not shared</string>
+    <string name="not_shrunk">clearrec cannot make “%1$s” smaller. Nothing was shared. Please share the original instead.</string>
+
     <!-- Trash -->
     <string name="trash">Trash</string>
     <string name="trash_empty">The trash is empty.</string>

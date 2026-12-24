@@ -2,6 +2,7 @@ package eu.clearrec.app
 
 import android.Manifest.permission.RECORD_AUDIO
 import android.app.Application
+import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Build
@@ -9,6 +10,7 @@ import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.core.content.ContextCompat.checkSelfPermission
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -18,14 +20,21 @@ import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.core.canTrim
 import eu.clearrec.app.core.comparator
 import eu.clearrec.app.core.matches
+import eu.clearrec.app.core.parseWavHeader
 import eu.clearrec.app.core.sanitizeName
 import eu.clearrec.app.edit.RunningTrim
 import eu.clearrec.app.edit.TrimMode
+import eu.clearrec.app.edit.readStart
 import eu.clearrec.app.play.PlaybackError
 import eu.clearrec.app.play.PlaybackProblem
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
+import eu.clearrec.app.record.isStorageFull
+import eu.clearrec.app.share.M4aEncoder
+import eu.clearrec.app.share.ShareSize
+import eu.clearrec.app.share.canEncode
+import eu.clearrec.app.share.shareIntent
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingEntry
@@ -36,12 +45,15 @@ import eu.clearrec.app.storage.TrashEntry
 import eu.clearrec.app.storage.listRecordingsBelow
 import eu.clearrec.app.waveform.WaveformKey
 import java.io.File
+import java.io.FileInputStream
 import java.io.IOException
 import java.text.Collator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -110,6 +122,9 @@ sealed interface Dialog {
     /** [name] is null if the provider does not tell. [isUnreachable]: the default folder stands in for it. */
     data class Location(val name: String?, val isDefault: Boolean, val isUnreachable: Boolean = false) : Dialog
     data object Sort : Dialog
+
+    /** The originals or small copies? [location] is where [entries] were seen. */
+    data class Share(val entries: List<RecordingEntry>, val location: String? = null) : Dialog
 }
 
 /**
@@ -198,6 +213,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** While false, nothing that changes files may be offered, see [change]. */
     val mayChange: StateFlow<Boolean> = combine(held, app.trimmer.running) { count, trim -> count == 0 && trim == null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, app.trimmer.running.value == null)
+
+    private val _shrinking = MutableStateFlow<Float?>(null)
+
+    /** How far the small copies for sharing are, 0..1; null while none are made. */
+    val shrinking: StateFlow<Float?> = _shrinking.asStateFlow()
+    private var shrinkingJob: Job? = null
+
+    private val _readyToShare = MutableStateFlow<Intent?>(null)
+
+    /** To be opened as soon as the app is in front, see [shared]. */
+    val readyToShare: StateFlow<Intent?> = _readyToShare.asStateFlow()
 
     private val _askForOldRecordings = MutableStateFlow(false)
     val askForOldRecordings: StateFlow<Boolean> = _askForOldRecordings.asStateFlow()
@@ -770,6 +796,104 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             }
         }
         failure?.let { throw it }
+    }
+
+    // Sharing
+
+    fun openShare(entries: List<RecordingEntry>) = open(Dialog.Share(entries, library.value.location))
+
+    /** All or none. Small copies are made first, which takes a while; nothing is changed by that. */
+    fun share(entries: List<RecordingEntry>, size: ShareSize, location: String? = library.value.location) {
+        // After a double tap, or while a cancelled one is still tidied up.
+        if (_shrinking.value != null) return
+        if (size == ShareSize.ORIGINAL) {
+            closeDialog()
+            _readyToShare.value = shareIntent(entries.map { it.ref.uri }, "audio/wav")
+            return
+        }
+        _shrinking.value = 0f
+        shrinkingJob = viewModelScope.launch {
+            var batch = emptyList<File>()
+            var intent: Intent? = null
+            try {
+                withContext(Dispatchers.IO) {
+                    batch = app.sharedFiles.newBatch(entries.map { it.ref.name })
+                    shrink(entries.zip(batch), location)
+                }
+                val uris = batch.map { FileProvider.getUriForFile(app, "${app.packageName}.files", it) }
+                intent = shareIntent(uris, "audio/mp4")
+                closeDialog()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Not shared", e)
+                closeDialog()
+                if (e is StorageException && e.error == StorageError.NOT_FOUND) toldGone = _state.value.screen.ref?.uri
+                report(
+                    when (e) {
+                        is NotShrunkException -> Notice.NotShrunk(e.name)
+                        is StorageException -> Notice.StorageFailed(e.error)
+                        else -> Notice.StorageFailed(if (e.isStorageFull()) StorageError.STORAGE_FULL else StorageError.FAILED)
+                    },
+                )
+                refresh()
+            } finally {
+                withContext(NonCancellable) {
+                    // Nested, because coming back from another dispatcher would end it here if cancelled.
+                    if (intent == null) withContext(Dispatchers.IO) { app.sharedFiles.discard(batch) }
+                }
+                _shrinking.value = null
+                if (intent != null) _readyToShare.value = intent
+            }
+        }
+    }
+
+    /** One after the other. Throws [StorageException] or [NotShrunkException]. */
+    private suspend fun shrink(copies: List<Pair<RecordingEntry, File>>, location: String?) {
+        val fixed = location ?: app.stores.current().location
+        val total = copies.sumOf { it.first.durationMs }.coerceAtLeast(1)
+        var done = 0L
+        for ((entry, file) in copies) {
+            try {
+                // Not under the lock of the repository: what is open stays readable, whatever happens to its name.
+                val store = app.stores.current()
+                if (store.location != fixed) throw StorageException(StorageError.LOCATION_GONE)
+                store.openRead(entry.ref).use { from ->
+                    val input = FileInputStream(from.fileDescriptor)
+                    val info = parseWavHeader(input.readStart())
+                        ?.within(from.statSize.takeIf { it >= 0 } ?: entry.sizeBytes)
+                    if (info == null || !canEncode(info.format)) throw NotShrunkException(entry.ref.name)
+                    M4aEncoder().encode(input, info, file) {
+                        _shrinking.value = (done + it * entry.durationMs) / total
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                throw when {
+                    e.isStorageFull() || e is StorageException && e.error == StorageError.STORAGE_FULL ->
+                        StorageException(StorageError.STORAGE_FULL, e)
+                    // Then that is the reason, whatever it looks like.
+                    app.stores.current().location != fixed -> StorageException(StorageError.LOCATION_GONE, e)
+                    e is StorageException || e is NotShrunkException -> e
+                    else -> NotShrunkException(entry.ref.name, e)
+                }
+            }
+            done += entry.durationMs
+        }
+    }
+
+    private class NotShrunkException(val name: String, cause: Throwable? = null) : Exception(cause)
+
+    /** Also closes the dialog if nothing is being shrunk yet. */
+    fun cancelShrinking() {
+        shrinkingJob?.cancel()
+        closeDialog()
+    }
+
+    /** The menu of Android was opened. */
+    fun shared() {
+        _readyToShare.value = null
     }
 
     fun messageShown(message: Message) {

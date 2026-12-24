@@ -76,4 +76,9 @@ class NoticeTest {
         assertEquals(R.string.some_failed_title, Notice.SomeFailed(4, 5, StorageError.FAILED).text().title)
         assertEquals(R.string.failed, Notice.SomeFailed(5, 5, StorageError.FAILED).text().title)
     }
+
+    @Test
+    fun whatCannotBeMadeSmallerIsNamed() {
+        assertEquals(listOf<Any>("a"), Notice.NotShrunk("a").text().args)
+    }
 }

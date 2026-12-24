@@ -15,6 +15,7 @@ import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.Recovery
+import eu.clearrec.app.share.SharedFiles
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.RecordingRepository
@@ -46,6 +47,7 @@ class ClearRecApp : Application() {
     val positions by lazy { PositionSaver(db.meta()) { fileExists(it.uri) } }
     val player by lazy { PlayerConnection(this, positions) }
     val waveforms by lazy { WaveformCache(File(cacheDir, "waveforms")) }
+    val sharedFiles by lazy { SharedFiles(File(cacheDir, "shared")) }
     val activeRecordings by lazy { ActiveRecordings(File(filesDir, "active-recording")) }
     val unfinishedTrims: UnfinishedTrims by lazy {
         UnfinishedTrims(File(filesDir, "trimming"), activeRecordings, ::onTrimEnded, { stores.current() }) { stores.at(it) }
@@ -62,6 +64,7 @@ class ClearRecApp : Application() {
         scope.launch {
             purgeAtStart { recordings }
         }
+        scope.launch(Dispatchers.IO) { sharedFiles.purge() }
     }
 
     /** Android may have removed the activity long before, without closing the app. */

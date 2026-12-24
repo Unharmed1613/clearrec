@@ -123,6 +123,7 @@ fun AppDialog(dialog: Dialog, viewModel: AppViewModel, onChooseLocation: () -> B
         )
         is Dialog.Location -> LocationDialog(dialog, viewModel, onChooseLocation, close)
         Dialog.Sort -> SortDialog(viewModel, close)
+        is Dialog.Share -> ShareDialog(dialog, viewModel, mayChange)
     }
 }
 
@@ -168,20 +169,22 @@ private fun NameDialog(
  * that hardly a line of the text is left with a large font.
  */
 @Composable
-private fun ClearDialog(
+internal fun ClearDialog(
     onDismissRequest: () -> Unit,
     title: @Composable () -> Unit,
     text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
+    closesOnTapBeside: Boolean = true,
 ) = AlertDialog(
     onDismissRequest, confirmButton, Modifier.padding(horizontal = 32.dp), dismissButton,
-    title = title, text = text, properties = DialogProperties(usePlatformDefaultWidth = false),
+    title = title, text = text,
+    properties = DialogProperties(dismissOnClickOutside = closesOnTapBeside, usePlatformDefaultWidth = false),
 )
 
 /** If not everything fits, an arrow below shows that there is more. */
 @Composable
-private fun Scrolling(content: @Composable ColumnScope.() -> Unit) = Column {
+internal fun Scrolling(content: @Composable ColumnScope.() -> Unit) = Column {
     val scroll = rememberScrollState()
     Column(
         Modifier.weight(1f, fill = false).verticalScroll(scroll),
@@ -199,7 +202,7 @@ private fun Scrolling(content: @Composable ColumnScope.() -> Unit) = Column {
 }
 
 @Composable
-private fun DialogButton(text: Int, onClick: () -> Unit, enabled: Boolean = true) =
+internal fun DialogButton(text: Int, onClick: () -> Unit, enabled: Boolean = true) =
     TextButton(onClick, Modifier.heightIn(min = 48.dp), enabled) { Text(stringResource(text)) }
 
 @Composable

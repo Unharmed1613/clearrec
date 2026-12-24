@@ -112,7 +112,7 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, query: String?, o
     val actions = @Composable { modifier: Modifier, isColumn: Boolean ->
         Box(modifier, contentAlignment = Alignment.Center) {
             if (picked.isNotEmpty()) {
-                PickActions(viewModel, content.recordings.map { it.ref }.filter { it.uri.toString() in picked }, isColumn)
+                PickActions(viewModel, content.recordings.filter { it.ref.uri.toString() in picked }, isColumn)
             } else if (active) {
                 RunningRecording(viewModel)
             } else {

@@ -19,6 +19,9 @@ sealed interface Notice {
     data class Rescued(val names: List<String>) : Notice
     /** Trimming was interrupted. The originals were not replaced, but another app may have changed them. */
     data class NotTrimmed(val names: List<String>) : Notice
+
+    /** No small copy of the recording could be made, so nothing was shared. */
+    data class NotShrunk(val name: String) : Notice
     data class PermissionMissing(val access: Access) : Notice
     data object FolderNotEmpty : Notice
 
@@ -83,6 +86,7 @@ fun Notice.text(): NoticeText = when (this) {
         } else {
             NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_many, args = listOf(names.joinToString("\n")))
         }
+    is Notice.NotShrunk -> NoticeText(R.string.not_shrunk_title, R.string.not_shrunk, args = listOf(name))
     is Notice.PermissionMissing -> when (access) {
         Access.MICROPHONE ->
             NoticeText(R.string.no_microphone_title, R.string.no_microphone, NoticeAction.APP_SETTINGS)

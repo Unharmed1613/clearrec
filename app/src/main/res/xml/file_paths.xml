@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The default storage location, see FileStore.default. -->
 <paths>
+    <!-- The default storage location, see FileStore.default. -->
     <external-path name="recordings" path="Recordings/clearrec/" />
     <external-path name="music" path="Music/clearrec/" />
+    <!-- Small copies, see SharedFiles. -->
+    <cache-path name="shared" path="shared/" />
 </paths>

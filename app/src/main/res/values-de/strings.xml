@@ -118,6 +118,14 @@
     <string name="saving_percent">Wird gespeichert … %1$d\u00a0%%</string>
     <string name="recording_changed">Diese Aufnahme hat sich geändert. Bitte wähl den Ausschnitt neu.</string>
 
+    <!-- Sharing -->
+    <string name="share_original">Original (WAV)</string>
+    <string name="share_small">Klein (M4A)</string>
+    <string name="share_small_text">viel kleiner, für Sprache gut geeignet</string>
+    <string name="shrinking_percent">Wird verkleinert … %1$d\u00a0%%</string>
+    <string name="not_shrunk_title">Nicht geteilt</string>
+    <string name="not_shrunk">clearrec kann „%1$s“ nicht verkleinern. Es wurde nichts geteilt. Teile stattdessen das Original.</string>
+
     <!-- Trash -->
     <string name="trash">Papierkorb</string>
     <string name="trash_empty">Der Papierkorb ist leer.</string>

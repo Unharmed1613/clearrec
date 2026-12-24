@@ -39,7 +39,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.withResumed
 import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.ClearRecApp
 import eu.clearrec.app.Notice
@@ -89,6 +91,17 @@ fun AppRoot(viewModel: AppViewModel) {
         if (askForOldRecordings) {
             viewModel.oldRecordingsAsked()
             allowStorage()
+        }
+    }
+
+    val readyToShare by viewModel.readyToShare.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(readyToShare, lifecycle) {
+        val intent = readyToShare ?: return@LaunchedEffect
+        // Shrinking may have ended in the background, where nothing can be opened.
+        lifecycle.withResumed {
+            context.startActivity(Intent.createChooser(intent, null))
+            viewModel.shared()
         }
     }
 

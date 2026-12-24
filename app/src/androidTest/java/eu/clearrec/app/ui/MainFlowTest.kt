@@ -5,6 +5,7 @@ import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.DocumentsContract
+import android.text.format.Formatter
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.annotation.PluralsRes
@@ -74,12 +75,15 @@ import eu.clearrec.app.edit.TrimNote
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
+import eu.clearrec.app.share.ShareSize
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StoredFile
 import eu.clearrec.app.storage.automation
+import eu.clearrec.app.storage.bytes
 import eu.clearrec.app.storage.clearTestRoot
 import eu.clearrec.app.storage.context
 import eu.clearrec.app.storage.grantedTree
@@ -930,7 +934,7 @@ class MainFlowTest {
         }
     }
 
-    /** The record button comes to where Delete was. */
+    /** The record button comes to where Share was, beside Delete. The second tap may miss a little. */
     @Test
     fun aDoubleTapOnDeleteDoesNotRecord() {
         listed("a", 1000)
@@ -938,11 +942,13 @@ class MainFlowTest {
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         val record = waitFor(R.string.action_record).fetchSemanticsNode().run { Rect(positionOnScreen, size.toSize()) }
         pick("a")
-        val common = placeOf(R.string.delete).intersect(record)
+        val common = placeOf(R.string.share).intersect(record)
         assertTrue("$common", common.width > 10 && common.height > 10)
-        tap(common.center.x, common.center.y)
+        val delete = placeOf(R.string.delete).center
+        tap(delete.x, delete.y)
         waitForSecondTap()
         tap(common.center.x, common.center.y)
+        assertNull(viewModel.dialog.value)
         waitFor(R.string.moved_to_trash)
         waitFor(R.string.action_record)
         assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
@@ -950,15 +956,162 @@ class MainFlowTest {
         assertEquals(listOf("a"), trashed())
     }
 
+    /** What would go to the menu of Android, which is not opened, so that no other app comes to the front. */
+    private fun shareReady(entries: List<RecordingEntry>, size: ShareSize): Intent {
+        lateinit var intent: Intent
+        withoutMenu {
+            onMain { viewModel.share(entries, size) }
+            compose.waitUntil("ready", 30_000) { viewModel.readyToShare.value != null }
+            compose.waitForIdle()
+            SystemClock.sleep(200)
+            intent = viewModel.readyToShare.value!!
+            onMain(viewModel::shared)
+        }
+        assertNull(viewModel.shrinking.value)
+        return intent
+    }
+
+    /** It is only opened while the app is in front. */
+    private fun withoutMenu(block: () -> Unit) {
+        onMain { InstrumentationRegistry.getInstrumentation().callActivityOnPause(activity) }
+        try {
+            block()
+        } finally {
+            onMain { InstrumentationRegistry.getInstrumentation().callActivityOnResume(activity) }
+        }
+    }
+
+    private fun entries(vararg names: String) = names.map { name -> viewModel.library.value.recordings.single { it.ref.name == name } }
+
+    private fun assertReadable(intent: Intent, uris: List<Uri>) {
+        val clip = intent.clipData!!
+        assertEquals(uris, List(clip.itemCount) { clip.getItemAt(it).uri })
+        assertTrue(uris.all { it.scheme == "content" })
+        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+    }
+
+    private val shared = File(context.cacheDir, "shared")
+
+    /** Long enough to do something in the meantime. */
+    private fun listedLong(name: String, ms: Long): RecordingEntry {
+        listed(name, 1000)
+        val bytes = AudioFormat().msToBytes(ms)
+        RandomAccessFile("${store.location}/${folder.name}/$name.wav", "rw").use {
+            it.write(wavHeader(AudioFormat(), bytes))
+            it.setLength(44 + bytes)
+        }
+        onMain(viewModel::refresh)
+        waitUntil("long") { entries(name).single().durationMs == ms }
+        return entries(name).single()
+    }
+
     @Test
     fun sharingAllowsTheOtherAppToReadTheFile() {
         val ref = listed("a", 1000)
-        val intent = shareIntent(ref)
+        val intent = shareReady(entries("a"), ShareSize.ORIGINAL)
+        assertEquals(Intent.ACTION_SEND, intent.action)
         assertEquals("audio/wav", intent.type)
         assertEquals(ref.uri, intent.getParcelableExtra(Intent.EXTRA_STREAM) as Uri?)
-        assertEquals(ref.uri, intent.clipData!!.getItemAt(0).uri)
-        assertEquals("content", ref.uri.scheme)
-        assertTrue(intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertReadable(intent, listOf(ref.uri))
+    }
+
+    @Test
+    fun severalRecordingsAreSharedTogether() {
+        val refs = listOf(listed("a", 1000), listed("b", 1000))
+        pick("a", "b")
+        waitFor(R.string.share).performClick()
+        val size = Formatter.formatShortFileSize(activity, entries("a", "b").sumOf { it.sizeBytes })
+        waitFor(hasText(text(R.string.share_original)) and hasText(size)).assertHasClickAction()
+        waitFor(hasText(text(R.string.share_small)) and hasText(text(R.string.share_small_text))).assertHasClickAction()
+        val (original, small) = ShareSize.entries.map { shareReady(entries("a", "b"), it) }
+        assertEquals(Intent.ACTION_SEND_MULTIPLE, original.action)
+        assertEquals("audio/wav", original.type)
+        assertEquals(refs.map { it.uri }, original.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM))
+        assertReadable(original, refs.map { it.uri })
+        assertEquals(Intent.ACTION_SEND_MULTIPLE, small.action)
+        assertEquals("audio/mp4", small.type)
+        val copies = small.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)!!
+        assertEquals(listOf("a.m4a", "b.m4a"), copies.map { it.lastPathSegment!!.substringAfterLast('/') })
+        assertReadable(small, copies)
+        assertNull(viewModel.dialog.value)
+    }
+
+    @Test
+    fun aSmallCopyLeavesTheRecordingUntouched() {
+        val ref = listed("a", 5000)
+        val before = runBlocking { store.bytes(ref) }
+        val uri = shareReady(entries("a"), ShareSize.SMALL).getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+        val copy = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        assertTrue("${copy.size}", copy.size in 1000..before.size / 5)
+        assertTrue(before.contentEquals(runBlocking { store.bytes(ref) }))
+        assertEquals(setOf("a"), names())
+    }
+
+    @Test
+    fun aCancelledShareLeavesNothing() {
+        shared.deleteRecursively()
+        val entry = listedLong("a", 3_600_000)
+        waitFor("a").performClick()
+        waitUntilPossible()
+        waitFor(R.string.share).performClick()
+        waitFor(R.string.share_small).performClick()
+        waitUntil("progress") { (viewModel.shrinking.value ?: 0f) > 0 }
+        // Turning does not end it, and a second one does not begin.
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        onMain { viewModel.share(listOf(entry), ShareSize.SMALL) }
+        assertEquals(1, shared.list()!!.size)
+        waitFor(R.string.cancel).performClick()
+        waitUntil("ended") { viewModel.shrinking.value == null }
+        assertNull(viewModel.readyToShare.value)
+        assertNull(viewModel.dialog.value)
+        assertNull(viewModel.notice.value)
+        assertEquals(emptyList<String>(), shared.list()!!.toList())
+    }
+
+    /** One that cannot be made smaller keeps the others from being shared, too. */
+    @Test
+    fun whatCannotBeMadeSmallerIsNamed() {
+        shared.deleteRecursively()
+        listed("a", 1000)
+        listed("b", 1000)
+        RandomAccessFile("${store.location}/${folder.name}/b.wav", "rw").use { it.write(wavHeader(AudioFormat(96_000), 88_200)) }
+        onMain(viewModel::refresh)
+        waitUntilLoaded()
+        pick("a", "b")
+        waitFor(R.string.share).performClick()
+        waitFor(R.string.share_small).performClick()
+        waitFor(text(R.string.not_shrunk, "b"))
+        waitFor(R.string.ok).performClick()
+        waitUntil("ended") { viewModel.shrinking.value == null }
+        assertNull(viewModel.readyToShare.value)
+        assertNull(viewModel.dialog.value)
+        assertEquals(emptyList<String>(), shared.list()!!.toList())
+    }
+
+    @Test
+    fun whatIsGoneBeforeItIsReadIsTold() {
+        listed("a", 1000)
+        val entries = entries("a")
+        assertTrue(File("${store.location}/${folder.name}/a.wav").delete())
+        onMain { viewModel.share(entries, ShareSize.SMALL) }
+        waitFor(R.string.storage_not_found)
+        waitFor(R.string.ok).performClick()
+        waitUntil("no longer listed") { viewModel.library.value.recordings.isEmpty() }
+        assertNull(viewModel.readyToShare.value)
+    }
+
+    @Test
+    fun anotherLocationIsTheReasonForNotSharing() = withGrantedFolder { granted ->
+        onMain { viewModel.open(folder) }
+        listed("a", 1000)
+        val entries = entries("a")
+        val location = viewModel.library.value.location
+        runBlocking { app.stores.choose(granted) }
+        onMain { viewModel.share(entries, ShareSize.SMALL, location) }
+        waitFor(R.string.storage_location_gone)
+        waitFor(R.string.ok).performClick()
+        assertNull(viewModel.readyToShare.value)
+        runBlocking { app.stores.choose(null) }
     }
 
     @Test
