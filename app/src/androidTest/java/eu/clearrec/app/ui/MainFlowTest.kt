@@ -2,6 +2,7 @@ package eu.clearrec.app.ui
 
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.media.MediaCodec
 import android.net.Uri
 import android.os.SystemClock
 import android.provider.DocumentsContract
@@ -75,7 +76,9 @@ import eu.clearrec.app.edit.TrimNote
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.RecorderState
 import eu.clearrec.app.record.RecorderStateHolder
+import eu.clearrec.app.share.M4aEncoder
 import eu.clearrec.app.share.ShareSize
+import eu.clearrec.app.share.losePackets
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingEntry
@@ -93,9 +96,13 @@ import eu.clearrec.app.storage.record
 import eu.clearrec.app.storage.shell
 import eu.clearrec.app.storage.testRoot
 import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -959,12 +966,15 @@ class MainFlowTest {
     /** What would go to the menu of Android, which is not opened, so that no other app comes to the front. */
     private fun shareReady(entries: List<RecordingEntry>, size: ShareSize): Intent {
         lateinit var intent: Intent
+        val picked = viewModel.picked.value
         withoutMenu {
             onMain { viewModel.share(entries, size) }
             compose.waitUntil("ready", 30_000) { viewModel.readyToShare.value != null }
             compose.waitForIdle()
             SystemClock.sleep(200)
             intent = viewModel.readyToShare.value!!
+            // Not yet: the record button would come up under the finger.
+            assertEquals(picked, viewModel.picked.value)
             onMain(viewModel::shared)
         }
         assertNull(viewModel.shrinking.value)
@@ -1023,7 +1033,12 @@ class MainFlowTest {
         val size = Formatter.formatShortFileSize(activity, entries("a", "b").sumOf { it.sizeBytes })
         waitFor(hasText(text(R.string.share_original)) and hasText(size)).assertHasClickAction()
         waitFor(hasText(text(R.string.share_small)) and hasText(text(R.string.share_small_text))).assertHasClickAction()
-        val (original, small) = ShareSize.entries.map { shareReady(entries("a", "b"), it) }
+        val (original, small) = ShareSize.entries.map {
+            onMain(viewModel::pickAll)
+            assertEquals(2, viewModel.picked.value.size)
+            // What was picked is done with, as after moving.
+            shareReady(entries("a", "b"), it).also { assertEquals(emptySet<String>(), viewModel.picked.value) }
+        }
         assertEquals(Intent.ACTION_SEND_MULTIPLE, original.action)
         assertEquals("audio/wav", original.type)
         assertEquals(refs.map { it.uri }, original.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM))
@@ -1040,6 +1055,10 @@ class MainFlowTest {
     fun aSmallCopyLeavesTheRecordingUntouched() {
         val ref = listed("a", 5000)
         val before = runBlocking { store.bytes(ref) }
+        waitFor("a").performClick()
+        waitUntilPossible()
+        waitFor(R.string.share).performClick()
+        waitFor(R.string.share_small)
         val uri = shareReady(entries("a"), ShareSize.SMALL).getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
         val copy = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
         assertTrue("${copy.size}", copy.size in 1000..before.size / 5)
@@ -1051,8 +1070,7 @@ class MainFlowTest {
     fun aCancelledShareLeavesNothing() {
         shared.deleteRecursively()
         val entry = listedLong("a", 3_600_000)
-        waitFor("a").performClick()
-        waitUntilPossible()
+        pick("a")
         waitFor(R.string.share).performClick()
         waitFor(R.string.share_small).performClick()
         waitUntil("progress") { (viewModel.shrinking.value ?: 0f) > 0 }
@@ -1065,6 +1083,40 @@ class MainFlowTest {
         assertNull(viewModel.readyToShare.value)
         assertNull(viewModel.dialog.value)
         assertNull(viewModel.notice.value)
+        assertEquals(setOf(entry.ref.uri.toString()), viewModel.picked.value)
+        assertEquals(emptyList<String>(), shared.list()!!.toList())
+    }
+
+    /** The encoder loses a part, and there is no other one to make it again. */
+    @Test
+    fun aCopyWithAGapIsNotShared() {
+        shared.deleteRecursively()
+        val entry = listedLong("a", 60_000)
+        val codecs = mutableListOf<MediaCodec>()
+        var lost = 0
+        onMain {
+            viewModel.encoder = M4aEncoder {
+                MediaCodec.createEncoderByType("audio/mp4a-latm").also {
+                    codecs += it
+                    if (codecs.size > 1) it.release()
+                }
+            }
+        }
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        // Unconfined, so that it happens between two steps of the encoder.
+        scope.launch {
+            viewModel.shrinking.collect { if (it != null && it > 0.3f && lost == 0) lost = losePackets(codecs.last(), 5) }
+        }
+        try {
+            onMain { viewModel.share(listOf(entry), ShareSize.SMALL) }
+            waitFor(text(R.string.not_shrunk, "a"))
+            waitFor(R.string.ok).performClick()
+            waitUntil("ended") { viewModel.shrinking.value == null }
+        } finally {
+            scope.cancel()
+        }
+        assertTrue(lost > 0)
+        assertNull(viewModel.readyToShare.value)
         assertEquals(emptyList<String>(), shared.list()!!.toList())
     }
 
@@ -1085,6 +1137,7 @@ class MainFlowTest {
         waitUntil("ended") { viewModel.shrinking.value == null }
         assertNull(viewModel.readyToShare.value)
         assertNull(viewModel.dialog.value)
+        assertEquals(2, viewModel.picked.value.size)
         assertEquals(emptyList<String>(), shared.list()!!.toList())
     }
 

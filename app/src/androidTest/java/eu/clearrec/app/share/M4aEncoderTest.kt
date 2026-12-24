@@ -32,6 +32,19 @@ import kotlin.math.sin
 
 private const val SECONDS = 10
 
+/** Takes up to [count] packets away, so that they really are missing. Returns how many. */
+internal fun losePackets(codec: MediaCodec, count: Int): Int {
+    val info = MediaCodec.BufferInfo()
+    var lost = 0
+    while (lost < count) {
+        val index = codec.dequeueOutputBuffer(info, 200_000)
+        if (index < 0) return lost
+        codec.releaseOutputBuffer(index, false)
+        lost++
+    }
+    return lost
+}
+
 /** With the encoder of this device. */
 class M4aEncoderTest {
     private val dir = File(context.cacheDir, "m4a-test")
@@ -156,6 +169,53 @@ class M4aEncoderTest {
             }
         }
         assertEquals(3, codecs.size)
+    }
+
+    /** Loses [count] packets once, as soon as the progress is [at]. Only the first [codecs] encoders work. */
+    private inner class Losing(private val at: Float, private val count: Int, private val codecs: Int) {
+        val created = mutableListOf<MediaCodec>()
+        var lost = 0
+        val encoder = M4aEncoder {
+            MediaCodec.createEncoderByType("audio/mp4a-latm").also {
+                created += it
+                if (created.size > codecs) it.release()
+            }
+        }
+
+        fun onProgress(progress: Float) {
+            if (progress >= at && lost == 0) lost = losePackets(created.last(), count)
+        }
+    }
+
+    private fun assertRepaired(losing: Losing) {
+        assertEncodes(AudioFormat(), encoder = losing.encoder, onProgress = losing::onProgress)
+        assertTrue(losing.lost > 0)
+        assertEquals(2, losing.created.size)
+    }
+
+    @Test
+    fun aSinglePacketThatIsMissingIsMadeAgain() = assertRepaired(Losing(at = 0.5f, count = 1, codecs = 2))
+
+    @Test
+    fun severalPacketsThatAreMissingAreMadeAgain() = assertRepaired(Losing(at = 0.5f, count = 5, codecs = 2))
+
+    @Test
+    fun packetsMissingNearTheEndAreMadeAgain() = assertRepaired(Losing(at = 1f, count = 10, codecs = 2))
+
+    /** With the sign of the end, so nothing more comes. */
+    @Test
+    fun aMissingEndIsMadeAgain() = assertRepaired(Losing(at = 1f, count = 1000, codecs = 2))
+
+    @Test
+    fun withoutAnotherEncoderMissingPacketsAreAFailure() {
+        val info = sine(AudioFormat())
+        for (at in listOf(0.5f, 1f)) {
+            val losing = Losing(at, if (at < 1f) 5 else 1000, codecs = 1)
+            assertThrows("$at", IllegalStateException::class.java) {
+                runBlocking { encode(info, losing.encoder, losing::onProgress) }
+            }
+            assertTrue(losing.lost > 0)
+        }
     }
 
     @Test

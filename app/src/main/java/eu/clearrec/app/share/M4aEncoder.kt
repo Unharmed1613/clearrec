@@ -55,7 +55,7 @@ class M4aEncoder(
      * AAC LC, 64 kbit/s per channel. Stops when cancelled. [onProgress] gets 0..1.
      *
      * An encoder that is lost on the way is replaced. That happens when Android freezes the app in the
-     * background for a while.
+     * background for a while. Fails rather than leave a gap.
      *
      * [input] is a WAV file with a format that [canEncode], wherever it has been read to. If this
      * fails, [output] is of no use. [StorageError.STORAGE_FULL]: there is no room for it.
@@ -70,7 +70,7 @@ class M4aEncoder(
                 }
                 try {
                     val written = mux(to) { muxer ->
-                        Packets(muxer, info.format).also { transcode(input.channel, info, it, onProgress) }.bytes
+                        Packets(muxer, info).also { transcode(input.channel, info, it, onProgress) }.bytes
                     }
                     if (to.statSize < written) throw IOException("${to.statSize} of $written bytes arrived")
                 } catch (e: CancellationException) {
@@ -139,7 +139,10 @@ class M4aEncoder(
                 if (index < 0) continue
                 pulse.moved()
                 val buffer = codec.getInputBuffer(index)!!
-                val count = minOf((buffer.remaining() / info.format.bytesPerFrame).toLong(), frames - fed).toInt()
+                val room = (buffer.remaining() / info.format.bytesPerFrame).toLong()
+                // Whole packets, for encoders that count the time anew with each buffer.
+                val whole = if (room > FRAMES_PER_PACKET) room - room % FRAMES_PER_PACKET else room
+                val count = minOf(whole, frames - fed).toInt()
                 val size = count * info.format.bytesPerFrame
                 buffer.limit(buffer.position() + size)
                 source.readFully(buffer)
@@ -150,6 +153,7 @@ class M4aEncoder(
                 codec.queueInputBuffer(index, 0, size, timeUs, if (isFed) MediaCodec.BUFFER_FLAG_END_OF_STREAM else 0)
                 if (frames > 0) onProgress(fed.toFloat() / frames)
             }
+            packets.checkComplete()
         } finally {
             codec.release()
         }
@@ -174,15 +178,16 @@ class M4aEncoder(
      * that has to be expected.
      */
     private class Pulse {
-        private var checked = SystemClock.uptimeMillis()
+        // Also counts while the device sleeps.
+        private var checked = SystemClock.elapsedRealtime()
         private var moved = checked
 
         fun moved() {
-            moved = SystemClock.uptimeMillis()
+            moved = SystemClock.elapsedRealtime()
         }
 
         fun check() {
-            val now = SystemClock.uptimeMillis()
+            val now = SystemClock.elapsedRealtime()
             // Without a break this is called every few milliseconds.
             check(now - checked < MAX_BREAK_MS) { "Interrupted for ${now - checked} ms" }
             check(now - moved < MAX_STILL_MS) { "No answer" }
@@ -193,20 +198,30 @@ class M4aEncoder(
     /**
      * What goes to [muxer], from one codec or several. The input of each begins where a packet does,
      * so theirs match, and nothing is missing or doubled where one takes over.
+     *
+     * Whether one is missing in between is told by the times, but only if the encoder gives each
+     * packet its own; [checkComplete] counts them in any case.
      */
-    private class Packets(private val muxer: MediaMuxer, private val format: AudioFormat) {
+    private class Packets(private val muxer: MediaMuxer, wav: WavInfo) {
+        private val format = wav.format
+        private val frames = wav.dataBytes / format.bytesPerFrame
         private val info = MediaCodec.BufferInfo()
         private var track = -1
         private var lastUs = -1L
 
         /** What comes from a new codec has been written by the one before. */
         private var isCatchingUp = false
+
+        /** How many times in a row were one packet after the last. */
+        private var steady = 0
+        private var count = 0L
         var bytes = 0L
             private set
 
         /** The frame that the next codec begins with. It needs a few packets to get going. */
         fun nextStart(): Long {
             if (lastUs < 0) return 0
+            if (!hasExactTimes()) throw IOException("Unknown where to go on")
             isCatchingUp = true
             val last = (lastUs.toDouble() * format.sampleRate / 1_000_000 / FRAMES_PER_PACKET).roundToLong()
             return (last - WARM_UP_PACKETS).coerceAtLeast(0) * FRAMES_PER_PACKET
@@ -231,6 +246,25 @@ class M4aEncoder(
             }
         }
 
+        /** Fails if there are fewer packets than the frames need. Most encoders add a few. */
+        fun checkComplete() {
+            val needed = (frames + FRAMES_PER_PACKET - 1) / FRAMES_PER_PACKET
+            check(count >= needed) { "Only $count of $needed packets" }
+        }
+
+        private fun hasExactTimes() = steady >= 2
+
+        /** Fails if there is a gap before this packet. */
+        private fun checkTime() {
+            if (lastUs < 0) return
+            val step = (info.presentationTimeUs - lastUs).toDouble() / format.framesToUs(FRAMES_PER_PACKET)
+            // The last packet is padded, and its time counts from the end of the frames: up to 2.
+            val isLast = info.presentationTimeUs >= format.framesToUs(frames)
+            check(!hasExactTimes() || step < if (isLast) 2.5 else 1.5) { "Gap of $step packets" }
+            if (isLast) return
+            if (step > 0.5 && step < 1.5) steady++ else steady = 0
+        }
+
         private fun has(flag: Int) = info.flags and flag != 0
 
         private fun isNew(): Boolean {
@@ -244,7 +278,9 @@ class M4aEncoder(
         }
 
         private fun write(packet: ByteBuffer) {
+            checkTime()
             muxing { muxer.writeSampleData(track, packet, info) }
+            count++
             lastUs = info.presentationTimeUs
             bytes += info.size
         }

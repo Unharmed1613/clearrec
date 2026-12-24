@@ -220,6 +220,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     val shrinking: StateFlow<Float?> = _shrinking.asStateFlow()
     private var shrinkingJob: Job? = null
 
+    /** Another one only in tests. */
+    internal var encoder = M4aEncoder()
+
     private val _readyToShare = MutableStateFlow<Intent?>(null)
 
     /** To be opened as soon as the app is in front, see [shared]. */
@@ -863,7 +866,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     val info = parseWavHeader(input.readStart())
                         ?.within(from.statSize.takeIf { it >= 0 } ?: entry.sizeBytes)
                     if (info == null || !canEncode(info.format)) throw NotShrunkException(entry.ref.name)
-                    M4aEncoder().encode(input, info, file) {
+                    encoder.encode(input, info, file) {
                         _shrinking.value = (done + it * entry.durationMs) / total
                     }
                 }
@@ -891,8 +894,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         closeDialog()
     }
 
-    /** The menu of Android was opened. */
+    /** The menu of Android was opened. Not earlier: the record button would come up under the finger. */
     fun shared() {
+        clearPicked()
         _readyToShare.value = null
     }
 
