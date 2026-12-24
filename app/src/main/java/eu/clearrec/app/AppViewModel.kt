@@ -18,6 +18,7 @@ import eu.clearrec.app.core.SortOrder
 import eu.clearrec.app.core.TrimRange
 import eu.clearrec.app.core.canTrim
 import eu.clearrec.app.core.comparator
+import eu.clearrec.app.core.matches
 import eu.clearrec.app.core.sanitizeName
 import eu.clearrec.app.edit.RunningTrim
 import eu.clearrec.app.edit.TrimMode
@@ -33,6 +34,7 @@ import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.StorageError
 import eu.clearrec.app.storage.StorageException
 import eu.clearrec.app.storage.TrashEntry
+import eu.clearrec.app.storage.listRecordingsBelow
 import eu.clearrec.app.waveform.WaveformKey
 import java.io.File
 import java.io.IOException
@@ -60,7 +62,10 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "AppViewModel"
 
-/** [error]: it could not be listed. [location] is where it is, null as long as unknown. */
+/**
+ * [error]: it could not be listed. [location] is where it is, null as long as unknown.
+ * [isSearch]: the recordings are also those of the folders below, which are not listed themselves.
+ */
 data class LibraryContent(
     val folder: FolderPath,
     val folders: List<String> = emptyList(),
@@ -68,6 +73,7 @@ data class LibraryContent(
     val loaded: Boolean = false,
     val error: StorageError? = null,
     val location: String? = null,
+    val isSearch: Boolean = false,
 )
 
 data class TrashContent(
@@ -119,11 +125,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private val _state = MutableStateFlow(AppState.restore(saved.get<ArrayList<String>>(STATE)))
     val state: StateFlow<AppState> = _state.asStateFlow()
 
-    private val _library = MutableStateFlow(LibraryContent(_state.value.folder))
+    private val _library = MutableStateFlow(LibraryContent(_state.value.folder, isSearch = _state.value.query != null))
 
     /** As shown. Waits for the setting, so that the list never appears in another order first. */
-    val library: StateFlow<LibraryContent> = combine(_library, app.settings.sortOrder, ::arranged)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, _library.value)
+    val library: StateFlow<LibraryContent> =
+        combine(_library, app.settings.sortOrder, _state.map { it.query }.distinctUntilChanged(), ::arranged)
+            .stateIn(viewModelScope, SharingStarted.Eagerly, _library.value)
 
     val sortOrder: StateFlow<SortOrder> =
         app.settings.sortOrder.stateIn(viewModelScope, SharingStarted.Eagerly, SortOrder.DATE)
@@ -267,13 +274,29 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         app.player.play(entry.ref)
     }
 
+    /** Begins a search or changes its text, which loads nothing anew. Null ends it. */
+    fun search(query: String?) {
+        val old = _state.value
+        if (old.screen !is Screen.Library) return
+        val new = old.search(query)
+        if (old.query != null && query != null) set(new) else go(new)
+    }
+
     private fun show(screen: Screen) = go(_state.value.at(screen))
+
+    /** From a recording to where it was opened, also if the player lies between. */
+    private fun leaveRecording() =
+        go(generateSequence(_state.value) { it.back() }.first { it.screen is Screen.Library })
 
     private fun go(state: AppState) {
         if (_state.value.screen is Screen.Trim && state.screen !is Screen.Trim) leaveTrim()
+        set(state)
+        refresh()
+    }
+
+    private fun set(state: AppState) {
         _state.value = state
         saved[STATE] = state.save()
-        refresh()
     }
 
     // What is shown there
@@ -282,7 +305,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         loading?.cancel()
         loading = viewModelScope.launch {
             when (val screen = _state.value.screen) {
-                is Screen.Library -> loadFolder(screen.folder)
+                is Screen.Library -> loadFolder(screen.folder, isSearch = _state.value.query != null)
                 is Screen.Player -> loadRecording(screen.ref)
                 is Screen.Trim -> loadRecording(screen.ref)
                 Screen.Trash -> loadTrash()
@@ -291,34 +314,40 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         }
     }
 
-    private suspend fun loadFolder(folder: FolderPath) {
-        if (_library.value.folder != folder) _library.value = LibraryContent(folder)
-        val seenIn = _library.value.location
+    private suspend fun loadFolder(folder: FolderPath, isSearch: Boolean) {
+        val before = _library.value
+        val seenIn = before.location.takeIf { before.folder == folder }
+        if (before.folder != folder || before.isSearch != isSearch) {
+            _library.value = LibraryContent(folder, location = seenIn, isSearch = isSearch)
+        }
         var location: String? = null
         try {
             val store = app.stores.current()
             location = store.location
-            val folders = store.listFolders(folder).sortedWith(Collator.getInstance())
-            val recordings = store.listRecordings(folder)
-            _library.value = LibraryContent(folder, folders, recordings, loaded = true, location = location)
+            val folders = if (isSearch) emptyList() else store.listFolders(folder).sortedWith(Collator.getInstance())
+            val recordings = if (isSearch) store.listRecordingsBelow(folder) else store.listRecordings(folder)
+            _library.value =
+                LibraryContent(folder, folders, recordings, loaded = true, location = location, isSearch = isSearch)
         } catch (e: StorageException) {
             if (e.error == StorageError.NOT_FOUND && !folder.isRoot) {
                 // Otherwise it may well be there, only its location is not.
                 if (seenIn == null || seenIn == location) _message.value = Message(R.string.folder_gone)
                 show(Screen.Library(folder.parent))
             } else {
-                _library.value = LibraryContent(folder, loaded = true, error = e.error, location = location)
+                _library.value = LibraryContent(folder, loaded = true, error = e.error, location = location, isSearch = isSearch)
             }
         }
     }
 
-    private fun arranged(content: LibraryContent, order: SortOrder): LibraryContent {
+    private fun arranged(content: LibraryContent, order: SortOrder, query: String?): LibraryContent {
         val collator = Collator.getInstance()
         val comparator = order.comparator { a, b -> collator.compare(a, b) }
         return content.copy(
-            recordings = content.recordings.sortedWith(
-                compareBy(comparator) { Listed(it.ref.name, it.modified, it.durationMs) },
-            ),
+            recordings = content.recordings
+                .filter { !content.isSearch || matches(it.ref.name, query.orEmpty()) }
+                .map { Listed(it.ref.name, it.modified, it.durationMs) to it }
+                .sortedWith(compareBy(comparator) { it.first })
+                .map { it.second },
         )
     }
 
@@ -350,7 +379,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 toldGone = ref.uri
                 _message.value = Message(R.string.recording_gone)
             }
-            show(Screen.Library(ref.folder))
+            leaveRecording()
         } else {
             toldGone = null
             _recording.value = entry
@@ -540,8 +569,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     /** The user may have gone elsewhere while the file was changed. */
     private fun follow(from: RecordingRef, to: Screen) {
-        if ((_state.value.screen as? Screen.Player)?.ref == from) show(to)
+        if (isOpen(from)) show(to)
     }
+
+    private fun isOpen(ref: RecordingRef) = (_state.value.screen as? Screen.Player)?.ref == ref
 
     // For folders, [location] is where the user saw them, see RecordingRepository.
 
@@ -610,7 +641,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             app.recordings.moveToTrash(ref)
         }
         _message.value = Message(R.string.moved_to_trash, undo = trashed)
-        follow(ref, Screen.Library(ref.folder))
+        if (isOpen(ref)) leaveRecording()
     }
 
     /** [undo]: offered only once, so it is not refused. */

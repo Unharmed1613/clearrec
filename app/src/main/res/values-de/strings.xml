@@ -49,6 +49,11 @@
     <string name="sort_date">Datum (neueste zuerst)</string>
     <string name="sort_name">Name (A–Z)</string>
     <string name="sort_length">Länge (längste zuerst)</string>
+    <string name="search">Suchen</string>
+    <string name="search_in">In „%1$s“ suchen</string>
+    <string name="end_search">Suche beenden</string>
+    <string name="searching">Suche läuft …</string>
+    <string name="nothing_found">Nichts gefunden</string>
     <string name="new_folder">Neuer Ordner</string>
     <string name="rename_folder">Ordner umbenennen</string>
     <string name="delete_folder">Ordner löschen</string>

@@ -72,11 +72,14 @@ import kotlinx.coroutines.flow.map
 /** Room at the bottom in portrait, for the record button. */
 val RECORD_AREA = 116.dp
 
+/** [query] is null if there is no search in [folder]. */
 @Composable
-fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, onRecord: () -> Unit, ways: WaysOut) {
+fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, query: String?, onRecord: () -> Unit, ways: WaysOut) {
     val current by viewModel.library.collectAsStateWithLifecycle()
-    // For a moment it may still be the folder before.
-    val content = current.takeIf { it.folder == folder } ?: LibraryContent(folder)
+    val isSearch = query != null
+    // For a moment it may still be the folder before, or what was found in it.
+    val content = current.takeIf { it.folder == folder && it.isSearch == isSearch }
+        ?: LibraryContent(folder, isSearch = isSearch)
     val active by viewModel.recorderActive.collectAsStateWithLifecycle()
 
     val list = @Composable { modifier: Modifier ->
@@ -85,7 +88,12 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, onRecord: () -> U
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 12.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Path(folder, viewModel::open, Modifier.weight(1f))
+                if (query != null) {
+                    SearchBar(folder, query, viewModel::search, Modifier.weight(1f))
+                } else {
+                    Path(folder, viewModel::open, Modifier.weight(1f))
+                    IconAction(R.drawable.ic_search, stringResource(R.string.search), { viewModel.search("") })
+                }
                 Menu(viewModel, folder, content.location, active)
             }
             Content(viewModel, content, ways, Modifier.weight(1f).fillMaxWidth())
@@ -196,11 +204,19 @@ private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: Ways
     val scroll = rememberLazyListState()
     // A new order is read from the top. The first value is the one already shown.
     LaunchedEffect(scroll) {
+        // Not the ViewModel's sortOrder: that begins with a default, and the saved order would count as new.
         app.settings.sortOrder.distinctUntilChanged().drop(1).collect { scroll.requestScrollToItem(0) }
     }
+    if (content.isSearch) {
+        LaunchedEffect(scroll) {
+            viewModel.state.map { it.query }.distinctUntilChanged().drop(1).collect { scroll.requestScrollToItem(0) }
+        }
+    }
     when {
+        !content.loaded && content.isSearch -> Hint(null, stringResource(R.string.searching), modifier)
         !content.loaded -> Box(modifier)
         content.error != null -> ListError(viewModel, content.error, ways, modifier)
+        content.isSearch && content.recordings.isEmpty() -> Hint(null, stringResource(R.string.nothing_found), modifier)
         content.folders.isEmpty() && content.recordings.isEmpty() ->
             if (content.folder.isRoot) {
                 Hint(stringResource(R.string.empty_title), stringResource(R.string.empty_text), modifier)
@@ -222,13 +238,17 @@ private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: Ways
             }
             items(content.recordings) { entry ->
                 val uri = entry.ref.uri
+                val place = entry.ref.folder.segments.drop(content.folder.segments.size).joinToString("/").ifEmpty { null }
                 if (uri.toString() in running) {
-                    ListRow(R.drawable.ic_mic, entry.ref.name, stringResource(R.string.being_recorded), onClick = null)
+                    ListRow(
+                        R.drawable.ic_mic, entry.ref.name, stringResource(R.string.being_recorded), place = place,
+                        onClick = null,
+                    )
                 } else {
                     val isPlaying = uri == playing
                     ListRow(
                         if (isPlaying) R.drawable.ic_playing else R.drawable.ic_play,
-                        entry.ref.name, details(entry),
+                        entry.ref.name, details(entry), place,
                         note = if (isPlaying) stringResource(R.string.playing) else null,
                         spokenDetails = details(entry, spoken = true),
                         onClick = { viewModel.openRecording(entry) },
@@ -247,11 +267,13 @@ fun details(entry: RecordingEntry, spoken: Boolean = false): String {
     return if (spoken) "$date, ${spokenDuration(entry.durationMs)}" else "$date · ${formatDuration(entry.durationMs)}"
 }
 
+/** [place] is the folder it is in, if that is not the open one. */
 @Composable
 private fun ListRow(
     @DrawableRes icon: Int,
     name: String,
     details: String?,
+    place: String? = null,
     note: String? = null,
     spokenDetails: String? = null,
     iconLabel: String? = null,
@@ -282,6 +304,7 @@ private fun ListRow(
                     color = colors.body, fontSize = 14.sp,
                 )
             }
+            if (place != null) Text(place, color = colors.body, fontSize = 14.sp)
             if (note != null) Text(note, color = colors.mark, fontSize = 14.sp)
         }
     }

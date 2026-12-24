@@ -22,20 +22,36 @@ val Screen.ref: RecordingRef?
         else -> null
     }
 
-/** Where the user is. [folder] is the one seen last; new recordings go there. */
+/**
+ * Where the user is. [folder] is the one seen last; new recordings go there. [query] is what is
+ * searched for in it and below, null if there is no search. It is kept while something found is open.
+ */
 data class AppState(
     val screen: Screen = Screen.Library(FolderPath.ROOT),
     val folder: FolderPath = (screen as? Screen.Library)?.folder ?: FolderPath.ROOT,
+    val query: String? = null,
 ) {
-    fun at(screen: Screen) = AppState(screen, (screen as? Screen.Library)?.folder ?: folder)
+    /** Opening a folder or recording something ends a search. */
+    fun at(screen: Screen) = AppState(
+        screen, (screen as? Screen.Library)?.folder ?: folder,
+        query.takeIf { screen !is Screen.Library && screen != Screen.Recording },
+    )
 
-    /** One level up; null closes the app. */
+    fun search(query: String?) = copy(query = query)
+
+    /** One level up, or back to the search; null closes the app. */
     fun back(): AppState? = when (screen) {
-        is Screen.Library -> if (folder.isRoot) null else at(Screen.Library(folder.parent))
-        is Screen.Player -> at(Screen.Library(screen.ref.folder))
+        is Screen.Library -> when {
+            query != null -> search(null)
+            folder.isRoot -> null
+            else -> at(Screen.Library(folder.parent))
+        }
+        is Screen.Player -> if (query != null) toFolder() else at(Screen.Library(screen.ref.folder))
         is Screen.Trim -> at(Screen.Player(screen.ref))
-        Screen.Recording, Screen.Trash -> at(Screen.Library(folder))
+        Screen.Recording, Screen.Trash -> toFolder()
     }
+
+    private fun toFolder() = copy(screen = Screen.Library(folder))
 
     fun save(): ArrayList<String> = arrayListOf(folder.toString()).apply {
         when (screen) {
@@ -51,6 +67,7 @@ data class AppState(
                 addAll(screen.ref.save())
             }
         }
+        if (query != null) add(QUERY + query)
     }
 
     companion object {
@@ -59,6 +76,7 @@ data class AppState(
         private const val TRASH = "trash"
         private const val PLAYER = "player"
         private const val TRIM = "trim"
+        private const val QUERY = "?"
 
         /** [saved] is null at the first start. */
         fun restore(saved: List<String>?): AppState {
@@ -71,7 +89,9 @@ data class AppState(
                 TRIM -> Screen.Trim(recordingRef(saved.drop(2)))
                 else -> Screen.Library(folder)
             }
-            return AppState(screen, folder)
+            // No uri begins like that.
+            val query = saved.drop(2).lastOrNull()?.takeIf { it.startsWith(QUERY) }?.removePrefix(QUERY)
+            return AppState(screen, folder, query)
         }
     }
 }

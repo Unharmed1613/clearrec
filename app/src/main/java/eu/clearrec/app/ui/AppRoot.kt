@@ -98,10 +98,13 @@ fun AppRoot(viewModel: AppViewModel) {
         val screen = state.screen
         // Keeps how far a list was scrolled while something else is shown.
         val screens = rememberSaveableStateHolder()
-        screens.SaveableStateProvider(screen.key()) {
+        val searching = state.query != null
+        // The next search begins at the top.
+        LaunchedEffect(searching) { if (!searching) screens.removeState(SEARCH_KEY) }
+        screens.SaveableStateProvider(if (screen is Screen.Library && searching) SEARCH_KEY else screen.key()) {
             when (screen) {
                 is Screen.Library -> LibraryScreen(
-                    viewModel, screen.folder,
+                    viewModel, screen.folder, state.query,
                     onRecord = {
                         // Asking takes a moment even if all is granted, and a quick Stop would be lost.
                         val missing = viewModel.missingToRecord()
@@ -163,6 +166,9 @@ private fun OnTop(viewModel: AppViewModel, onChooseLocation: () -> Boolean) {
         dialog?.let { AppDialog(it, viewModel, onChooseLocation) }
     }
 }
+
+/** Of its own, so that the folder is still scrolled as before when the search ends. */
+private const val SEARCH_KEY = "search"
 
 private fun Screen.key(): String = when (this) {
     is Screen.Library -> "library/$folder"

@@ -74,6 +74,57 @@ class AppStateTest {
     }
 
     @Test
+    fun backEndsASearchBeforeItLeavesTheFolder() {
+        val library = AppState(Screen.Library(inner))
+        assertEquals(library, library.search("x").back())
+        assertEquals(AppState(Screen.Library(FolderPath("a"))), library.search("x").back()?.back())
+        assertEquals(AppState(), AppState().search("").back())
+    }
+
+    @Test
+    fun backFromAFoundRecordingLeadsToTheSearch() {
+        val search = AppState(Screen.Library(FolderPath("a"))).search("x")
+        val ref = RecordingRef(inner, "x", TestUri("x"))
+        val player = search.at(Screen.Player(ref))
+        assertEquals(search, player.back())
+        assertEquals(player, player.at(Screen.Trim(ref)).back())
+        assertEquals(search, player.at(Screen.Trim(ref)).back()?.back())
+        assertEquals(search, search.at(Screen.Trash).back())
+    }
+
+    @Test
+    fun openingAFolderOrRecordingEndsTheSearch() {
+        val search = AppState(Screen.Library(FolderPath("a"))).search("x")
+        assertEquals(AppState(Screen.Library(inner)), search.at(Screen.Library(inner)))
+        assertEquals(AppState(Screen.Library(FolderPath("a"))), search.at(Screen.Library(FolderPath("a"))))
+        assertEquals(AppState(Screen.Recording, FolderPath("a")), search.at(Screen.Recording))
+    }
+
+    @Test
+    fun theSearchSurvivesTheEndOfTheProcess() {
+        val ref = RecordingRef(inner, "a", TestUri("x"))
+        for (query in listOf("x", "", "?")) {
+            val search = AppState(Screen.Library(inner)).search(query)
+            assertEquals(listOf("a/b", "library", "?$query"), search.save())
+            assertEquals(search, AppState.restore(search.save()))
+            assertEquals(listOf("a/b", "player", "a/b", "a", "x", "?$query"), search.at(Screen.Player(ref)).save())
+            assertEquals(query, AppState.restore(search.at(Screen.Trash).save()).query)
+        }
+    }
+
+    /** What 1.0 saved is still understood, and the other way round. */
+    @Test
+    fun withoutASearchNothingElseIsSaved() {
+        val library = AppState(Screen.Library(inner))
+        val ref = RecordingRef(inner, "a", TestUri("x"))
+        assertEquals(listOf("a/b", "library"), library.save())
+        assertEquals(listOf("a/b", "recording"), library.at(Screen.Recording).save())
+        assertEquals(listOf("a/b", "trash"), library.at(Screen.Trash).save())
+        assertEquals(listOf("a/b", "player", "a/b", "a", "x"), library.at(Screen.Player(ref)).save())
+        assertNull(AppState.restore(library.save()).query)
+    }
+
+    @Test
     fun theSelectionSurvivesAndKnowsItsFile() {
         val entry = RecordingEntry(RecordingRef(inner, "a", TestUri("x")), 100, Instant.ofEpochMilli(7), 5000)
         val whole = TrimSelection.wholeOf(entry)

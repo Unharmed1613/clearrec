@@ -148,6 +148,17 @@ interface RecordingStore {
     suspend fun listTrash(): List<RecordingEntry>
 }
 
+/** All recordings in [folder] and below. A folder that disappears meanwhile is left out, but not [folder] itself. */
+suspend fun RecordingStore.listRecordingsBelow(folder: FolderPath): List<RecordingEntry> =
+    listRecordings(folder) + listFolders(folder).flatMap {
+        try {
+            listRecordingsBelow(folder + it)
+        } catch (e: StorageException) {
+            if (e.error != StorageError.NOT_FOUND) throw e
+            emptyList()
+        }
+    }
+
 private val nameLocks = ConcurrentHashMap<String, Any>()
 
 private const val TAG = "RecordingStore"

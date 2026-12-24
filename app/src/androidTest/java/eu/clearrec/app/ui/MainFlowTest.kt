@@ -128,7 +128,7 @@ class MainFlowTest {
         onMain { activity.finishAndRemoveTask() }
         app.settings.setSortOrder(SortOrder.DATE)
         for (item in app.recordings.listTrash()) {
-            if (item.originalFolder == folder) app.recordings.delete(item.entry.ref)
+            if (item.originalFolder.isIn(folder)) app.recordings.delete(item.entry.ref)
         }
         clear()
     }
@@ -484,6 +484,148 @@ class MainFlowTest {
         waitFor(R.string.sort_date).performClick()
         waitUntil("at the top again") { isAbove("o", "n") && nodes(hasText("a")).isEmpty() }
         waitFor("o").assertIsDisplayed()
+    }
+
+    /** [name] in the folder "inner" of the open one, and "Chor" beside that. */
+    private fun recordedBelow(name: String): RecordingRef {
+        val ref = runBlocking { store.record(store.createFolder(folder, "inner"), name, 1000) }
+        listed("Chor", 1000)
+        return ref
+    }
+
+    private fun search(query: String) {
+        waitFor(R.string.search).performClick()
+        waitFor(hasSetTextAction()).performTextInput(query)
+    }
+
+    private fun waitUntilGone(name: String) = waitUntil("$name gone") { nodes(hasText(name)).isEmpty() }
+
+    @Test
+    fun searchFindsRecordingsInFoldersBelow() {
+        runBlocking {
+            val inner = store.createFolder(folder, "inner")
+            store.record(store.createFolder(inner, "deep"), "Müller Interview", 1000)
+        }
+        listed("Chor", 1000)
+        waitFor(R.string.search).performClick()
+        waitFor(text(R.string.search_in, folder.name))
+        // Everything, but no folders.
+        waitFor("Müller Interview")
+        waitFor("Chor")
+        assertTrue(nodes(hasText("inner")).isEmpty())
+        // Where it is, if that is not the open folder.
+        waitFor("inner/deep")
+        assertTrue(nodes(hasText(folder.name)).isEmpty())
+
+        waitUntilLoaded()
+        runBlocking { store.record(folder, "Muller later", 1000) }
+        waitFor(hasSetTextAction()).performTextInput("muller")
+        waitUntilGone("Chor")
+        waitFor("Müller Interview")
+        // Typing does not load anew.
+        assertTrue(nodes(hasText("Muller later")).isEmpty())
+        onMain(viewModel::refresh)
+        waitFor("Muller later")
+        waitFor(hasSetTextAction()).performTextReplacement("muller chor")
+        waitFor(R.string.nothing_found)
+
+        waitFor(R.string.end_search).performClick()
+        waitFor(hasText("inner"))
+        waitFor("Chor")
+        assertTrue(nodes(hasText("Müller Interview")).isEmpty())
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+    }
+
+    @Test
+    fun backFromAFoundRecordingLeadsToTheSearch() {
+        val ref = recordedBelow("Müller Interview")
+        search("muller")
+        val search = AppState(Screen.Library(folder), folder, "muller")
+        waitFor("Müller Interview").performClick()
+        waitUntil("opened") { viewModel.state.value.screen == Screen.Player(ref) }
+        waitFor(R.string.back).performClick()
+        assertEquals(search, viewModel.state.value)
+        waitFor(hasSetTextAction()).assert(hasText("muller"))
+        waitFor("Müller Interview")
+        assertTrue(nodes(hasText("Chor")).isEmpty())
+
+        onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Chor")
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+    }
+
+    @Test
+    fun aDeletedFindComesBackWithUndo() {
+        recordedBelow("Müller Interview")
+        search("muller")
+        waitFor("Müller Interview").performClick()
+        waitUntilPossible()
+        waitFor(R.string.delete).performClick()
+        waitFor(R.string.moved_to_trash)
+        assertEquals(AppState(Screen.Library(folder), folder, "muller"), viewModel.state.value)
+        waitFor(R.string.nothing_found)
+        assertTrue(nodes(hasText("Müller Interview")).isEmpty())
+        waitFor(R.string.undo).performClick()
+        waitFor("Müller Interview")
+        waitFor("inner")
+        assertEquals("muller", viewModel.state.value.query)
+    }
+
+    @Test
+    fun aFindThatIsGoneLeadsBackToTheSearch() {
+        recordedBelow("Müller Interview")
+        search("muller")
+        waitFor("Müller Interview").performClick()
+        waitUntilPossible()
+        waitFor(R.string.trim)
+        waitUntilLoaded()
+        onMain { viewModel.openTrim(viewModel.recording.value!!) }
+        waitUntilLoaded()
+        assertTrue(File("${store.location}/${folder.name}/inner/Müller Interview.wav").delete())
+        onMain(viewModel::refresh)
+        waitFor(R.string.recording_gone)
+        assertEquals(AppState(Screen.Library(folder), folder, "muller"), viewModel.state.value)
+    }
+
+    @Test
+    fun theSearchSurvivesTurning() {
+        recordedBelow("Müller Interview")
+        search("muller")
+        waitFor("Müller Interview")
+        waitUntilGone("Chor")
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        waitFor(hasSetTextAction()).assert(hasText("muller"))
+        turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        waitFor(hasSetTextAction()).assert(hasText("muller"))
+        waitFor("Müller Interview")
+        assertTrue(nodes(hasText("Chor")).isEmpty())
+    }
+
+    @Test
+    fun aSearchBeginsAtTheTopAndLeavesTheFolderAsItWas() {
+        val wanted = ('a'..'o').map { "take $it" }
+        runBlocking { wanted.forEach { store.record(folder, it, 1000) } }
+        wanted.forEachIndexed { i, name ->
+            assertTrue(File("${store.location}/${folder.name}/$name.wav").setLastModified(1_700_000_000_000 + i * 60_000))
+        }
+        onMain(viewModel::refresh)
+        waitFor("take o")
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(wanted.lastIndex)
+        waitFor("take a").assertIsDisplayed()
+        repeat(2) {
+            waitFor(R.string.search).performClick()
+            waitFor("take o").assertIsDisplayed()
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(wanted.lastIndex)
+            waitUntilGone("take o")
+            // Another text, read from the top.
+            waitFor(hasSetTextAction()).performTextInput("take")
+            waitFor("take o").assertIsDisplayed()
+            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(wanted.lastIndex)
+            waitFor(R.string.end_search).performClick()
+            waitFor(R.string.search)
+            waitFor("take a").assertIsDisplayed()
+            assertTrue(nodes(hasText("take o")).isEmpty())
+        }
     }
 
     @Test
