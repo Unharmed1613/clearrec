@@ -253,6 +253,16 @@ class CaptureTest {
     }
 
     @Test
+    fun aFailedLookForACallDoesNotEndTheRecording() {
+        var looks = 0
+        // At the start and at the second look after it; the call begins at the third.
+        val inCall = { if (++looks in listOf(1, 3)) throw IllegalStateException() else looks >= 4 }
+        val microphone = FakeMicrophone { if (it == 45) command.value = Command.STOP }
+        assertEquals(CaptureEnd.STOPPED to 4500L, capture(microphone, inCall = inCall) { command.value = Command.RECORD })
+        assertEquals(listOf("paused 3000 by call"), pauses())
+    }
+
+    @Test
     fun looksForACallOncePerSecond() {
         var looks = 0
         val microphone = FakeMicrophone { if (it == 35) command.value = Command.STOP }
