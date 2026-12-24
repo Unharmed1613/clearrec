@@ -217,7 +217,7 @@ class Recovery(
     private val active: ActiveRecordings,
     private val trims: UnfinishedTrims? = null,
     private val onRepaired: suspend (location: String) -> Unit = {},
-    private val endedBySystem: (RecordingProcess) -> Boolean = { false },
+    private val endedBySystem: (RecordingProcess) -> Boolean,
     private val storeAt: (location: String) -> RecordingStore,
 ) : UnfinishedRecordings {
     private val running = Mutex()

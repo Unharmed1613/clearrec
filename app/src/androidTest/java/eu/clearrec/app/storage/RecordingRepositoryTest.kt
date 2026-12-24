@@ -37,7 +37,7 @@ class RecordingRepositoryTest {
     private lateinit var repository: RecordingRepository
     private val notes = File(context.cacheDir, "notes-test")
     private val active = ActiveRecordings(notes)
-    private val unfinished = Recovery(active) { store }
+    private val unfinished = Recovery(active, endedBySystem = { false }) { store }
 
     @Before
     fun setUp() {

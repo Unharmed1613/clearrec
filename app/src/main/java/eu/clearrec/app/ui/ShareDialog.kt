@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,8 @@ internal fun ShareDialog(dialog: Dialog.Share, viewModel: AppViewModel, enabled:
             val colors = LocalClearColors.current
             Scrolling {
                 if (progress != null) {
+                    // It may take minutes, and in the background Android would hold it up.
+                    KeepScreenOn()
                     Text(stringResource(R.string.shrinking_percent, (progress * 100).toInt()), color = colors.heading)
                     LinearProgressIndicator(
                         { progress }, Modifier.fillMaxWidth().padding(vertical = 8.dp),
@@ -57,6 +61,15 @@ internal fun ShareDialog(dialog: Dialog.Share, viewModel: AppViewModel, enabled:
         // A tap beside it must not end what may have taken minutes.
         closesOnTapBeside = progress == null,
     )
+}
+
+@Composable
+private fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
+    }
 }
 
 @Composable

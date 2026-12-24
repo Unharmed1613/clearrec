@@ -133,7 +133,7 @@ class RecorderTest {
         folder: FolderPath = FolderPath.ROOT,
         prepare: () -> Unit = {},
     ): RecorderState {
-        recorder = Recorder(folder, { store }, active, microphone, now = { time }, onState = { states += it })
+        recorder = Recorder(folder, { store }, active, microphone, now = { time }, inCall = { false }, onState = { states += it })
         prepare()
         return runBlocking { recorder.run() }
     }
@@ -141,7 +141,7 @@ class RecorderTest {
     private fun stopAt(number: Int) = FakeMicrophone { if (it == number) recorder.stop() }
 
     private fun afterRestart() = ActiveRecordings(notes)
-    private fun recoveryAfterRestart(store: RecordingStore = this.store) = Recovery(afterRestart()) { store }
+    private fun recoveryAfterRestart(store: RecordingStore = this.store) = Recovery(afterRestart(), endedBySystem = { false }) { store }
     private fun noteCount() = afterRestart().interrupted().size
 
     /** As if the app had crashed. */
@@ -324,7 +324,7 @@ class RecorderTest {
     @Test
     fun theRecoveryOnlyTouchesTheOldRecording() = runBlocking {
         val old = leaveInterrupted(store, unfinished(1000), "old")
-        val recovery = Recovery(active) { store }
+        val recovery = Recovery(active, endedBySystem = { false }) { store }
         val end = record(FakeMicrophone {
             if (it == 1) runBlocking { recovery.run() }
             if (it == 2) recorder.stop()
@@ -341,7 +341,7 @@ class RecorderTest {
         val stores = StoreProvider(context, Settings(context))
         val chosen = stores.at(grantedTree().toString())
         val ref = leaveInterrupted(chosen, unfinished(1000))
-        Recovery(afterRestart(), storeAt = stores::at).run()
+        Recovery(afterRestart(), endedBySystem = { false }, storeAt = stores::at).run()
         assertEquals(1000L, chosen.dataBytes(ref))
         assertEquals(0, noteCount())
     }
@@ -459,8 +459,8 @@ class RecorderTest {
         }
         val db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).build()
         try {
-            val repository = RecordingRepository(db, Recovery(active) { store }) { store }
-            recorder = Recorder(folder, { slow }, active, FakeMicrophone { Thread.sleep(20) }, onState = { audio.complete(Unit) })
+            val repository = RecordingRepository(db, Recovery(active, endedBySystem = { false }) { store }) { store }
+            recorder = Recorder(folder, { slow }, active, FakeMicrophone { Thread.sleep(20) }, inCall = { false }, onState = { audio.complete(Unit) })
             val recording = async(Dispatchers.IO) { recorder.run() }
             created.await()
             val renaming = async { runCatching { repository.renameFolder(folder, "g") } }
@@ -498,7 +498,7 @@ class RecorderTest {
         val held = mutableListOf<Boolean>()
         val paused = CompletableDeferred<Unit>()
         lock.acquire()
-        recorder = Recorder(FolderPath.ROOT, { store }, active, FakeMicrophone { Thread.sleep(20) }, onState = {
+        recorder = Recorder(FolderPath.ROOT, { store }, active, FakeMicrophone { Thread.sleep(20) }, inCall = { false }, onState = {
             lock.follow(it)
             held += lock.isHeld
             if (it is RecorderState.Paused) paused.complete(Unit) else if (!paused.isCompleted) recorder.pause()

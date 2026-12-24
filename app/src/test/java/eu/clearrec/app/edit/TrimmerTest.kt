@@ -71,7 +71,7 @@ class TrimmerTest {
         store.onStep = {}
         active = ActiveRecordings(File(folder.root, "active"))
         trims = UnfinishedTrims(notes, active, { note, replaced -> if (replaced) ended += note.name }, { store }) { store }
-        recovery = Recovery(active, trims) { store }
+        recovery = Recovery(active, trims, endedBySystem = { false }) { store }
         playable = true
         forgotten = false
     }

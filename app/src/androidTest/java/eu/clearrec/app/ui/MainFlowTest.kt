@@ -12,6 +12,9 @@ import android.provider.DocumentsContract
 import android.text.format.Formatter
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inspector.WindowInspector
 import androidx.activity.compose.setContent
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
@@ -1181,14 +1184,23 @@ class MainFlowTest {
         assertEquals(setOf("a"), names())
     }
 
+    private fun keepsScreenOn(): Boolean {
+        fun View.keeps(): Boolean =
+            keepScreenOn || this is ViewGroup && (0 until childCount).any { getChildAt(it).keeps() }
+        return compose.runOnUiThread { WindowInspector.getGlobalWindowViews().any { it.keeps() } }
+    }
+
     @Test
     fun aCancelledShareLeavesNothing() {
         shared.deleteRecursively()
         val entry = listedLong("a", 3_600_000)
         pick("a")
         waitFor(R.string.share).performClick()
+        waitFor(R.string.share_small)
+        assertFalse(keepsScreenOn())
         waitFor(R.string.share_small).performClick()
         waitUntil("progress") { (viewModel.shrinking.value ?: 0f) > 0 }
+        waitUntil("screen kept on", ::keepsScreenOn)
         // Turning does not end it, and a second one does not begin.
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
         onMain { viewModel.share(listOf(entry), ShareSize.SMALL) }
@@ -1197,6 +1209,7 @@ class MainFlowTest {
         waitUntil("ended") { viewModel.shrinking.value == null }
         assertNull(viewModel.readyToShare.value)
         assertNull(viewModel.dialog.value)
+        waitUntil("screen may go off") { !keepsScreenOn() }
         assertNull(viewModel.notice.value)
         assertEquals(setOf(entry.ref.uri.toString()), viewModel.picked.value)
         assertEquals(emptyList<String>(), shared.list()!!.toList())

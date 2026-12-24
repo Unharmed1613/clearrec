@@ -41,7 +41,7 @@ internal class Capture(
     private val writer: WavWriter,
     private val format: AudioFormat,
     private val command: StateFlow<Command>,
-    inCall: () -> Boolean = { false },
+    inCall: () -> Boolean,
     private val pause: () -> Unit,
     private val onAudio: (level: Float, quiet: Boolean) -> Unit,
     private val onPaused: (byCall: Boolean) -> Unit,
@@ -132,7 +132,7 @@ class Recorder(
     private val microphone: Microphone,
     private val format: AudioFormat = AudioFormat(),
     private val now: () -> LocalDateTime = LocalDateTime::now,
-    private val inCall: () -> Boolean = { false },
+    private val inCall: () -> Boolean,
     private val onState: (RecorderState) -> Unit,
 ) {
     private class Target(val store: RecordingStore, val ref: RecordingRef, val note: ActiveRecordings.Note)

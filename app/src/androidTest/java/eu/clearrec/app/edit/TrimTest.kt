@@ -79,7 +79,7 @@ abstract class TrimTest {
         store = openStore()
         db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).build()
         positions = PositionSaver(db.meta())
-        repository = RecordingRepository(db, Recovery(active, trims) { store }, positions = positions) { store }
+        repository = RecordingRepository(db, Recovery(active, trims, endedBySystem = { false }) { store }, positions = positions) { store }
         trimmer = Trimmer(repository, trims) { "trimmed" }
     }
 
@@ -91,7 +91,7 @@ abstract class TrimTest {
     }
 
     /** Only what is in files is left. */
-    protected suspend fun restart() = Recovery(ActiveRecordings(File(notes, "active")), unfinishedTrims()) { store }.run()
+    protected suspend fun restart() = Recovery(ActiveRecordings(File(notes, "active")), unfinishedTrims(), endedBySystem = { false }) { store }.run()
 
     protected suspend fun entry(name: String): RecordingEntry = store.listRecordings(root).single { it.ref.name == name }
 
