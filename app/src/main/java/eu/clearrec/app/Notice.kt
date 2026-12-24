@@ -25,6 +25,10 @@ sealed interface Notice {
 
     /** No small copy of the recording could be made, so nothing was shared. */
     data class NotShrunk(val name: String) : Notice
+
+    /** More than the [most] that can be shared at once. */
+    data class TooManyToShare(val most: Int) : Notice
+    data object ShareMenuFailed : Notice
     data class PermissionMissing(val access: Access) : Notice
     data object FolderNotEmpty : Notice
 
@@ -91,7 +95,9 @@ fun Notice.text(): NoticeText = when (this) {
         } else {
             NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_many, args = listOf(names.joinToString("\n")))
         }
-    is Notice.NotShrunk -> NoticeText(R.string.not_shrunk_title, R.string.not_shrunk, args = listOf(name))
+    is Notice.NotShrunk -> NoticeText(R.string.not_shared, R.string.not_shrunk, args = listOf(name))
+    is Notice.TooManyToShare -> NoticeText(R.string.not_shared, R.string.too_many_to_share, args = listOf(most))
+    Notice.ShareMenuFailed -> NoticeText(R.string.not_shared, R.string.share_menu_failed)
     is Notice.PermissionMissing -> when (access) {
         Access.MICROPHONE ->
             NoticeText(R.string.no_microphone_title, R.string.no_microphone, NoticeAction.APP_SETTINGS)

@@ -223,10 +223,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Another one only in tests. */
     internal var encoder = M4aEncoder()
 
+    /** Android passes on only so much at once. Another number only in tests. */
+    internal var mostShared = 200
+
     private val _readyToShare = MutableStateFlow<Intent?>(null)
 
-    /** To be opened as soon as the app is in front, see [shared]. */
+    /** To be opened as soon as the app is in front, see [shared] and [notShared]. */
     val readyToShare: StateFlow<Intent?> = _readyToShare.asStateFlow()
+
+    /** The small copies in [readyToShare], if it is about any. */
+    private var sharedCopies = emptyList<File>()
 
     private val _askForOldRecordings = MutableStateFlow(false)
     val askForOldRecordings: StateFlow<Boolean> = _askForOldRecordings.asStateFlow()
@@ -440,8 +446,18 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun sortBy(order: SortOrder) {
-        changes.launch { app.settings.setSortOrder(order) }
+        changes.launch {
+            try {
+                app.settings.setSortOrder(order)
+            } catch (e: IOException) {
+                Log.w(TAG, "Order not saved", e)
+                report(e.asNotice())
+            }
+        }
     }
+
+    private fun Exception.asNotice() =
+        Notice.StorageFailed(if (isStorageFull()) StorageError.STORAGE_FULL else StorageError.FAILED)
 
     private suspend fun loadRecording(ref: RecordingRef) {
         if (_recording.value?.ref != ref) _recording.value = null
@@ -803,7 +819,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     // Sharing
 
-    fun openShare(entries: List<RecordingEntry>) = open(Dialog.Share(entries, library.value.location))
+    fun openShare(entries: List<RecordingEntry>) =
+        if (entries.size > mostShared) report(Notice.TooManyToShare(mostShared))
+        else open(Dialog.Share(entries, library.value.location))
 
     /** All or none. Small copies are made first, which takes a while; nothing is changed by that. */
     fun share(entries: List<RecordingEntry>, size: ShareSize, location: String? = library.value.location) {
@@ -811,6 +829,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         if (_shrinking.value != null) return
         if (size == ShareSize.ORIGINAL) {
             closeDialog()
+            sharedCopies = emptyList()
             _readyToShare.value = shareIntent(entries.map { it.ref.uri }, "audio/wav")
             return
         }
@@ -836,7 +855,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     when (e) {
                         is NotShrunkException -> Notice.NotShrunk(e.name)
                         is StorageException -> Notice.StorageFailed(e.error)
-                        else -> Notice.StorageFailed(if (e.isStorageFull()) StorageError.STORAGE_FULL else StorageError.FAILED)
+                        else -> e.asNotice()
                     },
                 )
                 refresh()
@@ -846,7 +865,10 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                     if (intent == null) withContext(Dispatchers.IO) { app.sharedFiles.discard(batch) }
                 }
                 _shrinking.value = null
-                if (intent != null) _readyToShare.value = intent
+                if (intent != null) {
+                    sharedCopies = batch
+                    _readyToShare.value = intent
+                }
             }
         }
     }
@@ -898,6 +920,14 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun shared() {
         clearPicked()
         _readyToShare.value = null
+    }
+
+    /** The menu of Android could not be opened. What was picked stays, to try again with less. */
+    fun notShared() {
+        _readyToShare.value = null
+        report(Notice.ShareMenuFailed)
+        val copies = sharedCopies
+        changes.launch(Dispatchers.IO) { app.sharedFiles.discard(copies) }
     }
 
     fun messageShown(message: Message) {

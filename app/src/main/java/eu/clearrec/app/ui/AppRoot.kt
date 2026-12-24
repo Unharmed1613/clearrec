@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree
@@ -52,6 +53,8 @@ import eu.clearrec.app.storagePermissions
 import eu.clearrec.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.delay
 import java.io.File
+
+private const val TAG = "AppRoot"
 
 /** What takes longer than this gets a sign that something is happening. */
 private const val PATIENCE_MS = 500L
@@ -100,8 +103,14 @@ fun AppRoot(viewModel: AppViewModel) {
         val intent = readyToShare ?: return@LaunchedEffect
         // Shrinking may have ended in the background, where nothing can be opened.
         lifecycle.withResumed {
-            context.startActivity(Intent.createChooser(intent, null))
-            viewModel.shared()
+            try {
+                context.startActivity(Intent.createChooser(intent, null))
+                viewModel.shared()
+            } catch (e: RuntimeException) {
+                // For example if there is more in it than Android can pass on.
+                Log.w(TAG, "Menu for sharing not opened", e)
+                viewModel.notShared()
+            }
         }
     }
 
@@ -168,10 +177,7 @@ private fun OnTop(viewModel: AppViewModel, onChooseLocation: () -> Boolean) {
             onAction = {
                 when (it) {
                     NoticeAction.CHOOSE_FOLDER -> onChooseLocation()
-                    NoticeAction.APP_SETTINGS -> {
-                        openAppSettings(context)
-                        true
-                    }
+                    NoticeAction.APP_SETTINGS -> openAppSettings(context)
                 }
             },
             onDismiss = { viewModel.dismiss(told) },
@@ -200,9 +206,16 @@ private fun defaultFolder(context: Context): Uri {
     )
 }
 
-private fun openAppSettings(context: Context) = context.startActivity(
-    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
-)
+/** False if the device has no such screen. */
+private fun openAppSettings(context: Context): Boolean = try {
+    context.startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+    )
+    true
+} catch (e: ActivityNotFoundException) {
+    Log.w(TAG, "No settings for the app", e)
+    false
+}
 
 @Composable
 private fun Working(viewModel: AppViewModel, modifier: Modifier) {

@@ -11,7 +11,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import eu.clearrec.app.core.SortOrder
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -35,9 +37,7 @@ class Settings(private val context: Context) {
     }
 
     /** How the list of recordings is sorted. */
-    val sortOrder: Flow<SortOrder> = context.settings.data.map { data ->
-        SortOrder.entries.firstOrNull { it.name == data[SORT_ORDER] } ?: SortOrder.DATE
-    }
+    val sortOrder: Flow<SortOrder> = context.settings.data.sortOrder()
 
     suspend fun setSortOrder(order: SortOrder) {
         context.settings.edit { it[SORT_ORDER] = order.name }
@@ -53,3 +53,8 @@ class Settings(private val context: Context) {
         return true
     }
 }
+
+/** The list is shown even if the settings cannot be read. */
+internal fun Flow<Preferences>.sortOrder(): Flow<SortOrder> =
+    catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map { data -> SortOrder.entries.firstOrNull { it.name == data[SORT_ORDER] } ?: SortOrder.DATE }

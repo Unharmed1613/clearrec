@@ -1,5 +1,6 @@
 package eu.clearrec.app.ui
 
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.media.MediaCodec
@@ -9,10 +10,13 @@ import android.provider.DocumentsContract
 import android.text.format.Formatter
 import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.activity.compose.setContent
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -95,6 +99,7 @@ import eu.clearrec.app.storage.openMainActivity
 import eu.clearrec.app.storage.record
 import eu.clearrec.app.storage.shell
 import eu.clearrec.app.storage.testRoot
+import eu.clearrec.app.ui.theme.ClearRecTheme
 import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -502,6 +507,26 @@ class MainFlowTest {
         waitFor(R.string.sort_date).performClick()
         waitUntil("at the top again") { isAbove("o", "n") && nodes(hasText("a")).isEmpty() }
         waitFor("o").assertIsDisplayed()
+    }
+
+    @Test
+    fun anOrderThatCannotBeSavedIsToldAndNotUsed() {
+        listed("a", 1000)
+        // The settings are first written to a file of that name.
+        val inTheWay = File(context.filesDir, "datastore/settings.preferences_pb.tmp")
+        assertTrue(File(inTheWay, "a").mkdirs())
+        try {
+            menu(R.string.sort_by)
+            waitFor(R.string.sort_name).performClick()
+            waitFor(R.string.storage_failed)
+            waitFor(R.string.ok).performClick()
+            assertEquals(SortOrder.DATE, viewModel.sortOrder.value)
+        } finally {
+            inTheWay.deleteRecursively()
+        }
+        menu(R.string.sort_by)
+        waitFor(R.string.sort_name).performClick()
+        waitUntil("saved") { viewModel.sortOrder.value == SortOrder.NAME }
     }
 
     /** [name] in the folder "inner" of the open one, and "Chor" beside that. */
@@ -1085,6 +1110,44 @@ class MainFlowTest {
         assertNull(viewModel.notice.value)
         assertEquals(setOf(entry.ref.uri.toString()), viewModel.picked.value)
         assertEquals(emptyList<String>(), shared.list()!!.toList())
+    }
+
+    @Test
+    fun tooManyAreNotSharedAndStayPicked() {
+        for (name in listOf("a", "b", "c")) listed(name, 1000)
+        onMain { viewModel.mostShared = 2 }
+        pick("a", "b", "c")
+        waitFor(R.string.share).performClick()
+        waitFor(text(R.string.too_many_to_share, 2))
+        assertNull(viewModel.dialog.value)
+        waitFor(R.string.ok).performClick()
+        assertEquals(3, viewModel.picked.value.size)
+        waitFor("c").performClick()
+        waitFor(R.string.share).performClick()
+        waitFor(R.string.share_original)
+    }
+
+    @Test
+    fun ifTheMenuCannotBeOpenedThatIsTold() {
+        shared.deleteRecursively()
+        listed("a", 1000)
+        pick("a")
+        // As if there were more than Android can pass on.
+        val refusing = object : ContextWrapper(activity) {
+            override fun startActivity(intent: Intent) = throw RuntimeException("test")
+        }
+        onMain {
+            activity.setContent {
+                CompositionLocalProvider(LocalContext provides refusing) { ClearRecTheme { AppRoot(viewModel) } }
+            }
+        }
+        waitFor(R.string.share).performClick()
+        waitFor(R.string.share_small).performClick()
+        waitFor(R.string.share_menu_failed)
+        waitFor(R.string.ok).performClick()
+        assertNull(viewModel.readyToShare.value)
+        assertEquals(1, viewModel.picked.value.size)
+        waitUntil("tidied up") { shared.list()!!.isEmpty() }
     }
 
     /** The encoder loses a part, and there is no other one to make it again. */

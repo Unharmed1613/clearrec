@@ -131,7 +131,9 @@
     <string name="share_small">Small (M4A)</string>
     <string name="share_small_text">much smaller, well suited for speech</string>
     <string name="shrinking_percent">Making it smaller… %1$d\u00a0%%</string>
-    <string name="not_shrunk_title">Not shared</string>
+    <string name="not_shared">Not shared</string>
+    <string name="too_many_to_share">Too many at once. Please share at most %1$d recordings.</string>
+    <string name="share_menu_failed">Android couldn\'t open the menu for sharing. Please try again, and if there are many recordings, with fewer at once.</string>
     <string name="not_shrunk">clearrec cannot make “%1$s” smaller. Nothing was shared. Please share the original instead.</string>
 
     <!-- Trash -->

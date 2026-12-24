@@ -94,4 +94,9 @@ class NoticeTest {
     fun whatCannotBeMadeSmallerIsNamed() {
         assertEquals(listOf<Any>("a"), Notice.NotShrunk("a").text().args)
     }
+
+    @Test
+    fun theMostThatCanBeSharedIsNamed() {
+        assertEquals(listOf<Any>(200), Notice.TooManyToShare(200).text().args)
+    }
 }
