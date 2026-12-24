@@ -13,12 +13,16 @@ Eine **Aufnahme** zwischen Record und Stopp, auch wenn sie gerade **pausiert** i
 _Avoid_: Session
 
 **Pausieren** (`pause`):
-Die **laufende Aufnahme** anhalten, ohne sie abzuschließen; Fortsetzen schreibt in dieselbe Datei weiter.
+Die **laufende Aufnahme** anhalten, ohne sie abzuschließen; Fortsetzen schreibt in dieselbe Datei weiter. Beginnt ein Anruf, pausiert die App von selbst; fortgesetzt wird immer von Hand.
 _Avoid_: Stoppen (Stopp schließt die Aufnahme ab)
 
 **Pegel** (`Level`):
 Wie laut das Mikrofon gerade aufnimmt, live angezeigt während der **laufenden Aufnahme**.
 _Avoid_: Lautstärke (das ist die Wiedergabe)
+
+**Stille** (`quiet`):
+Bei der **laufenden Aufnahme** kommt seit einer Weile kein Ton an, und Android nennt keinen Grund dafür. Stumm (`silenced`) heißt dagegen: Android gibt der App keinen Ton, weil eine andere App oder ein Anruf das Mikrofon hat oder der Mikrofonzugriff ausgeschaltet ist.
+_Avoid_: stumm (das ist der andere Fall), leise
 
 **Automatischer Name** (`defaultName`):
 Der Name, den jede **Aufnahme** beim Start bekommt, aus Datum und Uhrzeit, z. B. `2026-12-20 14-32`. Der Name ist der Dateiname ohne Endung.
@@ -28,7 +32,7 @@ Eine **laufende Aufnahme**, die ohne Stopp endete (Absturz, Akku leer, vom Syste
 _Avoid_: kaputte Aufnahme, Wiederherstellung
 
 **Notiz** (`Note`, `TrimNote`):
-Eine kleine Datei im privaten Speicher der App über etwas, das noch nicht fertig ist: eine **laufende** oder **unterbrochene Aufnahme** (Inhalt: `ActiveRecording`) oder ein **Zuschneiden**. Mit ihr macht die App nach einem Absturz weiter. Ihr erstes Byte ist die Version; eine Notiz mit neuerer Version bleibt unberührt.
+Eine kleine Datei im privaten Speicher der App über etwas, das noch nicht fertig ist: eine **laufende** oder **unterbrochene Aufnahme** (Inhalt: `ActiveRecording`) oder ein **Zuschneiden**. Bei einer Aufnahme nennt sie auch den Prozess, der aufnimmt; daran erkennt die App später, ob Android ihn beendet hat. Mit ihr macht die App nach einem Absturz weiter. Ihr erstes Byte ist die Version; eine Notiz mit neuerer Version bleibt unberührt.
 _Avoid_: Marker, Log
 
 ## Anhören
@@ -61,9 +65,21 @@ _Avoid_: Tag, Kategorie, Album
 Der versteckte Ordner `.trash` im **Speicherort**. Gelöschte **Aufnahmen** liegen dort 30 Tage, dann löscht die App sie endgültig. Zurückholen legt sie an ihren alten Ort und gibt ihr den alten Namen zurück, wenn er dort frei ist.
 _Avoid_: gelöscht, Archiv
 
+**Suche** (`query`):
+Findet **Aufnahmen** nach ihrem Namen, im offenen **Ordner** und in allen darunter.
+_Avoid_: Filter
+
+**Auswahl** (`picked`):
+Die in der Liste angehakten **Aufnahmen**, die man zusammen verschiebt, teilt oder löscht. Beim **Zuschneiden** heißt der gewählte Bereich im Code `TrimSelection`.
+_Avoid_: Markierung
+
 **Teilen** (`share`):
-Eine **Aufnahme** über das Android-Teilen-Menü an eine andere App geben. clearrec selbst sendet nichts.
+Eine oder mehrere **Aufnahmen** über das Android-Teilen-Menü an eine andere App geben, als Original oder als **kleine Kopie**. clearrec selbst sendet nichts.
 _Avoid_: Export, Senden, Hochladen
+
+**Kleine Kopie** (`small`):
+Eine M4A-Datei, die nur zum **Teilen** aus einer **Aufnahme** entsteht und nach einem Tag wieder gelöscht wird. Sie ist selbst keine Aufnahme und erscheint nicht in der Liste.
+_Avoid_: Export, komprimierte Aufnahme
 
 ## Später
 

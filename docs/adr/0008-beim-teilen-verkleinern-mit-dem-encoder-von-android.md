@@ -9,7 +9,7 @@
 
 Im Hintergrund hält Android die App nach etwa einer Minute an, im Vordergrund geht es weiter. Danach ist der Encoder unbrauchbar: Er meldet einen Fehler, antwortet nie wieder oder lässt stillschweigend Töne aus. Darum ersetzt ihn die App nach jeder solchen Unterbrechung. Der neue beginnt einige Pakete vor der Stelle, bis zu der geschrieben wurde, und was es schon gibt, wird verworfen. So entsteht weder eine Lücke noch eine Wiederholung.
 
-Ob etwas fehlt, zeigt nicht nur die Uhr, sondern auch das Ergebnis: Springt die Zeit eines Pakets, übernimmt ein neuer Encoder, bevor es geschrieben wird. Am Ende muss es mindestens so viele Pakete geben, wie die Aufnahme braucht. Sonst scheitert das Verkleinern, und nichts wird geteilt.
+Ob etwas fehlt, zeigt nicht nur die Uhr, sondern auch das Ergebnis: Springt die Zeit eines Pakets, übernimmt ein neuer Encoder, bevor es geschrieben wird. Am Ende muss es mindestens so viele Pakete geben, wie die Aufnahme braucht. Sonst scheitert das Verkleinern, und nichts wird geteilt. Kleine Verluste lassen sich so nicht erkennen: rund 70 ms ganz am Anfang, ein einzelnes Paket vor dem abschließenden und was in zu groben Zeitangaben des Encoders untergeht.
 
 ## Considered Options
 
