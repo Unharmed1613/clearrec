@@ -7,6 +7,7 @@ import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.view.InputDevice
 import android.view.MotionEvent
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -32,6 +34,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -53,6 +56,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import eu.clearrec.app.AppState
 import eu.clearrec.app.AppViewModel
 import eu.clearrec.app.ClearRecApp
+import eu.clearrec.app.DOUBLE_TAP_MS
 import eu.clearrec.app.Dialog
 import eu.clearrec.app.LibraryContent
 import eu.clearrec.app.MainActivity
@@ -405,7 +409,7 @@ class MainFlowTest {
         val kept = listed("kept", 1000)
         val gone = listed("gone", 1000)
         runBlocking { app.recordings.moveToTrash(kept) }
-        onMain { viewModel.moveToTrash(gone) }
+        onMain { viewModel.moveToTrash(listOf(gone)) }
         waitFor(R.string.undo)
         menu(R.string.trash)
         waitFor(text(R.string.restore_named, "kept")).performClick()
@@ -415,7 +419,7 @@ class MainFlowTest {
         waitFor(R.string.delete_forever_title)
         confirm(R.string.delete_forever)
         waitUntil("deleted") { runBlocking { app.recordings.listTrash() }.none { it.entry.ref.name == "gone" } }
-        waitUntil("nothing to undo") { viewModel.message.value?.undo == null }
+        waitUntil("nothing to undo") { viewModel.message.value?.undo.isNullOrEmpty() }
         waitUntil("no longer shown") { viewModel.trash.value.entries.none { it.entry.ref.name == "gone" } }
         assertEquals(setOf("kept"), names())
     }
@@ -682,6 +686,183 @@ class MainFlowTest {
         }
     }
 
+    /** Begins picking with the first one. */
+    private fun pick(vararg names: String) {
+        waitFor(names.first()).performTouchInput { longClick() }
+        waitFor(text(R.string.picked, 1))
+        names.drop(1).forEach { waitFor(it).performClick() }
+        waitFor(text(R.string.picked, names.size))
+    }
+
+    private fun counted(@PluralsRes id: Int, count: Int, vararg args: Any) =
+        activity.resources.getQuantityString(id, count, count, *args)
+
+    private fun namesIn(inside: FolderPath) = runBlocking { store.names(inside) }
+
+    @Test
+    fun severalRecordingsAreMovedAtOnce() {
+        val inner = runBlocking { store.createFolder(folder, "inner") }
+        for (name in listOf("a", "b", "c")) listed(name, 1000)
+        waitFor("inner").assertHasClickAction()
+        pick("a", "c", "b")
+        waitFor("b").assertIsSelected().performClick()
+        waitFor("b").assertIsNotSelected()
+        waitFor("c").assertIsSelected()
+        waitFor("inner").assertHasNoClickAction()
+        assertTrue(nodes(has(text(R.string.action_record))).isEmpty())
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+
+        waitFor(R.string.move).performClick()
+        waitFor(R.string.move_here).assertIsNotEnabled()
+        waitFor(hasText("inner") and hasClickAction()).performClick()
+        waitFor(hasText(text(R.string.move_here)) and isEnabled()).performClick()
+        waitFor(counted(R.plurals.moved_many, 2, "inner"))
+        assertEquals(setOf("a", "c"), namesIn(inner))
+        assertEquals(setOf("b"), names())
+        waitFor(R.string.action_record)
+        assertNull(viewModel.notice.value)
+    }
+
+    @Test
+    fun whatIsAlreadyInTheFolderIsNotMoved() {
+        recordedBelow("Müller Interview")
+        waitFor(R.string.search).performClick()
+        pick("Müller Interview", "Chor")
+        waitFor(R.string.move).performClick()
+        waitFor(hasText(text(R.string.move_here)) and isEnabled()).performClick()
+        // As if only the other one had been chosen.
+        waitFor(text(R.string.moved_to, folder.name))
+        assertEquals(setOf("Müller Interview", "Chor"), names())
+        assertEquals("", viewModel.state.value.query)
+    }
+
+    @Test
+    fun severalRecordingsGoToTheTrashAndComeBack() {
+        for (name in listOf("a", "b", "c")) listed(name, 1000)
+        pick("a")
+        waitFor(R.string.pick_all).performClick()
+        waitFor(text(R.string.picked, 3))
+        waitFor("b").performClick()
+        waitFor(R.string.delete).performClick()
+        waitFor(counted(R.plurals.moved_many_to_trash, 2))
+        assertEquals(setOf("b"), names())
+        assertEquals(setOf("a", "c"), trashed().toSet())
+        waitFor(R.string.undo).performClick()
+        waitFor(counted(R.plurals.restored_many, 2))
+        assertEquals(setOf("a", "b", "c"), names())
+        waitFor(hasText("a"))
+    }
+
+    @Test
+    fun whatIsGoneDoesNotKeepTheOthersFromMoving() {
+        val inner = runBlocking { store.createFolder(folder, "inner") }
+        for (name in listOf("a", "b", "c", "d", "e")) listed(name, 1000)
+        pick("a", "b", "c", "d", "e")
+        shell("rm ${store.location}/${folder.name}/c.wav")
+        waitFor(R.string.move).performClick()
+        waitFor(hasText("inner") and hasClickAction()).performClick()
+        waitFor(hasText(text(R.string.move_here)) and isEnabled()).performClick()
+        waitFor(text(R.string.some_failed, 1, 5))
+        waitFor(R.string.storage_not_found)
+        waitFor(R.string.ok).performClick()
+        assertEquals(setOf("a", "b", "d", "e"), namesIn(inner))
+        assertEquals(emptySet<String>(), names())
+        waitUntil("ended") { viewModel.picked.value.isEmpty() }
+    }
+
+    @Test
+    fun backEndsPickingBeforeTheSearch() {
+        recordedBelow("Müller Interview")
+        search("muller")
+        waitUntilGone("Chor")
+        pick("Müller Interview")
+        onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor(hasSetTextAction()).assert(hasText("muller"))
+        compose.waitForIdle()
+        waitFor(hasSetTextAction()).assertIsNotFocused()
+        assertEquals(emptySet<String>(), viewModel.picked.value)
+        assertEquals("muller", viewModel.state.value.query)
+        onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Chor")
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+    }
+
+    @Test
+    fun theRunningRecordingCannotBePicked() {
+        listed("a", 1000)
+        waitFor(R.string.action_record).performClick()
+        waitForAudio(300)
+        onMain { activity.onBackPressedDispatcher.onBackPressed() }
+        waitFor(hasText(text(R.string.being_recorded))).performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertEquals(emptySet<String>(), viewModel.picked.value)
+        pick("a")
+        waitFor(R.string.pick_all).performClick()
+        onMain {
+            viewModel.library.value.recordings.single { it.ref.name != "a" }.let { viewModel.togglePick(it.ref) }
+        }
+        compose.waitForIdle()
+        waitFor(text(R.string.picked, 1))
+        waitFor(R.string.end_picking).performClick()
+        waitFor(hasText(text(R.string.recording))).performClick()
+        // Otherwise the question for its name could come up in the next test.
+        waitFor(R.string.action_stop).performClick()
+        waitFor(R.string.skip).performClick()
+        waitUntil("named") { viewModel.naming.value == null }
+    }
+
+    @Test
+    fun onlyWhatIsListedIsPicked() {
+        for (name in listOf("a", "b")) listed(name, 1000)
+        pick("a", "b")
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        waitFor(text(R.string.picked, 2))
+        waitFor(R.string.delete).assertIsDisplayed()
+        turn(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT)
+        shell("rm ${store.location}/${folder.name}/a.wav")
+        onMain(viewModel::refresh)
+        waitFor(text(R.string.picked, 1))
+        waitFor("b").assertIsSelected()
+        onMain(viewModel::openTrash)
+        assertEquals(emptySet<String>(), viewModel.picked.value)
+    }
+
+    /** However quickly it is done, or fails. */
+    @Test
+    fun theRecordButtonComesBackOnlyAfterADoubleTap() {
+        val ref = listed("a", 1000)
+        pick("a")
+        shell("rm ${store.location}/${folder.name}/a.wav")
+        val start = SystemClock.uptimeMillis()
+        onMain { assertTrue(viewModel.moveToTrash(listOf(ref))) }
+        waitUntil("ended") { viewModel.picked.value.isEmpty() }
+        val took = SystemClock.uptimeMillis() - start
+        assertTrue("$took", took >= DOUBLE_TAP_MS)
+        waitFor(R.string.storage_not_found)
+        waitFor(R.string.ok).performClick()
+        waitFor(R.string.action_record)
+    }
+
+    /** The record button comes to where Delete was. */
+    @Test
+    fun aDoubleTapOnDeleteDoesNotRecord() {
+        listed("a", 1000)
+        // There they are certainly in the same place.
+        turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)
+        val record = waitFor(R.string.action_record).fetchSemanticsNode().run { Rect(positionOnScreen, size.toSize()) }
+        pick("a")
+        val common = placeOf(R.string.delete).intersect(record)
+        assertTrue("$common", common.width > 10 && common.height > 10)
+        tap(common.center.x, common.center.y)
+        waitForSecondTap()
+        tap(common.center.x, common.center.y)
+        waitFor(R.string.moved_to_trash)
+        waitFor(R.string.action_record)
+        assertEquals(AppState(Screen.Library(folder)), viewModel.state.value)
+        assertFalse(RecorderStateHolder.busy.value)
+        assertEquals(listOf("a"), trashed())
+    }
+
     @Test
     fun sharingAllowsTheOtherAppToReadTheFile() {
         val ref = listed("a", 1000)
@@ -715,8 +896,8 @@ class MainFlowTest {
         waitFor("a").performClick()
         waitFor(R.string.delete)
         onMain {
-            viewModel.moveToTrash(ref)
-            viewModel.moveToTrash(ref)
+            viewModel.moveToTrash(listOf(ref))
+            viewModel.moveToTrash(listOf(ref))
         }
         waitFor(R.string.undo)
         waitUntil("done") { !viewModel.working.value }
@@ -730,8 +911,8 @@ class MainFlowTest {
         val a = inTrash("a")
         val b = inTrash("b")
         onMain {
-            viewModel.restore(a)
-            viewModel.restore(b)
+            viewModel.restore(listOf(a))
+            viewModel.restore(listOf(b))
         }
         waitUntil("restored") { "a" in names() }
         waitUntil("done") { !viewModel.working.value }
@@ -764,7 +945,7 @@ class MainFlowTest {
     fun afterAFailedChangeTheNextOneIsPossible() {
         val ref = listed("a", 1000)
         assertTrue(File("${store.location}/${folder.name}/a.wav").delete())
-        onMain { viewModel.moveToTrash(ref) }
+        onMain { viewModel.moveToTrash(listOf(ref)) }
         waitFor(R.string.storage_not_found)
         waitFor(R.string.ok).performClick()
         waitUntil("possible") {
@@ -1489,7 +1670,7 @@ class MainFlowTest {
             assertTrue(viewModel.trim(TrimMode.REPLACE))
             // A double tap, and a change of the same file.
             assertFalse(viewModel.trim(TrimMode.REPLACE))
-            assertFalse(viewModel.moveToTrash(ref))
+            assertFalse(viewModel.moveToTrash(listOf(ref)))
             app.player.play(ref)
         }
         turn(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)

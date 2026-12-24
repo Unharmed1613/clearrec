@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,7 +71,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 
-/** Room at the bottom in portrait, for the record button. */
+/** Room at the bottom in portrait, for the record button or what can be done with the picked recordings. */
 val RECORD_AREA = 116.dp
 
 /** [query] is null if there is no search in [folder]. */
@@ -81,6 +83,7 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, query: String?, o
     val content = current.takeIf { it.folder == folder && it.isSearch == isSearch }
         ?: LibraryContent(folder, isSearch = isSearch)
     val active by viewModel.recorderActive.collectAsStateWithLifecycle()
+    val picked by viewModel.picked.collectAsStateWithLifecycle()
 
     val list = @Composable { modifier: Modifier ->
         Column(modifier) {
@@ -88,23 +91,29 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, query: String?, o
                 Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 12.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (query != null) {
-                    SearchBar(
-                        folder, query, viewModel::search,
-                        viewModel.isTypingSearch, viewModel::onSearchFocus, Modifier.weight(1f),
-                    )
+                if (picked.isNotEmpty()) {
+                    PickBar(picked.size, viewModel::pickAll, viewModel::clearPicked, Modifier.weight(1f))
                 } else {
-                    Path(folder, viewModel::open, Modifier.weight(1f))
-                    IconAction(R.drawable.ic_search, stringResource(R.string.search), { viewModel.search("") })
+                    if (query != null) {
+                        SearchBar(
+                            folder, query, viewModel::search,
+                            viewModel.isTypingSearch, viewModel::onSearchFocus, Modifier.weight(1f),
+                        )
+                    } else {
+                        Path(folder, viewModel::open, Modifier.weight(1f))
+                        IconAction(R.drawable.ic_search, stringResource(R.string.search), { viewModel.search("") })
+                    }
+                    Menu(viewModel, folder, content.location, active, isSearch)
                 }
-                Menu(viewModel, folder, content.location, active, isSearch)
             }
-            Content(viewModel, content, ways, Modifier.weight(1f).fillMaxWidth())
+            Content(viewModel, content, picked, ways, Modifier.weight(1f).fillMaxWidth())
         }
     }
-    val record = @Composable { modifier: Modifier ->
+    val actions = @Composable { modifier: Modifier, isColumn: Boolean ->
         Box(modifier, contentAlignment = Alignment.Center) {
-            if (active) {
+            if (picked.isNotEmpty()) {
+                PickActions(viewModel, content.recordings.map { it.ref }.filter { it.uri.toString() in picked }, isColumn)
+            } else if (active) {
                 RunningRecording(viewModel)
             } else {
                 RoundButton(stringResource(R.string.action_record), onRecord, 84.dp) {
@@ -117,12 +126,14 @@ fun LibraryScreen(viewModel: AppViewModel, folder: FolderPath, query: String?, o
         if (maxWidth > maxHeight) {
             Row {
                 list(Modifier.weight(1f).fillMaxHeight())
-                record(Modifier.widthIn(min = 132.dp, max = 320.dp).fillMaxHeight().padding(horizontal = 16.dp))
+                actions(Modifier.widthIn(min = 132.dp, max = 320.dp).fillMaxHeight().padding(horizontal = 16.dp), true)
             }
         } else {
             Column {
                 list(Modifier.weight(1f).fillMaxWidth())
-                record(Modifier.fillMaxWidth().heightIn(min = RECORD_AREA).padding(horizontal = 16.dp, vertical = 12.dp))
+                actions(
+                    Modifier.fillMaxWidth().heightIn(min = RECORD_AREA).padding(horizontal = 16.dp, vertical = 12.dp), false,
+                )
             }
         }
     }
@@ -201,7 +212,10 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?,
 }
 
 @Composable
-private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: WaysOut, modifier: Modifier) {
+private fun Content(
+    viewModel: AppViewModel, content: LibraryContent, picked: Set<String>, ways: WaysOut, modifier: Modifier,
+) {
+    val isPicking = picked.isNotEmpty()
     val app = LocalContext.current.applicationContext as ClearRecApp
     val running by viewModel.running.collectAsStateWithLifecycle()
     val playing by remember {
@@ -239,7 +253,7 @@ private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: Ways
             items(content.folders) { name ->
                 ListRow(
                     R.drawable.ic_folder, name, null, iconLabel = stringResource(R.string.folder),
-                    onClick = { viewModel.open(content.folder + name) },
+                    onClick = { viewModel.open(content.folder + name) }.takeUnless { isPicking },
                 )
             }
             items(content.recordings) { entry ->
@@ -252,11 +266,18 @@ private fun Content(viewModel: AppViewModel, content: LibraryContent, ways: Ways
                     )
                 } else {
                     val isPlaying = uri == playing
+                    val isPicked = uri.toString() in picked
                     ListRow(
-                        if (isPlaying) R.drawable.ic_playing else R.drawable.ic_play,
+                        when {
+                            isPicked -> R.drawable.ic_check
+                            isPlaying -> R.drawable.ic_playing
+                            else -> R.drawable.ic_play
+                        },
                         entry.ref.name, details(entry), place,
                         note = if (isPlaying) stringResource(R.string.playing) else null,
                         spokenDetails = details(entry, spoken = true),
+                        isPicked = if (isPicking) isPicked else null,
+                        onPick = { viewModel.togglePick(entry.ref) },
                         onClick = { viewModel.openRecording(entry) },
                     )
                 }
@@ -273,7 +294,10 @@ fun details(entry: RecordingEntry, spoken: Boolean = false): String {
     return if (spoken) "$date, ${spokenDuration(entry.durationMs)}" else "$date · ${formatDuration(entry.durationMs)}"
 }
 
-/** [place] is the folder it is in, if that is not the open one. */
+/**
+ * [place] is the folder it is in, if that is not the open one. A long press picks it with [onPick];
+ * then [isPicked] is not null for any row that can be picked, and a tap does the same.
+ */
 @Composable
 private fun ListRow(
     @DrawableRes icon: Int,
@@ -283,6 +307,8 @@ private fun ListRow(
     note: String? = null,
     spokenDetails: String? = null,
     iconLabel: String? = null,
+    isPicked: Boolean? = null,
+    onPick: (() -> Unit)? = null,
     onClick: (() -> Unit)?,
 ) {
     val colors = LocalClearColors.current
@@ -290,11 +316,20 @@ private fun ListRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(if (onClick != null) colors.raised else colors.soft)
+            .background(if (isPicked == true) colors.tint else if (onClick != null) colors.raised else colors.soft)
             .then(
-                if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
-                else Modifier.semantics(mergeDescendants = true) {},
+                if (onClick != null) {
+                    Modifier.combinedClickable(
+                        role = Role.Button,
+                        onLongClickLabel = stringResource(R.string.pick),
+                        onLongClick = onPick.takeIf { isPicked == null },
+                        onClick = if (isPicked != null && onPick != null) onPick else onClick,
+                    )
+                } else {
+                    Modifier.semantics(mergeDescendants = true) {}
+                },
             )
+            .then(if (isPicked != null) Modifier.semantics { selected = isPicked } else Modifier)
             .heightIn(min = 64.dp)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

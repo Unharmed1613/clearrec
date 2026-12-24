@@ -10,6 +10,9 @@ import eu.clearrec.app.storage.StorageError
 sealed interface Notice {
     /** [keptName]: a recording was to be named and still has this name. */
     data class StorageFailed(val error: StorageError, val keptName: String? = null) : Notice
+
+    /** Of [total] recordings that were to be changed, [failed] were not. [error] is the last one. */
+    data class SomeFailed(val failed: Int, val total: Int, val error: StorageError) : Notice
     data class RecordingFailed(val reason: FailReason) : Notice
     data class NotPlayable(val name: String, val problem: PlaybackProblem) : Notice
     data class Location(val problem: LocationProblem) : Notice
@@ -38,12 +41,13 @@ enum class Access {
 
 enum class NoticeAction { CHOOSE_FOLDER, APP_SETTINGS }
 
-/** [arg] goes into [text]. */
+/** [args] go into [text]. [reason] is said after it. */
 data class NoticeText(
     @param:StringRes val title: Int,
     @param:StringRes val text: Int,
     val action: NoticeAction? = null,
-    val arg: String? = null,
+    val args: List<Any> = emptyList(),
+    @param:StringRes val reason: Int? = null,
 )
 
 fun Notice.text(): NoticeText = when (this) {
@@ -51,11 +55,15 @@ fun Notice.text(): NoticeText = when (this) {
         // What is no longer there keeps no name.
         if (keptName == null || error == StorageError.NOT_FOUND) it else it.copy(title = R.string.not_renamed)
     }
+    is Notice.SomeFailed -> error.text().let {
+        val title = if (failed == total) R.string.failed else R.string.some_failed_title
+        NoticeText(title, R.string.some_failed, it.action, listOf(failed, total), reason = it.text)
+    }
     is Notice.RecordingFailed -> reason.text()
     is Notice.NotPlayable -> when (problem) {
-        PlaybackProblem.MISSING -> NoticeText(R.string.not_playable, R.string.playback_missing, arg = name)
-        PlaybackProblem.UNREADABLE -> NoticeText(R.string.not_playable, R.string.playback_unreadable, arg = name)
-        PlaybackProblem.UNPLAYABLE -> NoticeText(R.string.not_playable, R.string.playback_unplayable, arg = name)
+        PlaybackProblem.MISSING -> NoticeText(R.string.not_playable, R.string.playback_missing, args = listOf(name))
+        PlaybackProblem.UNREADABLE -> NoticeText(R.string.not_playable, R.string.playback_unreadable, args = listOf(name))
+        PlaybackProblem.UNPLAYABLE -> NoticeText(R.string.not_playable, R.string.playback_unplayable, args = listOf(name))
     }
     is Notice.Location -> when (problem) {
         LocationProblem.UNREACHABLE ->
@@ -65,15 +73,15 @@ fun Notice.text(): NoticeText = when (this) {
     }
     is Notice.Rescued ->
         if (names.size == 1) {
-            NoticeText(R.string.rescued_title, R.string.rescued_one, arg = names.single())
+            NoticeText(R.string.rescued_title, R.string.rescued_one, args = listOf(names.single()))
         } else {
-            NoticeText(R.string.rescued_title, R.string.rescued_many, arg = names.joinToString("\n"))
+            NoticeText(R.string.rescued_title, R.string.rescued_many, args = listOf(names.joinToString("\n")))
         }
     is Notice.NotTrimmed ->
         if (names.size == 1) {
-            NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_one, arg = names.single())
+            NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_one, args = listOf(names.single()))
         } else {
-            NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_many, arg = names.joinToString("\n"))
+            NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_many, args = listOf(names.joinToString("\n")))
         }
     is Notice.PermissionMissing -> when (access) {
         Access.MICROPHONE ->

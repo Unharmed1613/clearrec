@@ -56,6 +56,10 @@
     <string name="end_search">End search</string>
     <string name="searching">Searching…</string>
     <string name="nothing_found">Nothing found</string>
+    <string name="pick">Select</string>
+    <string name="picked">%1$d selected</string>
+    <string name="pick_all">Select all</string>
+    <string name="end_picking">End selection</string>
     <string name="new_folder">New folder</string>
     <string name="rename_folder">Rename folder</string>
     <string name="delete_folder">Delete folder</string>
@@ -86,7 +90,15 @@
     <string name="folder_up">Up to “%1$s”</string>
     <string name="no_subfolders">No more folders in here.</string>
     <string name="moved_to">Moved to “%1$s”</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d recording moved to “%2$s”</item>
+        <item quantity="other">%1$d recordings moved to “%2$s”</item>
+    </plurals>
     <string name="moved_to_trash">Moved to the trash</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d recording moved to the trash</item>
+        <item quantity="other">%1$d recordings moved to the trash</item>
+    </plurals>
 
     <!-- Trimming -->
     <string name="trim">Trim</string>
@@ -120,6 +132,10 @@
     <string name="days_left_none">Will be deleted soon</string>
     <string name="restore_named">Restore “%1$s”</string>
     <string name="restored_to">Restored to “%1$s”</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d recording restored</item>
+        <item quantity="other">%1$d recordings restored</item>
+    </plurals>
     <string name="delete_forever">Delete forever</string>
     <string name="delete_forever_named">Delete “%1$s” forever</string>
     <string name="delete_forever_title">Delete forever?</string>
@@ -166,6 +182,9 @@
 
     <!-- Errors. After "failed", nothing has changed. -->
     <string name="failed">That didn\'t work</string>
+    <string name="some_failed_title">Not everything worked</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">It didn\'t work for %1$d of %2$d recordings. The last message was:</string>
     <string name="not_renamed">Recording keeps its name</string>
     <string name="storage_no_access">clearrec may not change this, probably because it comes from an earlier installation. Choose the folder with your recordings once, then it works.</string>
     <string name="storage_not_found">It is no longer there. Maybe another app moved, renamed or deleted it.</string>

@@ -51,13 +51,29 @@ class NoticeTest {
 
     @Test
     fun recordingsThatWereNotTrimmedAreNamed() {
-        assertEquals("a", Notice.NotTrimmed(listOf("a")).text().arg)
-        assertEquals("a\nb", Notice.NotTrimmed(listOf("a", "b")).text().arg)
+        assertEquals(listOf("a"), Notice.NotTrimmed(listOf("a")).text().args)
+        assertEquals(listOf("a\nb"), Notice.NotTrimmed(listOf("a", "b")).text().args)
     }
 
     @Test
     fun rescuedRecordingsAreNamed() {
-        assertEquals("a", Notice.Rescued(listOf("a")).text().arg)
-        assertEquals("a\nb", Notice.Rescued(listOf("a", "b")).text().arg)
+        assertEquals(listOf("a"), Notice.Rescued(listOf("a")).text().args)
+        assertEquals(listOf("a\nb"), Notice.Rescued(listOf("a", "b")).text().args)
+    }
+
+    @Test
+    fun ifSomeOfSeveralFailedItIsSaidHowManyAndWhy() {
+        val text = Notice.SomeFailed(1, 5, StorageError.NOT_FOUND).text()
+        assertEquals(R.string.some_failed, text.text)
+        assertEquals(listOf<Any>(1, 5), text.args)
+        assertEquals(R.string.storage_not_found, text.reason)
+        assertEquals(null, text.action)
+        assertEquals(NoticeAction.CHOOSE_FOLDER, Notice.SomeFailed(4, 5, StorageError.LOCATION_GONE).text().action)
+    }
+
+    @Test
+    fun onlyIfAllFailedTheTitleSaysSo() {
+        assertEquals(R.string.some_failed_title, Notice.SomeFailed(4, 5, StorageError.FAILED).text().title)
+        assertEquals(R.string.failed, Notice.SomeFailed(5, 5, StorageError.FAILED).text().title)
     }
 }

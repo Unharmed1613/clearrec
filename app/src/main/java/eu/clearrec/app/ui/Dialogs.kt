@@ -244,11 +244,11 @@ private fun MoveDialog(dialog: Dialog.Move, viewModel: AppViewModel, enabled: Bo
                 )
                 if (!folder.isRoot) {
                     FolderRow(R.drawable.ic_back, stringResource(R.string.folder_up, folderLabel(folder.parent))) {
-                        viewModel.chooseFolderFor(dialog.ref, folder.parent)
+                        viewModel.chooseFolderFor(dialog.refs, folder.parent)
                     }
                 }
                 dialog.folders?.forEach { name ->
-                    FolderRow(R.drawable.ic_folder, name) { viewModel.chooseFolderFor(dialog.ref, folder + name) }
+                    FolderRow(R.drawable.ic_folder, name) { viewModel.chooseFolderFor(dialog.refs, folder + name) }
                 }
                 if (dialog.folders?.isEmpty() == true) {
                     Text(stringResource(R.string.no_subfolders), Modifier.padding(vertical = 14.dp))
@@ -257,8 +257,8 @@ private fun MoveDialog(dialog: Dialog.Move, viewModel: AppViewModel, enabled: Bo
         },
         confirmButton = {
             DialogButton(
-                R.string.move_here, { onDismiss(); viewModel.move(dialog.ref, folder) },
-                enabled = enabled && folder != dialog.ref.folder,
+                R.string.move_here, { onDismiss(); viewModel.move(dialog.refs, folder) },
+                enabled = enabled && dialog.refs.any { it.folder != folder },
             )
         },
         dismissButton = { DialogButton(R.string.cancel, onDismiss) },
@@ -346,8 +346,13 @@ fun NoticeDialog(notice: Notice, recording: Boolean, onAction: (NoticeAction) ->
         onDismissRequest = onDismiss,
         title = { Text(stringResource(message.title)) },
         text = {
-            val text = message.arg?.let { stringResource(message.text, it) } ?: stringResource(message.text)
-            Scrolling { Text(text) }
+            Scrolling {
+                Text(
+                    if (message.args.isEmpty()) stringResource(message.text)
+                    else stringResource(message.text, *message.args.toTypedArray()),
+                )
+                message.reason?.let { Text(stringResource(it)) }
+            }
         },
         confirmButton = {
             if (action == null) {

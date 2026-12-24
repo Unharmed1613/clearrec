@@ -92,7 +92,8 @@ fun AppRoot(viewModel: AppViewModel) {
         }
     }
 
-    BackHandler(enabled = state.back() != null, onBack = viewModel::back)
+    val picked by viewModel.picked.collectAsStateWithLifecycle()
+    BackHandler(enabled = picked.isNotEmpty() || state.back() != null, onBack = viewModel::back)
 
     Box(Modifier.fillMaxSize().background(LocalClearColors.current.page).safeDrawingPadding()) {
         val screen = state.screen
@@ -220,14 +221,19 @@ private fun Messages(viewModel: AppViewModel, modifier: Modifier) {
     val host = remember { SnackbarHostState() }
     LaunchedEffect(message) {
         val now = message ?: return@LaunchedEffect
-        val text = now.arg?.let { resources.getString(now.text, it) } ?: resources.getString(now.text)
+        val count = now.count
+        val text = when {
+            count != null -> resources.getQuantityString(now.text, count, count, now.arg)
+            now.arg != null -> resources.getString(now.text, now.arg)
+            else -> resources.getString(now.text)
+        }
         val undo = now.undo
         val result = host.showSnackbar(
-            text, undo?.let { resources.getString(R.string.undo) },
-            duration = if (undo != null) SnackbarDuration.Long else SnackbarDuration.Short,
+            text, if (undo.isEmpty()) null else resources.getString(R.string.undo),
+            duration = if (undo.isEmpty()) SnackbarDuration.Short else SnackbarDuration.Long,
         )
         viewModel.messageShown(now)
-        if (undo != null && result == SnackbarResult.ActionPerformed) viewModel.restore(undo, undo = true)
+        if (undo.isNotEmpty() && result == SnackbarResult.ActionPerformed) viewModel.restore(undo, undo = true)
     }
     SnackbarHost(host, modifier) {
         Snackbar(it, containerColor = colors.action, contentColor = colors.onAction, actionColor = colors.onAction)

@@ -220,9 +220,9 @@ private fun Actions(viewModel: AppViewModel, ref: RecordingRef, entry: Recording
         if (entry == null || canTrim(entry.durationMs)) {
             Action(R.drawable.ic_trim, R.string.trim, enabled && entry != null) { entry?.let(viewModel::openTrim) }
         }
-        Action(R.drawable.ic_folder, R.string.move, enabled) { viewModel.chooseFolderFor(ref) }
+        Action(R.drawable.ic_folder, R.string.move, enabled) { viewModel.chooseFolderFor(listOf(ref)) }
         Action(R.drawable.ic_share, R.string.share, enabled) { share(context, ref, title) }
-        Action(R.drawable.ic_delete, R.string.delete, enabled) { viewModel.moveToTrash(ref) }
+        Action(R.drawable.ic_delete, R.string.delete, enabled) { viewModel.moveToTrash(listOf(ref)) }
     }
 }
 

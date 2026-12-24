@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.ParcelFileDescriptor.AutoCloseInputStream
 import android.provider.DocumentsContract
 import android.util.Log
-import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat.checkSelfPermission
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -89,7 +88,7 @@ sealed interface Dialog {
     data class RenameRecording(val ref: RecordingRef) : Dialog
 
     /** [folder] is the one looked into; [folders] is null while loading. */
-    data class Move(val ref: RecordingRef, val folder: FolderPath, val folders: List<String>? = null) : Dialog
+    data class Move(val refs: List<RecordingRef>, val folder: FolderPath, val folders: List<String>? = null) : Dialog
     data class DeleteForever(val ref: RecordingRef) : Dialog
 
     /** A copy or in place of the original? */
@@ -110,8 +109,13 @@ sealed interface Dialog {
     data object Sort : Dialog
 }
 
-/** Shown for a moment. [undo] is a recording in the trash that can be restored. */
-class Message(@param:StringRes val text: Int, val arg: String? = null, val undo: RecordingRef? = null)
+/**
+ * Shown for a moment. [undo] are recordings in the trash that can be restored. With a [count],
+ * [text] is a plural, and [arg] comes after the number.
+ */
+class Message(
+    val text: Int, val arg: String? = null, val undo: List<RecordingRef> = emptyList(), val count: Int? = null,
+)
 
 /** A little longer than what Android takes for a double tap. */
 internal const val DOUBLE_TAP_MS = 400L
@@ -173,6 +177,11 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     /** Uris of what is being recorded; listed, but not to be touched. */
     private val _running = MutableStateFlow(emptySet<String>())
     val running: StateFlow<Set<String>> = _running.asStateFlow()
+
+    private val _picked = MutableStateFlow(emptySet<String>())
+
+    /** Uris of what is picked in the list; empty: not picking. */
+    val picked: StateFlow<Set<String>> = _picked.asStateFlow()
 
     /** Changes of files at work. */
     private val changing = MutableStateFlow(0)
@@ -244,6 +253,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 if (it != null && isToldGone(it)) app.player.acknowledgeError()
             }
         }
+        viewModelScope.launch {
+            // Not during a change: the record button must not come up too early, see [endingPick].
+            combine(library, changing) { content, count -> content.takeIf { it.loaded && count == 0 } }.collect {
+                if (it != null) _picked.update { old -> old intersect it.pickable() }
+            }
+        }
         viewModelScope.launch { checkForOldRecordings() }
     }
 
@@ -264,6 +279,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     }
 
     fun back() {
+        if (_picked.value.isNotEmpty()) return clearPicked()
         _state.value.back()?.let(::go)
     }
 
@@ -308,6 +324,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     private fun go(state: AppState) {
         if (_state.value.screen is Screen.Trim && state.screen !is Screen.Trim) leaveTrim()
         isTypingSearch = false
+        clearPicked()
         set(state)
         refresh()
     }
@@ -316,6 +333,26 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         _state.value = state
         saved[STATE] = state.save()
     }
+
+    // Picking several recordings
+
+    fun togglePick(ref: RecordingRef) {
+        val uri = ref.uri.toString()
+        if (uri in _running.value) return
+        // The search field makes room and does not get the keyboard back.
+        isTypingSearch = false
+        _picked.update { if (uri in it) it - uri else it + uri }
+    }
+
+    fun pickAll() {
+        _picked.value = library.value.pickable()
+    }
+
+    fun clearPicked() {
+        _picked.value = emptySet()
+    }
+
+    private fun LibraryContent.pickable() = recordings.mapTo(mutableSetOf()) { it.ref.uri.toString() } - _running.value
 
     // What is shown there
 
@@ -646,33 +683,78 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         follow(ref, Screen.Player(app.recordings.rename(ref, name)))
     }
 
-    fun move(ref: RecordingRef, target: FolderPath) = change {
-        val moved = app.recordings.move(ref, target)
-        _message.value = Message(R.string.moved_to, target.label())
-        follow(ref, Screen.Player(moved))
+    /** What is in [target] already is left out. */
+    fun move(refs: List<RecordingRef>, target: FolderPath): Boolean = change {
+        val elsewhere = refs.filter { it.folder != target }
+        val moved = endingPick {
+            each(elsewhere) { ref -> app.recordings.move(ref, target).also { follow(ref, Screen.Player(it)) } }
+        }
+        if (moved.isNotEmpty()) {
+            _message.value =
+                if (elsewhere.size == 1) Message(R.string.moved_to, target.label())
+                else Message(R.plurals.moved_many, target.label(), count = moved.size)
+        }
     }
 
-    fun moveToTrash(ref: RecordingRef) = change {
-        val trashed = coroutineScope {
-            // The record button comes to where Delete was; a double tap must not start a recording.
-            launch { delay(DOUBLE_TAP_MS) }
-            app.recordings.moveToTrash(ref)
+    fun moveToTrash(refs: List<RecordingRef>): Boolean = change {
+        val trashed = endingPick { each(refs) { ref -> ref to app.recordings.moveToTrash(ref) } }
+        if (trashed.isNotEmpty()) {
+            val undo = trashed.map { it.second }
+            _message.value =
+                if (refs.size == 1) Message(R.string.moved_to_trash, undo = undo)
+                else Message(R.plurals.moved_many_to_trash, undo = undo, count = undo.size)
         }
-        _message.value = Message(R.string.moved_to_trash, undo = trashed)
-        if (isOpen(ref)) leaveRecording()
+        if (trashed.any { isOpen(it.first) }) leaveRecording()
     }
 
     /** [undo]: offered only once, so it is not refused. */
-    fun restore(ref: RecordingRef, undo: Boolean = false) = change(queued = undo) {
-        val restored = app.recordings.restore(ref)
-        _message.value = Message(R.string.restored_to, restored.folder.label())
+    fun restore(refs: List<RecordingRef>, undo: Boolean = false): Boolean = change(queued = undo) {
+        clearPicked()
+        val restored = each(refs, app.recordings::restore)
+        if (restored.isNotEmpty()) {
+            _message.value =
+                if (refs.size == 1) Message(R.string.restored_to, restored.single().folder.label())
+                else Message(R.plurals.restored_many, count = restored.size)
+        }
+    }
+
+    /**
+     * One after the other. Trouble with one file does not keep the others, unless it is certain to
+     * come again. Returns what was done; the user is told of the rest. A single one just fails.
+     */
+    private suspend fun <T> each(refs: List<RecordingRef>, action: suspend (RecordingRef) -> T): List<T> {
+        val done = mutableListOf<T>()
+        var error: StorageError? = null
+        for (ref in refs) {
+            try {
+                done += action(ref)
+            } catch (e: StorageException) {
+                if (refs.size == 1) throw e
+                Log.w(TAG, "Not changed, one of several", e)
+                error = e.error
+                if (error == StorageError.STORAGE_FULL || error == StorageError.LOCATION_GONE) break
+            }
+        }
+        if (error != null) report(Notice.SomeFailed(refs.size - done.size, refs.size, error))
+        return done
+    }
+
+    /** The record button comes to where the finger still is; a double tap must not start a recording. */
+    private suspend fun <T> endingPick(action: suspend () -> T): T = coroutineScope {
+        val doubleTap = launch { delay(DOUBLE_TAP_MS) }
+        try {
+            action()
+        } finally {
+            doubleTap.join()
+            clearPicked()
+        }
     }
 
     /** All that can be deleted; what is left is still listed. */
     fun deleteForever(refs: List<RecordingRef>) = change {
         var failure: StorageException? = null
         // There is nothing left to undo.
-        _message.update { if (it?.undo in refs) null else it }
+        _message.update { if (it != null && it.undo.any(refs::contains)) null else it }
         for (ref in refs) {
             try {
                 app.recordings.delete(ref)
@@ -704,8 +786,12 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         _dialog.value = null
     }
 
-    fun chooseFolderFor(ref: RecordingRef, folder: FolderPath = ref.folder) {
-        val opened = Dialog.Move(ref, folder)
+    /** Begins where they are; what was found in several folders, in the one that was searched. */
+    fun chooseFolderFor(
+        refs: List<RecordingRef>,
+        folder: FolderPath = refs.map { it.folder }.distinct().singleOrNull() ?: _state.value.folder,
+    ) {
+        val opened = Dialog.Move(refs, folder)
         _dialog.value = opened
         viewModelScope.launch {
             try {
@@ -848,7 +934,8 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun report(notice: Notice) {
         // Until Android 10 a missing permission is the reason, not the folder.
-        val noAccess = notice is Notice.StorageFailed && notice.error == StorageError.NO_ACCESS
+        val error = (notice as? Notice.StorageFailed)?.error ?: (notice as? Notice.SomeFailed)?.error
+        val noAccess = error == StorageError.NO_ACCESS
         val actual = if (noAccess && Build.VERSION.SDK_INT <= 29 && !hasStorageAccess()) {
             Notice.PermissionMissing(Access.STORAGE)
         } else {

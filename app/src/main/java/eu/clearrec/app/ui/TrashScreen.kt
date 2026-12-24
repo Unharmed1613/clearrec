@@ -90,7 +90,7 @@ private fun TrashRow(viewModel: AppViewModel, item: TrashEntry, enabled: Boolean
             )
         }
         IconAction(
-            R.drawable.ic_restore, stringResource(R.string.restore_named, ref.name), { viewModel.restore(ref) }, enabled,
+            R.drawable.ic_restore, stringResource(R.string.restore_named, ref.name), { viewModel.restore(listOf(ref)) }, enabled,
         )
         IconAction(
             R.drawable.ic_delete, stringResource(R.string.delete_forever_named, ref.name),

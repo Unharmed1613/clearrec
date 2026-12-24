@@ -54,6 +54,10 @@
     <string name="end_search">Suche beenden</string>
     <string name="searching">Suche läuft …</string>
     <string name="nothing_found">Nichts gefunden</string>
+    <string name="pick">Auswählen</string>
+    <string name="picked">%1$d ausgewählt</string>
+    <string name="pick_all">Alle auswählen</string>
+    <string name="end_picking">Auswahl beenden</string>
     <string name="new_folder">Neuer Ordner</string>
     <string name="rename_folder">Ordner umbenennen</string>
     <string name="delete_folder">Ordner löschen</string>
@@ -83,7 +87,15 @@
     <string name="folder_up">Hoch zu „%1$s“</string>
     <string name="no_subfolders">Hier gibt es keine weiteren Ordner.</string>
     <string name="moved_to">Nach „%1$s“ verschoben</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d Aufnahme nach „%2$s“ verschoben</item>
+        <item quantity="other">%1$d Aufnahmen nach „%2$s“ verschoben</item>
+    </plurals>
     <string name="moved_to_trash">In den Papierkorb gelegt</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d Aufnahme in den Papierkorb gelegt</item>
+        <item quantity="other">%1$d Aufnahmen in den Papierkorb gelegt</item>
+    </plurals>
 
     <!-- Trimming -->
     <string name="trim">Zuschneiden</string>
@@ -117,6 +129,10 @@
     <string name="days_left_none">Wird bald gelöscht</string>
     <string name="restore_named">„%1$s“ zurückholen</string>
     <string name="restored_to">Nach „%1$s“ zurückgeholt</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d Aufnahme zurückgeholt</item>
+        <item quantity="other">%1$d Aufnahmen zurückgeholt</item>
+    </plurals>
     <string name="delete_forever">Endgültig löschen</string>
     <string name="delete_forever_named">„%1$s“ endgültig löschen</string>
     <string name="delete_forever_title">Endgültig löschen?</string>
@@ -163,6 +179,9 @@
 
     <!-- Errors. After "failed", nothing has changed. -->
     <string name="failed">Das hat nicht geklappt</string>
+    <string name="some_failed_title">Nicht alles hat geklappt</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">Bei %1$d von %2$d Aufnahmen hat es nicht geklappt. Die letzte Meldung war:</string>
     <string name="not_renamed">Aufnahme behält ihren Namen</string>
     <string name="storage_no_access">clearrec darf das nicht ändern, wahrscheinlich weil es aus einer früheren Installation stammt. Wähl den Ordner mit deinen Aufnahmen einmal aus, dann geht es.</string>
     <string name="storage_not_found">Das gibt es nicht mehr. Vielleicht hat es eine andere App verschoben, umbenannt oder gelöscht.</string>
