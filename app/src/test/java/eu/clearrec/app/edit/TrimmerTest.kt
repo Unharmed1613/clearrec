@@ -458,7 +458,7 @@ class TrimmerTest {
     fun aNoteOfANewerVersionIsKept() {
         dieBetweenDeletionAndName()
         val note = File(notes, openNotes().single())
-        val content = note.readBytes().also { it[0] = 2 }
+        val content = note.readBytes().also { it[0] = 3 }
         note.writeBytes(content)
         val before = files()
         runBlocking { recovery.run() }

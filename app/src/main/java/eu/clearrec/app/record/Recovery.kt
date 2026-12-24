@@ -1,6 +1,7 @@
 package eu.clearrec.app.record
 
 import android.net.Uri
+import android.os.Process
 import android.util.Log
 import eu.clearrec.app.edit.TrimNote
 import eu.clearrec.app.edit.UnfinishedTrims
@@ -41,19 +42,22 @@ private const val TAG = "Recovery"
 /** Everything needed to find the file of a recording again after a restart. */
 data class ActiveRecording(val location: String, val folder: String, val name: String, val uri: String)
 
+/** The process that makes a recording, and since when. */
+data class RecordingProcess(val pid: Int, val startedAt: Instant)
+
 /**
  * Notes in [dir], one file each, which recordings are not finished. More than one is possible:
  * an interrupted one may wait for its SD card while the next is being made.
  */
-class ActiveRecordings(private val dir: File) {
+class ActiveRecordings(private val dir: File, private val pid: Int = Process.myPid()) {
     /**
      * [recording] is null if the note cannot be read: for good if [damaged], else for now.
-     * [startedAt] is when the file was written, which happens once, as the recording begins.
+     * [process] is null if that is not known, or if the recording ended before its process did.
      */
     class Note internal constructor(
         internal val file: File,
         val recording: ActiveRecording?,
-        val startedAt: Instant,
+        val process: RecordingProcess? = null,
         val damaged: Boolean = false,
     )
 
@@ -72,19 +76,22 @@ class ActiveRecordings(private val dir: File) {
     fun register(recording: ActiveRecording): Note {
         // The file is new, so whatever an older note of the same name meant is gone.
         for (old in all()) if (old.recording?.uri == recording.uri) remove(old)
-        val note = Note(File(dir, UUID.randomUUID().toString()), recording, Instant.now())
+        val note = Note(File(dir, UUID.randomUUID().toString()), recording, RecordingProcess(pid, Instant.now()))
         live[note.file] = recording
         return note
     }
 
     /** From here on the recording is found after a restart. Atomic. */
-    fun save(note: Note) {
+    fun save(note: Note) = save(note, note.process)
+
+    private fun save(note: Note, process: RecordingProcess?) {
         val recording = requireNotNull(note.recording)
         saveNote(note.file) {
             writeUTF(recording.location)
             writeUTF(recording.folder)
             writeUTF(recording.name)
             writeUTF(recording.uri)
+            writeProcess(process)
         }
     }
 
@@ -101,8 +108,19 @@ class ActiveRecordings(private val dir: File) {
     /** False if it was dealt with since it was listed. */
     fun isOpen(note: Note): Boolean = note.file.exists()
 
-    /** No longer being recorded, but not complete either: left to the recovery. */
+    /**
+     * No longer being recorded, but not complete either: left to the recovery. The process has
+     * nothing to do with it any more, whatever ends it later. Never throws.
+     */
     fun release(note: Note) {
+        try {
+            // Not brought back if it is gone.
+            if (note.file.exists()) save(note, process = null)
+        } catch (e: Exception) {
+            // The old one is as good for the rescue.
+            Log.w(TAG, "End of the recording not noted", e)
+            File(note.file.path + NOTE_TEMPORARY).delete()
+        }
         live.remove(note.file)
     }
 
@@ -118,36 +136,56 @@ class ActiveRecordings(private val dir: File) {
         .filter { !it.name.endsWith(NOTE_TEMPORARY) }
         .map(::read)
 
-    private fun read(file: File): Note {
-        val startedAt = Instant.ofEpochMilli(file.lastModified())
-        return try {
-            Note(file, readNote(file) { ActiveRecording(readUTF(), readUTF(), readUTF(), readUTF()) }, startedAt)
-        } catch (_: EOFException) {
-            Note(file, null, startedAt, damaged = true)
-        } catch (_: UTFDataFormatException) {
-            Note(file, null, startedAt, damaged = true)
-        } catch (_: IOException) {
-            Note(file, null, startedAt)
+    private fun read(file: File): Note = try {
+        readNote(file) { version ->
+            val recording = ActiveRecording(readUTF(), readUTF(), readUTF(), readUTF())
+            Note(file, recording, if (version >= 2) readProcess() else null)
         }
+    } catch (_: EOFException) {
+        Note(file, null, damaged = true)
+    } catch (_: UTFDataFormatException) {
+        Note(file, null, damaged = true)
+    } catch (_: IOException) {
+        Note(file, null)
+    }
+
+    private fun DataOutputStream.writeProcess(process: RecordingProcess?) {
+        writeInt(process?.pid ?: NO_PROCESS)
+        writeLong(process?.startedAt?.toEpochMilli() ?: 0)
+    }
+
+    /** The rescue can do without it. */
+    private fun DataInputStream.readProcess(): RecordingProcess? = try {
+        RecordingProcess(readInt(), Instant.ofEpochMilli(readLong())).takeIf { it.pid != NO_PROCESS }
+    } catch (_: EOFException) {
+        null
+    }
+
+    private companion object {
+        const val NO_PROCESS = 0
     }
 }
 
 /** Ends the names of notes that are just being written; they do not count. */
 internal const val NOTE_TEMPORARY = ".tmp"
 
-/** The first byte of every note. To be raised when the fields of any kind of note change. */
-private const val NOTE_VERSION = 1
+/**
+ * The first byte of every note. To be raised when the fields of any kind of note change.
+ * Version 2 adds the process to those about recordings.
+ */
+private const val NOTE_VERSION = 2
 
 /**
  * Throws [EOFException] or [UTFDataFormatException] if the note is damaged. One of a newer version
- * is not: it only cannot be read by this one, so it has to stay.
+ * is not: it only cannot be read by this one, so it has to stay. [read] gets the version.
  */
-internal fun <T> readNote(file: File, read: DataInputStream.() -> T): T = DataInputStream(FileInputStream(file)).use {
-    val version = it.readUnsignedByte()
-    if (version == 0) throw UTFDataFormatException("Not a note")
-    if (version != NOTE_VERSION) throw IOException("Note of version $version")
-    read(it)
-}
+internal fun <T> readNote(file: File, read: DataInputStream.(version: Int) -> T): T =
+    DataInputStream(FileInputStream(file)).use {
+        val version = it.readUnsignedByte()
+        if (version == 0) throw UTFDataFormatException("Not a note")
+        if (version > NOTE_VERSION) throw IOException("Note of version $version")
+        read(it, version)
+    }
 
 /** Writes or replaces [file]. Afterwards it lasts, also after a power failure. Atomic. */
 internal fun saveNote(file: File, write: DataOutputStream.() -> Unit) {
@@ -173,13 +211,13 @@ data class Rescued(val ref: RecordingRef, val bySystem: Boolean)
 /**
  * Turns interrupted recordings into normal ones and ends interrupted [trims]. [storeAt] gives the
  * store of a location. [onRepaired] is called without its lock when a recording there no longer
- * waits for the recovery. [endedBySystem] tells whether Android ended the recording begun then.
+ * waits for the recovery. [endedBySystem] tells whether Android ended the process while it recorded.
  */
 class Recovery(
     private val active: ActiveRecordings,
     private val trims: UnfinishedTrims? = null,
     private val onRepaired: suspend (location: String) -> Unit = {},
-    private val endedBySystem: (startedAt: Instant) -> Boolean = { false },
+    private val endedBySystem: (RecordingProcess) -> Boolean = { false },
     private val storeAt: (location: String) -> RecordingStore,
 ) : UnfinishedRecordings {
     private val running = Mutex()
@@ -205,7 +243,7 @@ class Recovery(
                 try {
                     val store = storeAt(recording.location)
                     val ref = active.locked(recording.location) { recover(note, recording, store) }
-                    if (ref != null) _rescued.update { it + Rescued(ref, isBySystem(note.startedAt)) }
+                    if (ref != null) _rescued.update { it + Rescued(ref, isBySystem(note.process)) }
                     onRepaired(recording.location)
                 } catch (e: CancellationException) {
                     throw e
@@ -218,8 +256,8 @@ class Recovery(
     }
 
     /** Only for the notice, so nothing may fail because of it. */
-    private fun isBySystem(startedAt: Instant): Boolean = try {
-        endedBySystem(startedAt)
+    private fun isBySystem(process: RecordingProcess?): Boolean = try {
+        process != null && endedBySystem(process)
     } catch (e: Exception) {
         Log.w(TAG, "Not known what ended the recording", e)
         false

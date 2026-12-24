@@ -14,14 +14,17 @@ private const val TAG = "ExitReasons"
 private const val SIGKILL = 9
 
 /** One end of the app's process, with the values of ApplicationExitInfo. */
-data class ProcessExit(val reason: Int, val status: Int, val at: Instant)
+data class ProcessExit(val pid: Int, val reason: Int, val status: Int, val at: Instant)
 
-/** Whether the system ended the recording begun at [startedAt]. The first exit after that counts. */
+/**
+ * Whether the system ended the recording that [process] was making. Its first exit after the start
+ * counts, because a later process may get the same pid.
+ */
 @SuppressLint("InlinedApi") // Older versions of Android never report the newer reasons.
-fun wasEndedBySystem(exits: List<ProcessExit>, startedAt: Instant, updatedAt: Instant): Boolean {
+fun wasEndedBySystem(exits: List<ProcessExit>, process: RecordingProcess, updatedAt: Instant): Boolean {
     // An update ends the app, too.
-    if (updatedAt > startedAt) return false
-    val exit = exits.filter { it.at > startedAt }.minByOrNull { it.at } ?: return false
+    if (updatedAt > process.startedAt) return false
+    val exit = exits.filter { it.pid == process.pid && it.at > process.startedAt }.minByOrNull { it.at } ?: return false
     return when (exit.reason) {
         ApplicationExitInfo.REASON_LOW_MEMORY,
         ApplicationExitInfo.REASON_EXCESSIVE_RESOURCE_USAGE,
@@ -39,7 +42,7 @@ fun processExits(context: Context): List<ProcessExit> {
     if (Build.VERSION.SDK_INT < 30) return emptyList()
     return try {
         context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 0)
-            .map { ProcessExit(it.reason, it.status, Instant.ofEpochMilli(it.timestamp)) }
+            .map { ProcessExit(it.pid, it.reason, it.status, Instant.ofEpochMilli(it.timestamp)) }
     } catch (e: Exception) {
         Log.w(TAG, "Exits not known", e)
         emptyList()

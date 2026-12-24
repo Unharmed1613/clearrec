@@ -1,5 +1,6 @@
 package eu.clearrec.app.record
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,7 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.DataOutputStream
 import java.io.File
+import java.io.FileOutputStream
 import java.time.Instant
 
 /** The notes about unfinished recordings. Repairing: [WavFileTest], with stores: RecorderTest on the device. */
@@ -35,11 +38,74 @@ class RecoveryTest {
     }
 
     @Test
-    fun theNoteTellsWhenTheRecordingBegan() {
-        ActiveRecordings(dir).begin(first)
-        val start = Instant.parse("2026-12-20T14:32:00Z")
-        dir.listFiles()!!.single().setLastModified(start.toEpochMilli())
-        assertEquals(start, ActiveRecordings(dir).interrupted().single().startedAt)
+    fun theNoteTellsWhichProcessRecordedAndSinceWhen() {
+        val before = Instant.now().toEpochMilli()
+        ActiveRecordings(dir, pid = 7).begin(first)
+        val after = Instant.now().toEpochMilli()
+        // Not the date of the file.
+        dir.listFiles()!!.single().setLastModified(0)
+        val process = ActiveRecordings(dir, pid = 8).interrupted().single().process!!
+        assertEquals(7, process.pid)
+        assertTrue(process.startedAt.toEpochMilli() in before..after)
+    }
+
+    /** So that a later end of the process is not taken for the end of the recording. */
+    @Test
+    fun aReleasedRecordingNoLongerBelongsToItsProcess() {
+        val active = ActiveRecordings(dir, pid = 7)
+        active.release(active.begin(first))
+        for (notes in listOf(active, ActiveRecordings(dir))) {
+            val note = notes.interrupted().single()
+            assertEquals(first, note.recording)
+            assertNull(note.process)
+        }
+    }
+
+    @Test
+    fun ifTheReleaseCannotBeNotedTheNoteStaysAsItWas() {
+        val active = ActiveRecordings(dir, pid = 7)
+        val note = active.begin(first)
+        val file = dir.listFiles()!!.single()
+        val content = file.readBytes()
+        // A folder in place of the temporary file: it cannot be written.
+        File(file.path + NOTE_TEMPORARY).mkdirs()
+        active.release(note)
+        assertArrayEquals(content, file.readBytes())
+        assertFalse(active.isLive(first.uri))
+        assertEquals(listOf(first), active.interrupted().map { it.recording })
+        assertEquals(listOf(first), afterRestart())
+    }
+
+    @Test
+    fun aNoteCutOffInTheProcessStillLeadsToTheRecording() {
+        ActiveRecordings(dir, pid = 7).begin(first)
+        val file = dir.listFiles()!!.single()
+        file.writeBytes(file.readBytes().dropLast(3).toByteArray())
+        val note = ActiveRecordings(dir).interrupted().single()
+        assertEquals(first, note.recording)
+        assertNull(note.process)
+    }
+
+    /** It was never saved, or a new file of the same name has replaced it. */
+    @Test
+    fun releasingDoesNotBringBackANote() {
+        val active = ActiveRecordings(dir, pid = 7)
+        val note = active.begin(first)
+        dir.listFiles()!!.single().delete()
+        active.release(note)
+        assertEquals(emptyList<Any>(), afterRestart())
+    }
+
+    @Test
+    fun aNoteOfVersion1IsReadWithoutAProcess() {
+        dir.mkdirs()
+        DataOutputStream(FileOutputStream(File(dir, "a"))).use { out ->
+            out.writeByte(1)
+            for (text in listOf(first.location, first.folder, first.name, first.uri)) out.writeUTF(text)
+        }
+        val note = ActiveRecordings(dir).interrupted().single()
+        assertEquals(first, note.recording)
+        assertNull(note.process)
     }
 
     @Test
@@ -88,7 +154,7 @@ class RecoveryTest {
     fun aNoteOfANewerVersionIsNotDamaged() {
         ActiveRecordings(dir).begin(first)
         val file = dir.listFiles()!!.single()
-        file.writeBytes(file.readBytes().also { it[0] = 2 })
+        file.writeBytes(file.readBytes().also { it[0] = 3 })
         val note = ActiveRecordings(dir).interrupted().single()
         assertNull(note.recording)
         assertFalse(note.damaged)

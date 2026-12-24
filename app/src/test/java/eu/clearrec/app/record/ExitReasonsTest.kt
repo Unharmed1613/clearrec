@@ -18,11 +18,12 @@ import java.time.Instant
 @SuppressLint("InlinedApi")
 class ExitReasonsTest {
     private fun at(time: String) = Instant.parse("2026-12-20T$time:00Z")
-    private fun exit(reason: Int, time: String = "10:30", status: Int = 0) = ProcessExit(reason, status, at(time))
+    private fun exit(reason: Int, time: String = "10:30", status: Int = 0, pid: Int = 7) =
+        ProcessExit(pid, reason, status, at(time))
 
-    /** The recording begins at 10:00. */
+    /** The recording begins at 10:00, in process 7. */
     private fun bySystem(vararg exits: ProcessExit, updated: String = "09:00") =
-        wasEndedBySystem(exits.toList(), at("10:00"), at(updated))
+        wasEndedBySystem(exits.toList(), RecordingProcess(7, at("10:00")), at(updated))
 
     @Test
     fun theSystemEndsAppsToSaveMemoryAndBattery() {
@@ -56,6 +57,13 @@ class ExitReasonsTest {
         assertFalse(bySystem(memory, crash, before))
         val laterCrash = exit(REASON_CRASH, "11:30")
         assertEquals(listOf(true, true), listOf(bySystem(memory, laterCrash), bySystem(laterCrash, memory)))
+    }
+
+    /** The note may have waited for its SD card, and Android forgets the oldest exits. */
+    @Test
+    fun theExitOfAnotherProcessDoesNotCount() {
+        assertFalse(bySystem(exit(REASON_LOW_MEMORY, pid = 8)))
+        assertTrue(bySystem(exit(REASON_CRASH, "10:10", pid = 8), exit(REASON_LOW_MEMORY)))
     }
 
     @Test

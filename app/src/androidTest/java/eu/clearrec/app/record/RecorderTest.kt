@@ -1,11 +1,14 @@
 package eu.clearrec.app.record
 
 import android.Manifest.permission.RECORD_AUDIO
+import android.annotation.SuppressLint
+import android.app.ApplicationExitInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
+import android.os.Process
 import android.os.ProxyFileDescriptorCallback
 import android.os.storage.StorageManager
 import android.system.ErrnoException
@@ -50,6 +53,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.DataOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
@@ -222,13 +226,50 @@ class RecorderTest {
     /** Each is judged by its own start. */
     @Test
     fun theRecoveryTellsWhichRecordingsTheSystemEnded() = runBlocking {
-        val start = Instant.parse("2026-12-20T14:32:00Z")
         val one = leaveInterrupted(store, unfinished(1000), "one")
-        notes.listFiles()!!.single().setLastModified(start.toEpochMilli())
+        val process = afterRestart().interrupted().single().process
+        assertEquals(Process.myPid(), process?.pid)
+        delay(5)
         val two = leaveInterrupted(store, unfinished(1000), "two")
-        val recovery = Recovery(afterRestart(), endedBySystem = { it == start }) { store }
+        val recovery = Recovery(afterRestart(), endedBySystem = { it == process }) { store }
         recovery.run()
         assertEquals(setOf(Rescued(one, bySystem = true), Rescued(two, bySystem = false)), recovery.rescued.value.toSet())
+    }
+
+    /** As when the card is removed, and Android later ends the idle app. */
+    @Test
+    fun whatFailedBeforeIsNotBlamedOnTheSystem() = runBlocking {
+        var gone = false
+        val removed = TroubledStore(store) { if (gone) throw ErrnoException("write", OsConstants.EIO) }
+        record(FakeMicrophone { if (it == 4) gone = true }, removed)
+        val failed = store.listRecordings(FolderPath.ROOT).single().ref
+        val ended = leaveInterrupted(store, unfinished(1000), "ended")
+        val recovery = Recovery(afterRestart(), endedBySystem = ::endedLaterByLowMemory) { store }
+        recovery.run()
+        assertEquals(setOf(Rescued(failed, bySystem = false), Rescued(ended, bySystem = true)), recovery.rescued.value.toSet())
+        assertEquals(3 * 8820L, store.dataBytes(failed))
+    }
+
+    @SuppressLint("InlinedApi")
+    private fun endedLaterByLowMemory(process: RecordingProcess): Boolean {
+        val exit = ProcessExit(Process.myPid(), ApplicationExitInfo.REASON_LOW_MEMORY, 0, Instant.now().plusSeconds(60))
+        return wasEndedBySystem(listOf(exit), process, updatedAt = Instant.EPOCH)
+    }
+
+    @Test
+    fun aRecordingInterruptedUnderVersion1IsRescuedWithoutAReason() = runBlocking {
+        val ref = store.createRecording(FolderPath.ROOT, name)
+        store.openWrite(ref).use { FileOutputStream(it.fileDescriptor).write(unfinished(1000)) }
+        notes.mkdirs()
+        DataOutputStream(FileOutputStream(File(notes, "a"))).use { out ->
+            out.writeByte(1)
+            for (text in listOf(store.location, "", ref.name, ref.uri.toString())) out.writeUTF(text)
+        }
+        val recovery = Recovery(afterRestart(), endedBySystem = { true }) { store }
+        recovery.run()
+        assertEquals(listOf(Rescued(ref, bySystem = false)), recovery.rescued.value)
+        assertEquals(1000L, store.dataBytes(ref))
+        assertEquals(0, noteCount())
     }
 
     @Test

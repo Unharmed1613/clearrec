@@ -14,6 +14,7 @@ import eu.clearrec.app.play.PlayerConnection
 import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.RecorderService
+import eu.clearrec.app.record.RecordingProcess
 import eu.clearrec.app.record.Recovery
 import eu.clearrec.app.record.processExits
 import eu.clearrec.app.record.wasEndedBySystem
@@ -77,9 +78,9 @@ class ClearRecApp : Application() {
         _uiOpen.value = false
     }
 
-    private fun endedBySystem(startedAt: Instant): Boolean {
+    private fun endedBySystem(process: RecordingProcess): Boolean {
         val updatedAt = Instant.ofEpochMilli(packageManager.getPackageInfo(packageName, 0).lastUpdateTime)
-        return wasEndedBySystem(processExits(this), startedAt, updatedAt)
+        return wasEndedBySystem(processExits(this), process, updatedAt)
     }
 
     /** After a restart, so nobody else tidies up. */
