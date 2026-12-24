@@ -15,6 +15,8 @@ import eu.clearrec.app.play.PositionSaver
 import eu.clearrec.app.record.ActiveRecordings
 import eu.clearrec.app.record.RecorderService
 import eu.clearrec.app.record.Recovery
+import eu.clearrec.app.record.processExits
+import eu.clearrec.app.record.wasEndedBySystem
 import eu.clearrec.app.share.SharedFiles
 import eu.clearrec.app.storage.FolderPath
 import eu.clearrec.app.storage.RecordingRef
@@ -30,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.Instant
 
 class ClearRecApp : Application() {
     /** Whether the app is open or in the recents list, as opposed to closed or swiped away. */
@@ -52,7 +55,9 @@ class ClearRecApp : Application() {
     val unfinishedTrims: UnfinishedTrims by lazy {
         UnfinishedTrims(File(filesDir, "trimming"), activeRecordings, ::onTrimEnded, { stores.current() }) { stores.at(it) }
     }
-    val recovery by lazy { Recovery(activeRecordings, unfinishedTrims, stores::releaseUnneeded) { stores.at(it) } }
+    val recovery by lazy {
+        Recovery(activeRecordings, unfinishedTrims, stores::releaseUnneeded, ::endedBySystem) { stores.at(it) }
+    }
     val trimmer by lazy { Trimmer(recordings, unfinishedTrims) { getString(R.string.trimmed_mark) } }
 
     override fun onCreate() {
@@ -70,6 +75,11 @@ class ClearRecApp : Application() {
     /** Android may have removed the activity long before, without closing the app. */
     fun onTaskRemoved() {
         _uiOpen.value = false
+    }
+
+    private fun endedBySystem(startedAt: Instant): Boolean {
+        val updatedAt = Instant.ofEpochMilli(packageManager.getPackageInfo(packageName, 0).lastUpdateTime)
+        return wasEndedBySystem(processExits(this), startedAt, updatedAt)
     }
 
     /** After a restart, so nobody else tidies up. */

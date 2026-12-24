@@ -32,6 +32,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.StandardOpenOption.READ
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
@@ -45,10 +46,14 @@ data class ActiveRecording(val location: String, val folder: String, val name: S
  * an interrupted one may wait for its SD card while the next is being made.
  */
 class ActiveRecordings(private val dir: File) {
-    /** [recording] is null if the note cannot be read: for good if [damaged], else for now. */
+    /**
+     * [recording] is null if the note cannot be read: for good if [damaged], else for now.
+     * [startedAt] is when the file was written, which happens once, as the recording begins.
+     */
     class Note internal constructor(
         internal val file: File,
         val recording: ActiveRecording?,
+        val startedAt: Instant,
         val damaged: Boolean = false,
     )
 
@@ -67,7 +72,7 @@ class ActiveRecordings(private val dir: File) {
     fun register(recording: ActiveRecording): Note {
         // The file is new, so whatever an older note of the same name meant is gone.
         for (old in all()) if (old.recording?.uri == recording.uri) remove(old)
-        val note = Note(File(dir, UUID.randomUUID().toString()), recording)
+        val note = Note(File(dir, UUID.randomUUID().toString()), recording, Instant.now())
         live[note.file] = recording
         return note
     }
@@ -113,14 +118,17 @@ class ActiveRecordings(private val dir: File) {
         .filter { !it.name.endsWith(NOTE_TEMPORARY) }
         .map(::read)
 
-    private fun read(file: File): Note = try {
-        Note(file, readNote(file) { ActiveRecording(readUTF(), readUTF(), readUTF(), readUTF()) })
-    } catch (_: EOFException) {
-        Note(file, null, damaged = true)
-    } catch (_: UTFDataFormatException) {
-        Note(file, null, damaged = true)
-    } catch (_: IOException) {
-        Note(file, null)
+    private fun read(file: File): Note {
+        val startedAt = Instant.ofEpochMilli(file.lastModified())
+        return try {
+            Note(file, readNote(file) { ActiveRecording(readUTF(), readUTF(), readUTF(), readUTF()) }, startedAt)
+        } catch (_: EOFException) {
+            Note(file, null, startedAt, damaged = true)
+        } catch (_: UTFDataFormatException) {
+            Note(file, null, startedAt, damaged = true)
+        } catch (_: IOException) {
+            Note(file, null, startedAt)
+        }
     }
 }
 
@@ -159,22 +167,26 @@ internal fun saveNote(file: File, write: DataOutputStream.() -> Unit) {
     }
 }
 
+/** [bySystem]: it was Android that ended the recording. */
+data class Rescued(val ref: RecordingRef, val bySystem: Boolean)
+
 /**
  * Turns interrupted recordings into normal ones and ends interrupted [trims]. [storeAt] gives the
  * store of a location. [onRepaired] is called without its lock when a recording there no longer
- * waits for the recovery.
+ * waits for the recovery. [endedBySystem] tells whether Android ended the recording begun then.
  */
 class Recovery(
     private val active: ActiveRecordings,
     private val trims: UnfinishedTrims? = null,
     private val onRepaired: suspend (location: String) -> Unit = {},
+    private val endedBySystem: (startedAt: Instant) -> Boolean = { false },
     private val storeAt: (location: String) -> RecordingStore,
 ) : UnfinishedRecordings {
     private val running = Mutex()
-    private val _rescued = MutableStateFlow<List<RecordingRef>>(emptyList())
+    private val _rescued = MutableStateFlow<List<Rescued>>(emptyList())
 
     /** For the notice to the user, until acknowledged. */
-    val rescued: StateFlow<List<RecordingRef>> = _rescued.asStateFlow()
+    val rescued: StateFlow<List<Rescued>> = _rescued.asStateFlow()
 
     fun acknowledgeRescued() {
         _rescued.value = emptyList()
@@ -192,8 +204,8 @@ class Recovery(
                 }
                 try {
                     val store = storeAt(recording.location)
-                    val rescued = active.locked(recording.location) { recover(note, recording, store) }
-                    if (rescued != null) _rescued.update { it + rescued }
+                    val ref = active.locked(recording.location) { recover(note, recording, store) }
+                    if (ref != null) _rescued.update { it + Rescued(ref, isBySystem(note.startedAt)) }
                     onRepaired(recording.location)
                 } catch (e: CancellationException) {
                     throw e
@@ -203,6 +215,14 @@ class Recovery(
             }
             trims?.settleAll()
         }
+    }
+
+    /** Only for the notice, so nothing may fail because of it. */
+    private fun isBySystem(startedAt: Instant): Boolean = try {
+        endedBySystem(startedAt)
+    } catch (e: Exception) {
+        Log.w(TAG, "Not known what ended the recording", e)
+        false
     }
 
     /** Repairs without a notice: the user has just found the recording, and its ref may change. */

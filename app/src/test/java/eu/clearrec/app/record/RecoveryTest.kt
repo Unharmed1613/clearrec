@@ -8,6 +8,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.time.Instant
 
 /** The notes about unfinished recordings. Repairing: [WavFileTest], with stores: RecorderTest on the device. */
 class RecoveryTest {
@@ -31,6 +32,14 @@ class RecoveryTest {
         assertEquals(emptyList<Any>(), active.interrupted())
         assertTrue(active.isLive(first.uri))
         assertEquals(listOf(first), afterRestart())
+    }
+
+    @Test
+    fun theNoteTellsWhenTheRecordingBegan() {
+        ActiveRecordings(dir).begin(first)
+        val start = Instant.parse("2026-12-20T14:32:00Z")
+        dir.listFiles()!!.single().setLastModified(start.toEpochMilli())
+        assertEquals(start, ActiveRecordings(dir).interrupted().single().startedAt)
     }
 
     @Test

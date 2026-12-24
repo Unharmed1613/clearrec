@@ -57,8 +57,21 @@ class NoticeTest {
 
     @Test
     fun rescuedRecordingsAreNamed() {
-        assertEquals(listOf("a"), Notice.Rescued(listOf("a")).text().args)
-        assertEquals(listOf("a\nb"), Notice.Rescued(listOf("a", "b")).text().args)
+        assertEquals(listOf("a"), Notice.Rescued(listOf("a"), bySystem = false).text().args)
+        assertEquals(listOf("a\nb"), Notice.Rescued(listOf("a", "b"), bySystem = false).text().args)
+    }
+
+    @Test
+    fun ifAndroidEndedARecordingTheSettingsAreOffered() {
+        for (names in listOf(listOf("a"), listOf("a", "b"))) {
+            val plain = Notice.Rescued(names, bySystem = false).text()
+            assertEquals(null, plain.action)
+            assertEquals(null, plain.reason)
+            assertEquals(
+                plain.copy(action = NoticeAction.APP_SETTINGS, reason = R.string.rescued_by_system),
+                Notice.Rescued(names, bySystem = true).text(),
+            )
+        }
     }
 
     @Test

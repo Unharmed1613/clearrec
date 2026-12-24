@@ -2,6 +2,7 @@ package eu.clearrec.app.record
 
 import android.Manifest.permission.RECORD_AUDIO
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
@@ -52,6 +53,7 @@ import org.junit.Test
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer
+import java.time.Instant
 import java.time.LocalDateTime
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -201,7 +203,7 @@ class RecorderTest {
         assertEquals(0L, store.dataBytes(ref))
         val recovery = recoveryAfterRestart()
         recovery.run()
-        assertEquals(listOf(ref), recovery.rescued.value)
+        assertEquals(listOf(Rescued(ref, bySystem = false)), recovery.rescued.value)
         assertEquals(3 * 8820L, store.dataBytes(ref))
     }
 
@@ -211,10 +213,39 @@ class RecorderTest {
         val recovery = recoveryAfterRestart()
         recovery.run()
         assertEquals(1000L, store.dataBytes(ref))
-        assertEquals(listOf(ref), recovery.rescued.value)
+        assertEquals(listOf(Rescued(ref, bySystem = false)), recovery.rescued.value)
         recovery.acknowledgeRescued()
         assertEquals(0, noteCount())
         recoveryAfterRestart().run { run(); assertEquals(emptyList<Any>(), rescued.value) }
+    }
+
+    /** Each is judged by its own start. */
+    @Test
+    fun theRecoveryTellsWhichRecordingsTheSystemEnded() = runBlocking {
+        val start = Instant.parse("2026-12-20T14:32:00Z")
+        val one = leaveInterrupted(store, unfinished(1000), "one")
+        notes.listFiles()!!.single().setLastModified(start.toEpochMilli())
+        val two = leaveInterrupted(store, unfinished(1000), "two")
+        val recovery = Recovery(afterRestart(), endedBySystem = { it == start }) { store }
+        recovery.run()
+        assertEquals(setOf(Rescued(one, bySystem = true), Rescued(two, bySystem = false)), recovery.rescued.value.toSet())
+    }
+
+    @Test
+    fun notKnowingWhatEndedItDoesNotPreventTheRescue() = runBlocking {
+        val ref = leaveInterrupted(store, unfinished(1000))
+        var repaired = 0
+        val recovery = Recovery(afterRestart(), onRepaired = { repaired++ }, endedBySystem = { error("test") }) { store }
+        recovery.run()
+        assertEquals(listOf(Rescued(ref, bySystem = false)), recovery.rescued.value)
+        assertEquals(1, repaired)
+    }
+
+    @Test
+    fun theExitsOfTheAppCanBeRead() {
+        // The test run itself has ended the app before, at the latest when it was started.
+        val exits = processExits(context)
+        assertTrue("$exits", if (Build.VERSION.SDK_INT >= 30) exits.isNotEmpty() else exits.isEmpty())
     }
 
     @Test
@@ -257,7 +288,7 @@ class RecorderTest {
             if (it == 1) runBlocking { recovery.run() }
             if (it == 2) recorder.stop()
         })
-        assertEquals(listOf(old), recovery.rescued.value)
+        assertEquals(listOf(Rescued(old, bySystem = false)), recovery.rescued.value)
         assertEquals(1000L, store.dataBytes(old))
         assertEquals(2 * 8820L, store.dataBytes((end as RecorderState.Finished).ref))
         assertEquals(0, noteCount())
@@ -500,7 +531,7 @@ class RecorderTest {
             delay(500)
             assertEquals(0L, default.dataBytes(ref))
             val activity = openMainActivity()
-            withTimeout(10_000) { app.recovery.rescued.first { ref in it } }
+            withTimeout(10_000) { app.recovery.rescued.first { all -> all.any { it.ref == ref } } }
             InstrumentationRegistry.getInstrumentation().runOnMainSync { activity.finish() }
             assertEquals(1000L, default.dataBytes(ref))
             assertEquals(0, app.activeRecordings.interrupted().size)

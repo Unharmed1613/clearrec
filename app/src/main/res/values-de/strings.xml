@@ -223,6 +223,7 @@
     <string name="rescued_title">Unterbrochene Aufnahme gerettet</string>
     <string name="rescued_one">Die Aufnahme „%1$s“ wurde unerwartet beendet. Sie ist in der Liste, bis kurz vor diesem Moment.</string>
     <string name="rescued_many">Diese Aufnahmen wurden unerwartet beendet. Sie sind in der Liste, bis kurz vor diesem Moment:\n\n%1$s</string>
+    <string name="rescued_by_system">Android hat die App währenddessen beendet. Damit das nicht wieder passiert, öffne die Einstellungen, tippe auf „Akku“ und wähle „Nicht eingeschränkt“. Je nach Handy heißt das etwas anders.</string>
     <string name="not_trimmed_title">Zuschneiden wurde unterbrochen</string>
     <string name="not_trimmed_one">Die Aufnahme „%1$s“ wurde nicht zugeschnitten. clearrec hat das Original nicht ersetzt.</string>
     <string name="not_trimmed_many">Diese Aufnahmen wurden nicht zugeschnitten. clearrec hat die Originale nicht ersetzt:\n\n%1$s</string>

@@ -126,7 +126,7 @@ class StoreProviderTest {
             assertTrue(isGranted())
             app.activeRecordings.release(note)
             app.recovery.run()
-            assertEquals(listOf("a"), app.recovery.rescued.value.map { it.name })
+            assertEquals(listOf("a"), app.recovery.rescued.value.map { it.ref.name })
             assertFalse(isGranted())
         } finally {
             app.activeRecordings.remove(note)

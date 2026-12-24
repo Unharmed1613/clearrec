@@ -226,6 +226,7 @@
     <string name="rescued_title">Interrupted recording saved</string>
     <string name="rescued_one">The recording “%1$s” ended unexpectedly. It is in the list, up to shortly before that moment.</string>
     <string name="rescued_many">These recordings ended unexpectedly. They are in the list, up to shortly before that moment:\n\n%1$s</string>
+    <string name="rescued_by_system">Android closed the app while it was recording. To keep this from happening again, open the settings, tap “Battery” and choose “Unrestricted”. Depending on the phone, the names differ a little.</string>
     <string name="not_trimmed_title">Trimming was interrupted</string>
     <string name="not_trimmed_one">The recording “%1$s” was not trimmed. clearrec has not replaced the original.</string>
     <string name="not_trimmed_many">These recordings were not trimmed. clearrec has not replaced the originals:\n\n%1$s</string>

@@ -16,7 +16,10 @@ sealed interface Notice {
     data class RecordingFailed(val reason: FailReason) : Notice
     data class NotPlayable(val name: String, val problem: PlaybackProblem) : Notice
     data class Location(val problem: LocationProblem) : Notice
-    data class Rescued(val names: List<String>) : Notice
+
+    /** [bySystem]: at least one of the recordings was ended by Android. */
+    data class Rescued(val names: List<String>, val bySystem: Boolean) : Notice
+
     /** Trimming was interrupted. The originals were not replaced, but another app may have changed them. */
     data class NotTrimmed(val names: List<String>) : Notice
 
@@ -74,12 +77,14 @@ fun Notice.text(): NoticeText = when (this) {
         LocationProblem.ACCESS_LOST ->
             NoticeText(R.string.location_lost_title, R.string.location_lost, NoticeAction.CHOOSE_FOLDER)
     }
-    is Notice.Rescued ->
-        if (names.size == 1) {
+    is Notice.Rescued -> {
+        val text = if (names.size == 1) {
             NoticeText(R.string.rescued_title, R.string.rescued_one, args = listOf(names.single()))
         } else {
             NoticeText(R.string.rescued_title, R.string.rescued_many, args = listOf(names.joinToString("\n")))
         }
+        if (bySystem) text.copy(action = NoticeAction.APP_SETTINGS, reason = R.string.rescued_by_system) else text
+    }
     is Notice.NotTrimmed ->
         if (names.size == 1) {
             NoticeText(R.string.not_trimmed_title, R.string.not_trimmed_one, args = listOf(names.single()))

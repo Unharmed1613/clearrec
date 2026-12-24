@@ -249,7 +249,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             unplayable != null && !isToldGone(unplayable) -> Notice.NotPlayable(unplayable.ref.name, unplayable.problem)
             own.isNotEmpty() -> own.first()
             location != null -> Notice.Location(location)
-            rescued.isNotEmpty() -> Notice.Rescued(rescued.map { it.name })
+            rescued.isNotEmpty() -> Notice.Rescued(rescued.map { it.ref.name }, rescued.any { it.bySystem })
             undone.isNotEmpty() -> Notice.NotTrimmed(undone)
             else -> null
         }
