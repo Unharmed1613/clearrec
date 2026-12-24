@@ -244,11 +244,13 @@ private fun MoveDialog(dialog: Dialog.Move, viewModel: AppViewModel, enabled: Bo
                 )
                 if (!folder.isRoot) {
                     FolderRow(R.drawable.ic_back, stringResource(R.string.folder_up, folderLabel(folder.parent))) {
-                        viewModel.chooseFolderFor(dialog.refs, folder.parent)
+                        viewModel.chooseFolderFor(dialog.refs, folder.parent, dialog.location)
                     }
                 }
                 dialog.folders?.forEach { name ->
-                    FolderRow(R.drawable.ic_folder, name) { viewModel.chooseFolderFor(dialog.refs, folder + name) }
+                    FolderRow(R.drawable.ic_folder, name) {
+                        viewModel.chooseFolderFor(dialog.refs, folder + name, dialog.location)
+                    }
                 }
                 if (dialog.folders?.isEmpty() == true) {
                     Text(stringResource(R.string.no_subfolders), Modifier.padding(vertical = 14.dp))
@@ -257,7 +259,7 @@ private fun MoveDialog(dialog: Dialog.Move, viewModel: AppViewModel, enabled: Bo
         },
         confirmButton = {
             DialogButton(
-                R.string.move_here, { onDismiss(); viewModel.move(dialog.refs, folder) },
+                R.string.move_here, { onDismiss(); viewModel.move(dialog.refs, folder, dialog.location) },
                 enabled = enabled && dialog.refs.any { it.folder != folder },
             )
         },

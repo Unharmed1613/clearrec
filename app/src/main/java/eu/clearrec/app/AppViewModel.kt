@@ -87,8 +87,11 @@ sealed interface Dialog {
     data class RenameFolder(val folder: FolderPath, val location: String?) : Dialog
     data class RenameRecording(val ref: RecordingRef) : Dialog
 
-    /** [folder] is the one looked into; [folders] is null while loading. */
-    data class Move(val refs: List<RecordingRef>, val folder: FolderPath, val folders: List<String>? = null) : Dialog
+    /** [folder] is the one looked into; [folders] is null while loading. [location] is where [refs] were seen. */
+    data class Move(
+        val refs: List<RecordingRef>, val folder: FolderPath, val folders: List<String>? = null,
+        val location: String? = null,
+    ) : Dialog
     data class DeleteForever(val ref: RecordingRef) : Dialog
 
     /** A copy or in place of the original? */
@@ -110,11 +113,12 @@ sealed interface Dialog {
 }
 
 /**
- * Shown for a moment. [undo] are recordings in the trash that can be restored. With a [count],
- * [text] is a plural, and [arg] comes after the number.
+ * Shown for a moment. [undo] are recordings in the trash of [location] that can be restored. With
+ * a [count], [text] is a plural, and [arg] comes after the number.
  */
 class Message(
     val text: Int, val arg: String? = null, val undo: List<RecordingRef> = emptyList(), val count: Int? = null,
+    val location: String? = null,
 )
 
 /** A little longer than what Android takes for a double tap. */
@@ -683,63 +687,66 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         follow(ref, Screen.Player(app.recordings.rename(ref, name)))
     }
 
+    // [location] is where the recordings were seen, so that none is looked for in another one. Null if
+    // that is not known: then it is the one in use when the change begins.
+
     /** What is in [target] already is left out. */
-    fun move(refs: List<RecordingRef>, target: FolderPath): Boolean = change {
+    fun move(
+        refs: List<RecordingRef>, target: FolderPath, location: String? = library.value.location,
+    ): Boolean = change {
         val elsewhere = refs.filter { it.folder != target }
-        val moved = endingPick {
-            each(elsewhere) { ref -> app.recordings.move(ref, target).also { follow(ref, Screen.Player(it)) } }
+        val batch = endingPick {
+            inOneLocation(elsewhere, location) { ref, at ->
+                app.recordings.move(ref, target, at).also { follow(ref, Screen.Player(it)) }
+            }
         }
-        if (moved.isNotEmpty()) {
+        if (batch.done.isNotEmpty()) {
             _message.value =
                 if (elsewhere.size == 1) Message(R.string.moved_to, target.label())
-                else Message(R.plurals.moved_many, target.label(), count = moved.size)
+                else Message(R.plurals.moved_many, target.label(), count = batch.done.size)
         }
+        batch.failure?.let(::report)
     }
 
-    fun moveToTrash(refs: List<RecordingRef>): Boolean = change {
-        val trashed = endingPick { each(refs) { ref -> ref to app.recordings.moveToTrash(ref) } }
-        if (trashed.isNotEmpty()) {
-            val undo = trashed.map { it.second }
-            _message.value =
-                if (refs.size == 1) Message(R.string.moved_to_trash, undo = undo)
-                else Message(R.plurals.moved_many_to_trash, undo = undo, count = undo.size)
+    fun moveToTrash(refs: List<RecordingRef>, location: String? = library.value.location): Boolean = change {
+        val batch = endingPick {
+            inOneLocation(refs, location) { ref, at -> ref to app.recordings.moveToTrash(ref, at) }
         }
-        if (trashed.any { isOpen(it.first) }) leaveRecording()
+        if (batch.done.isNotEmpty()) {
+            val undo = batch.done.map { it.second }
+            _message.value =
+                if (refs.size == 1) Message(R.string.moved_to_trash, undo = undo, location = location)
+                else Message(R.plurals.moved_many_to_trash, undo = undo, count = undo.size, location = location)
+        }
+        if (batch.done.any { isOpen(it.first) }) leaveRecording()
+        batch.failure?.let(::report)
     }
 
     /** [undo]: offered only once, so it is not refused. */
-    fun restore(refs: List<RecordingRef>, undo: Boolean = false): Boolean = change(queued = undo) {
-        clearPicked()
-        val restored = each(refs, app.recordings::restore)
-        if (restored.isNotEmpty()) {
-            _message.value =
-                if (refs.size == 1) Message(R.string.restored_to, restored.single().folder.label())
-                else Message(R.plurals.restored_many, count = restored.size)
+    fun restore(refs: List<RecordingRef>, undo: Boolean = false, location: String? = null): Boolean =
+        change(queued = undo) {
+            clearPicked()
+            val batch = inOneLocation(refs, location, app.recordings::restore)
+            if (batch.done.isNotEmpty()) {
+                _message.value =
+                    if (refs.size == 1) Message(R.string.restored_to, batch.done.single().folder.label())
+                    else Message(R.plurals.restored_many, count = batch.done.size)
+            }
+            batch.failure?.let(::report)
         }
+
+    /** The storage location may change between two of them, also by itself, see StoreProvider. */
+    private suspend fun <T> inOneLocation(
+        refs: List<RecordingRef>, location: String?, action: suspend (RecordingRef, String) -> T,
+    ): Batch<T> {
+        val fixed = location ?: app.stores.current().location
+        return inTurn(refs) { action(it, fixed) }
     }
 
     /**
-     * One after the other. Trouble with one file does not keep the others, unless it is certain to
-     * come again. Returns what was done; the user is told of the rest. A single one just fails.
+     * The record button comes to where the finger still is; a double tap must not start a recording.
+     * A failure is told only after this, too: a second tap beside the notice would close it unread.
      */
-    private suspend fun <T> each(refs: List<RecordingRef>, action: suspend (RecordingRef) -> T): List<T> {
-        val done = mutableListOf<T>()
-        var error: StorageError? = null
-        for (ref in refs) {
-            try {
-                done += action(ref)
-            } catch (e: StorageException) {
-                if (refs.size == 1) throw e
-                Log.w(TAG, "Not changed, one of several", e)
-                error = e.error
-                if (error == StorageError.STORAGE_FULL || error == StorageError.LOCATION_GONE) break
-            }
-        }
-        if (error != null) report(Notice.SomeFailed(refs.size - done.size, refs.size, error))
-        return done
-    }
-
-    /** The record button comes to where the finger still is; a double tap must not start a recording. */
     private suspend fun <T> endingPick(action: suspend () -> T): T = coroutineScope {
         val doubleTap = launch { delay(DOUBLE_TAP_MS) }
         try {
@@ -790,8 +797,9 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun chooseFolderFor(
         refs: List<RecordingRef>,
         folder: FolderPath = refs.map { it.folder }.distinct().singleOrNull() ?: _state.value.folder,
+        location: String? = library.value.location,
     ) {
-        val opened = Dialog.Move(refs, folder)
+        val opened = Dialog.Move(refs, folder, location = location)
         _dialog.value = opened
         viewModelScope.launch {
             try {

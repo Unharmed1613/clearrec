@@ -19,6 +19,7 @@ import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -77,6 +78,19 @@ class RecordingRepositoryTest {
         assertEquals(0, db.trash().inLocation(store.location).size)
         repository.delete(moved)
         assertNull(position(moved))
+    }
+
+    @Test
+    fun recordingsSeenInAnotherLocationAreNotChanged() = runBlocking {
+        val folder = store.createFolder(root, "f")
+        val ref = store.record(root, "a")
+        assertFails(StorageError.LOCATION_GONE) { repository.move(ref, folder, "elsewhere") }
+        assertFails(StorageError.LOCATION_GONE) { repository.moveToTrash(ref, "elsewhere") }
+        assertFalse(File(testRoot, ".trash").exists())
+        val moved = repository.move(ref, folder, store.location)
+        val trashed = repository.moveToTrash(moved, store.location)
+        assertFails(StorageError.LOCATION_GONE) { repository.restore(trashed, "elsewhere") }
+        assertEquals(moved, repository.restore(trashed, store.location))
     }
 
     @Test

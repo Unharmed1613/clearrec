@@ -843,6 +843,93 @@ class MainFlowTest {
         waitFor(R.string.action_record)
     }
 
+    /** A tap beside the notice closes it, and Delete is beside it. */
+    @Test
+    fun whatFailedOfSeveralIsToldOnlyAfterADoubleTap() {
+        val refs = listOf(listed("a", 1000), listed("b", 1000))
+        pick("a", "b")
+        shell("rm ${store.location}/${folder.name}/a.wav ${store.location}/${folder.name}/b.wav")
+        val start = SystemClock.uptimeMillis()
+        onMain { assertTrue(viewModel.moveToTrash(refs)) }
+        waitUntil("told") { viewModel.notice.value != null }
+        val took = SystemClock.uptimeMillis() - start
+        assertTrue("$took", took >= DOUBLE_TAP_MS)
+        waitFor(text(R.string.some_failed, 2, 2))
+        waitFor(R.string.ok).performClick()
+    }
+
+    /** With lasting access to the test folder. The activity is another one afterwards. */
+    private fun withGrantedFolder(test: (Uri) -> Unit) {
+        clearTestRoot()
+        testRoot.mkdirs()
+        onMain { activity.finishAndRemoveTask() }
+        waitUntil("closed") { activity.isDestroyed }
+        val granted = grantedTree()
+        activity = openMainActivity()
+        try {
+            test(granted)
+        } finally {
+            runBlocking { app.stores.choose(null) }
+            clearTestRoot()
+        }
+    }
+
+    @Test
+    fun anotherLocationEndsTheRunAndIsTheReason() = withGrantedFolder { granted ->
+        onMain { viewModel.open(folder) }
+        val refs = listOf("a", "b", "c").map { listed(it, 1000) }
+        pick("a", "b", "c")
+        runBlocking {
+            // The first one waits for this and is still changed where it was seen.
+            app.activeRecordings.locked(store.location) {
+                onMain { assertTrue(viewModel.moveToTrash(refs)) }
+                SystemClock.sleep(1000)
+                app.stores.choose(granted)
+            }
+        }
+        waitFor(text(R.string.some_failed, 2, 3))
+        waitFor(R.string.storage_location_gone)
+        waitFor(R.string.choose_folder)
+        assertFalse(File(testRoot, ".trash").exists())
+        assertEquals(setOf("b", "c"), names())
+
+        // Undo looks where the recording went, and says so if that is not the location now.
+        waitFor(R.string.ok).performClick()
+        waitFor(R.string.undo).performClick()
+        waitFor(R.string.storage_location_gone)
+        waitFor(R.string.ok).performClick()
+        runBlocking { app.stores.choose(null) }
+        assertEquals(listOf("a"), trashed())
+    }
+
+    @Test
+    fun aFolderOutOfReachIsNotTakenForLostRecordings() = withGrantedFolder { granted ->
+        val away = "${testRoot.path}-away"
+        val trash = File(store.location, ".trash")
+        try {
+            onMain { viewModel.chooseLocation(granted) }
+            waitUntil("chosen") { runBlocking { app.stores.chosenLocation() } == granted.toString() }
+            waitUntilPossible()
+            runBlocking { for (name in listOf("a", "b")) app.stores.current().record(FolderPath.ROOT, name, 1000) }
+            onMain(viewModel::refresh)
+            pick("a", "b")
+            // Only if it is empty.
+            shell("rmdir ${trash.path}")
+            val hadTrash = trash.exists()
+            shell("mv ${testRoot.path} $away")
+            waitFor(R.string.delete).performClick()
+            waitFor(text(R.string.some_failed, 2, 2))
+            waitFor(R.string.storage_location_gone)
+            waitFor(R.string.choose_folder)
+            assertEquals(hadTrash, trash.exists())
+            waitFor(R.string.ok).performClick()
+            waitFor(R.string.location_unreachable)
+            waitFor(R.string.ok).performClick()
+        } finally {
+            shell("rm -rf $away")
+        }
+    }
+
     /** The record button comes to where Delete was. */
     @Test
     fun aDoubleTapOnDeleteDoesNotRecord() {

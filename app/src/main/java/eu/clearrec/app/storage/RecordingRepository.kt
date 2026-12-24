@@ -68,11 +68,13 @@ class RecordingRepository(
     /** Set while the database may not know which location was used last. */
     private var locationUncertain = false
 
+    // With a [location], move, moveToTrash and restore change nothing if another one is in use by now.
+
     suspend fun rename(ref: RecordingRef, newName: String) = change { store ->
         store.withFinished(ref) { store.rename(ref, newName) }.also { remember { rekey(ref, it) } }
     }
 
-    suspend fun move(ref: RecordingRef, target: FolderPath) = change { store ->
+    suspend fun move(ref: RecordingRef, target: FolderPath, location: String? = null) = change(location) { store ->
         // Not within: it may take long. The file is finished and no other gets its name meanwhile.
         store.withFinished(ref) {}
         store.move(ref, target).also { remember { rekey(ref, it) } }
@@ -97,7 +99,7 @@ class RecordingRepository(
         }
     }
 
-    suspend fun moveToTrash(ref: RecordingRef) = change { store ->
+    suspend fun moveToTrash(ref: RecordingRef, location: String? = null) = change(location) { store ->
         store.withFinished(ref) {} // See move.
         // Drops what is left of an earlier file that had the same name in the trash.
         remember { store.trashEntries() }
@@ -121,7 +123,7 @@ class RecordingRepository(
     }
 
     /** Back to the original folder, which is created again if it is gone, and to the original name if that is free. */
-    suspend fun restore(trashRef: RecordingRef) = change { store ->
+    suspend fun restore(trashRef: RecordingRef, location: String? = null) = change(location) { store ->
         var origin: TrashEntry? = null
         remember { origin = store.trashEntries().firstOrNull { it.entry.ref.uri == trashRef.uri } }
         val folder = store.ensureFolder(origin?.originalFolder ?: FolderPath.ROOT)

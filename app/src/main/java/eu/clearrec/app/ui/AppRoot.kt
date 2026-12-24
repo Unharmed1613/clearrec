@@ -233,7 +233,9 @@ private fun Messages(viewModel: AppViewModel, modifier: Modifier) {
             duration = if (undo.isEmpty()) SnackbarDuration.Short else SnackbarDuration.Long,
         )
         viewModel.messageShown(now)
-        if (undo.isNotEmpty() && result == SnackbarResult.ActionPerformed) viewModel.restore(undo, undo = true)
+        if (undo.isNotEmpty() && result == SnackbarResult.ActionPerformed) {
+            viewModel.restore(undo, undo = true, now.location)
+        }
     }
     SnackbarHost(host, modifier) {
         Snackbar(it, containerColor = colors.action, contentColor = colors.onAction, actionColor = colors.onAction)
