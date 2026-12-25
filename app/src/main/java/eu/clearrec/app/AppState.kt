@@ -12,6 +12,7 @@ sealed interface Screen {
     data class Player(val ref: RecordingRef) : Screen
     data class Trim(val ref: RecordingRef) : Screen
     data object Trash : Screen
+    data object Backup : Screen
 }
 
 /** What it is about, if that is a single recording. */
@@ -48,7 +49,7 @@ data class AppState(
         }
         is Screen.Player -> if (query != null) toFolder() else at(Screen.Library(screen.ref.folder))
         is Screen.Trim -> at(Screen.Player(screen.ref))
-        Screen.Recording, Screen.Trash -> toFolder()
+        Screen.Recording, Screen.Trash, Screen.Backup -> toFolder()
     }
 
     private fun toFolder() = copy(screen = Screen.Library(folder))
@@ -58,6 +59,7 @@ data class AppState(
             is Screen.Library -> add(LIBRARY)
             Screen.Recording -> add(RECORDING)
             Screen.Trash -> add(TRASH)
+            Screen.Backup -> add(BACKUP)
             is Screen.Player -> {
                 add(PLAYER)
                 addAll(screen.ref.save())
@@ -74,6 +76,7 @@ data class AppState(
         private const val LIBRARY = "library"
         private const val RECORDING = "recording"
         private const val TRASH = "trash"
+        private const val BACKUP = "backup"
         private const val PLAYER = "player"
         private const val TRIM = "trim"
         private const val QUERY = "?"
@@ -85,6 +88,7 @@ data class AppState(
             val screen = when (saved[1]) {
                 RECORDING -> Screen.Recording
                 TRASH -> Screen.Trash
+                BACKUP -> Screen.Backup
                 PLAYER -> Screen.Player(recordingRef(saved.drop(2)))
                 TRIM -> Screen.Trim(recordingRef(saved.drop(2)))
                 else -> Screen.Library(folder)

@@ -229,4 +229,57 @@
     <string name="not_trimmed_title">Zuschneiden wurde unterbrochen</string>
     <string name="not_trimmed_one">Die Aufnahme „%1$s“ wurde nicht zugeschnitten. clearrec hat das Original nicht ersetzt.</string>
     <string name="not_trimmed_many">Diese Aufnahmen wurden nicht zugeschnitten. clearrec hat die Originale nicht ersetzt:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Sichern und wiederherstellen</string>
+    <string name="backup_file">Backup-Datei</string>
+    <string name="backup_file_text">Eine ZIP-Datei mit allen Aufnahmen und Ordnern. Du wählst, wo sie liegt. Beim Wiederherstellen kommt nur dazu, was fehlt. Vorhandene Aufnahmen bleiben, wie sie sind.</string>
+    <string name="export">Backup-Datei erstellen</string>
+    <string name="import_backup">Aus Datei wiederherstellen</string>
+    <string name="cloud">Cloud</string>
+    <string name="cloud_text">Sichert deine Aufnahmen als WAV-Dateien in deiner eigenen Cloud, im Ordner „clearrec“. Sie gehen direkt dorthin. Was du in der App löschst, bleibt in der Cloud.</string>
+    <string name="connect_to">Mit %1$s verbinden</string>
+    <string name="koofr_access">Koofr kennt keine Rechte für einzelne Ordner und fragt deshalb nach Zugriff auf alle Dateien. clearrec benutzt nur den Ordner „clearrec“.</string>
+    <string name="connected_to">Verbunden mit %1$s</string>
+    <string name="last_backup">Zuletzt vollständig gesichert: %1$s</string>
+    <string name="never_backed_up">Noch nicht vollständig gesichert</string>
+    <string name="back_up_now">Jetzt sichern</string>
+    <string name="restore_from_cloud">Aus der Cloud wiederherstellen</string>
+    <string name="automatic_backup">Täglich automatisch sichern</string>
+    <string name="wifi_only">Automatisch nur im WLAN</string>
+    <string name="disconnect">Verbindung trennen</string>
+    <string name="sign_in_again">Neu anmelden</string>
+    <string name="google_backup">Google-Backup</string>
+    <string name="google_backup_text">Android sichert die Einstellungen der App in deinem Google-Konto. Aufnahmen sind nicht dabei, sie sind dafür zu groß. Das Backup muss auch in den Einstellungen des Handys an sein.</string>
+    <string name="channel_backup">Sichern und wiederherstellen</string>
+    <string name="exporting">Backup-Datei wird erstellt …</string>
+    <string name="uploading">Aufnahmen werden gesichert …</string>
+    <string name="restoring">Aufnahmen werden wiederhergestellt …</string>
+    <string name="progress_percent">%1$d\u00a0%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">%1$d Aufnahme gesichert</item>
+        <item quantity="other">%1$d Aufnahmen gesichert</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Fertig, aber %1$d Aufnahme fehlt</item>
+        <item quantity="other">Fertig, aber %1$d Aufnahmen fehlen</item>
+    </plurals>
+    <string name="all_backed_up">Alles ist schon gesichert</string>
+    <string name="nothing_to_restore">Nichts fehlt, alles ist schon da</string>
+    <string name="not_backed_up_title">Nicht gesichert</string>
+    <string name="backup_failed_title">Nicht vollständig gesichert</string>
+    <string name="restore_failed_title">Nicht vollständig wiederhergestellt</string>
+    <string name="backup_file_problem">Die gewählte Datei lässt sich nicht lesen oder schreiben. Wähl einen anderen Ort und versuch es noch mal.</string>
+    <string name="backup_not_empty">Unter diesem Namen gibt es schon eine Datei. Sie bleibt, wie sie ist. Wähl für das neue Backup einen anderen Namen.</string>
+    <string name="backup_unreadable">Diese Datei ist kein Backup von clearrec, oder sie ist beschädigt. Was schon wiederhergestellt wurde, ist in der Liste.</string>
+    <string name="backup_newer">Dieses Backup stammt aus einer neueren Version von clearrec. Aktualisiere zuerst die App.</string>
+    <string name="backup_nothing">Es gibt noch keine Aufnahmen zum Sichern.</string>
+    <string name="cloud_signed_out">Die Cloud nimmt die Anmeldung nicht mehr an. Melde dich unter „Sichern und wiederherstellen“ neu an.</string>
+    <string name="cloud_offline">Die Cloud ist nicht erreichbar. Prüf deine Internetverbindung und versuch es noch mal.</string>
+    <string name="cloud_full">In deiner Cloud ist kein Platz mehr. Schaff dort Platz und versuch es noch mal.</string>
+    <string name="cloud_failed">Die Cloud hat einen Fehler gemeldet. Versuch es später noch mal.</string>
+    <string name="not_connected_title">Nicht verbunden</string>
+    <string name="not_connected">Das Anmelden hat nicht geklappt. Bitte versuch es noch mal.</string>
+    <string name="no_file_picker">Auf diesem Gerät gibt es keine App, mit der du Dateien wählen kannst.</string>
+    <string name="no_browser">Zum Anmelden braucht clearrec einen Browser, und auf diesem Gerät gibt es keinen.</string>
 </resources>

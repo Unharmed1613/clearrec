@@ -232,4 +232,57 @@
     <string name="not_trimmed_title">Trimming was interrupted</string>
     <string name="not_trimmed_one">The recording “%1$s” was not trimmed. clearrec has not replaced the original.</string>
     <string name="not_trimmed_many">These recordings were not trimmed. clearrec has not replaced the originals:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Back up and restore</string>
+    <string name="backup_file">Backup file</string>
+    <string name="backup_file_text">A ZIP file with all recordings and folders. You choose where it goes. Restoring only adds what is missing. Recordings you already have stay as they are.</string>
+    <string name="export">Create backup file</string>
+    <string name="import_backup">Restore from file</string>
+    <string name="cloud">Cloud</string>
+    <string name="cloud_text">Saves your recordings as WAV files in your own cloud, in the folder “clearrec”. They go straight there. What you delete in the app stays in the cloud.</string>
+    <string name="connect_to">Connect to %1$s</string>
+    <string name="koofr_access">Koofr has no permissions for single folders, so it asks for access to all files. clearrec only uses the folder “clearrec”.</string>
+    <string name="connected_to">Connected to %1$s</string>
+    <string name="last_backup">Last complete backup: %1$s</string>
+    <string name="never_backed_up">No complete backup yet</string>
+    <string name="back_up_now">Back up now</string>
+    <string name="restore_from_cloud">Restore from the cloud</string>
+    <string name="automatic_backup">Back up every day</string>
+    <string name="wifi_only">Daily backup only on Wi-Fi</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="sign_in_again">Sign in again</string>
+    <string name="google_backup">Google backup</string>
+    <string name="google_backup_text">Android saves the settings of the app in your Google account. Recordings are not included, they are too large for it. Backup also has to be on in the settings of your phone.</string>
+    <string name="channel_backup">Back up and restore</string>
+    <string name="exporting">Creating the backup file …</string>
+    <string name="uploading">Backing up recordings …</string>
+    <string name="restoring">Restoring recordings …</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">%1$d recording backed up</item>
+        <item quantity="other">%1$d recordings backed up</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Done, but %1$d recording is missing</item>
+        <item quantity="other">Done, but %1$d recordings are missing</item>
+    </plurals>
+    <string name="all_backed_up">Everything is already backed up</string>
+    <string name="nothing_to_restore">Nothing is missing, everything is already here</string>
+    <string name="not_backed_up_title">Not backed up</string>
+    <string name="backup_failed_title">Backup not complete</string>
+    <string name="restore_failed_title">Not everything restored</string>
+    <string name="backup_file_problem">The chosen file can\'t be read or written. Choose another place and try again.</string>
+    <string name="backup_not_empty">There is already a file with this name. It stays as it is. Choose another name for the new backup.</string>
+    <string name="backup_unreadable">This file is not a clearrec backup, or it is damaged. What was already restored is in the list.</string>
+    <string name="backup_newer">This backup was made by a newer version of clearrec. Update the app first.</string>
+    <string name="backup_nothing">There are no recordings to back up yet.</string>
+    <string name="cloud_signed_out">The cloud no longer accepts your sign-in. Sign in again under “Back up and restore”.</string>
+    <string name="cloud_offline">The cloud can\'t be reached. Check your internet connection and try again.</string>
+    <string name="cloud_full">There is no room left in your cloud. Make some room there and try again.</string>
+    <string name="cloud_failed">The cloud reported an error. Try again later.</string>
+    <string name="not_connected_title">Not connected</string>
+    <string name="not_connected">Signing in did not work. Please try again.</string>
+    <string name="no_file_picker">There is no app for choosing files on this device.</string>
+    <string name="no_browser">clearrec needs a browser for signing in, and there is none on this device.</string>
 </resources>

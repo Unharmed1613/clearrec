@@ -1,6 +1,9 @@
 package eu.clearrec.app
 
 import androidx.annotation.StringRes
+import eu.clearrec.app.backup.BackupProblem
+import eu.clearrec.app.backup.BackupTask
+import eu.clearrec.app.cloud.CloudError
 import eu.clearrec.app.play.PlaybackProblem
 import eu.clearrec.app.record.FailReason
 import eu.clearrec.app.storage.LocationProblem
@@ -37,6 +40,13 @@ sealed interface Notice {
     data object LocationLocked : Notice
     data object LocationLockedByTrim : Notice
     data object NoFolderPicker : Notice
+
+    data class BackupFailed(val task: BackupTask, val problem: BackupProblem) : Notice
+
+    /** Null: it did not work, but the service gave no reason the user could do something about. */
+    data class NotConnected(val error: CloudError?) : Notice
+    data object NoFilePicker : Notice
+    data object NoBrowser : Notice
 }
 
 enum class Access {
@@ -111,6 +121,38 @@ fun Notice.text(): NoticeText = when (this) {
     Notice.LocationLocked -> NoticeText(R.string.storage_location, R.string.location_locked)
     Notice.LocationLockedByTrim -> NoticeText(R.string.storage_location, R.string.location_locked_by_trim)
     Notice.NoFolderPicker -> NoticeText(R.string.storage_location, R.string.no_folder_picker)
+    is Notice.BackupFailed -> {
+        val title = when (task) {
+            BackupTask.EXPORT if problem == BackupProblem.NotEmpty || problem == BackupProblem.Nothing -> R.string.not_backed_up_title
+            BackupTask.EXPORT, BackupTask.UPLOAD -> R.string.backup_failed_title
+            BackupTask.IMPORT, BackupTask.DOWNLOAD -> R.string.restore_failed_title
+        }
+        problem.text().copy(title = title)
+    }
+    is Notice.NotConnected -> NoticeText(
+        R.string.not_connected_title, if (error == CloudError.OFFLINE) R.string.cloud_offline else R.string.not_connected,
+    )
+    Notice.NoFilePicker -> NoticeText(R.string.backup, R.string.no_file_picker)
+    Notice.NoBrowser -> NoticeText(R.string.not_connected_title, R.string.no_browser)
+}
+
+/** The title is that of the notice. */
+private fun BackupProblem.text(): NoticeText = when (this) {
+    is BackupProblem.Storage -> error.text()
+    is BackupProblem.InCloud -> NoticeText(R.string.failed, error.text())
+    BackupProblem.File -> NoticeText(R.string.failed, R.string.backup_file_problem)
+    BackupProblem.NotEmpty -> NoticeText(R.string.failed, R.string.backup_not_empty)
+    BackupProblem.Unreadable -> NoticeText(R.string.failed, R.string.backup_unreadable)
+    BackupProblem.Newer -> NoticeText(R.string.failed, R.string.backup_newer)
+    BackupProblem.Nothing -> NoticeText(R.string.failed, R.string.backup_nothing)
+}
+
+@StringRes
+fun CloudError.text(): Int = when (this) {
+    CloudError.SIGNED_OUT -> R.string.cloud_signed_out
+    CloudError.OFFLINE -> R.string.cloud_offline
+    CloudError.FULL -> R.string.cloud_full
+    CloudError.FAILED -> R.string.cloud_failed
 }
 
 fun StorageError.text(): NoticeText = when (this) {

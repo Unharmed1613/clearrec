@@ -207,6 +207,7 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?,
                 R.string.storage_location, enabled = !recording,
                 hint = R.string.not_while_recording.takeIf { recording }, onClick = viewModel::openLocation,
             )
+            Item(R.string.backup, onClick = viewModel::openBackup)
             Item(R.string.trash, onClick = viewModel::openTrash)
         }
     }

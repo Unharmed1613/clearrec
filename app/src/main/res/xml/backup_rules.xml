@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 11 and older: keep the database and the settings out of the Google backup. -->
+<!-- Android 11 and older. The Google backup holds only the settings, see GoogleBackupAgent. The connection to a cloud belongs to this phone. -->
 <full-backup-content>
     <exclude domain="database" path="." />
-    <exclude domain="file" path="datastore" />
     <exclude domain="file" path="active-recording" />
     <exclude domain="file" path="trimming" />
+    <exclude domain="sharedpref" path="backup.xml" />
+    <exclude domain="sharedpref" path="cloud.xml" />
+    <exclude domain="sharedpref" path="cloud_secrets.xml" />
 </full-backup-content>

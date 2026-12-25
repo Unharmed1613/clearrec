@@ -53,7 +53,10 @@ class StoreProvider(
 
     /** The store of the current storage location. Ask again for every action. */
     suspend fun current(): RecordingStore = locked {
-        val tree = settings.storageTreeUri.first() ?: return@locked default
+        val tree = settings.storageTreeUri.first() ?: return@locked default.also {
+            // Noticed while the app was closed, for example by the daily backup.
+            if (settings.isStorageLost.first()) report(LocationProblem.ACCESS_LOST)
+        }
         val store = chosen?.takeIf { it.first == tree }?.second
             ?: SafStore(resolver, tree).also { chosen = tree to it }
         when {
@@ -61,7 +64,7 @@ class StoreProvider(
                 release(tree) // Half a grant may be left.
                 report(LocationProblem.ACCESS_LOST)
                 try {
-                    settings.setStorageTreeUri(null)
+                    settings.setStorageTreeUri(null, isLost = true)
                 } catch (e: IOException) {
                     Log.w(TAG, "Lost folder is still in the settings", e)
                 }
@@ -77,6 +80,18 @@ class StoreProvider(
             }
         }
     }
+
+    /** Like [current], but fails if the default location only stands in for the chosen one. */
+    suspend fun chosen(): RecordingStore {
+        val wanted = chosenLocation()
+        val store = current()
+        if (locked { settings.isStorageLost.first() }) throw StorageException(StorageError.NO_ACCESS)
+        if (store.location != wanted) throw StorageException(StorageError.LOCATION_GONE)
+        return store
+    }
+
+    /** The user was told that the access was lost; the default location is now the chosen one. */
+    suspend fun forgetLostLocation() = locked { settings.forgetLostStorage() }
 
     /** What [tree] is as a [RecordingStore.location]; null is the default. */
     fun locationOf(tree: Uri?): String = tree?.toString() ?: default.location

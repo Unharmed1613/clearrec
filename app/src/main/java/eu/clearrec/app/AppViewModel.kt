@@ -3,6 +3,7 @@ package eu.clearrec.app
 import android.Manifest.permission.RECORD_AUDIO
 import android.app.Application
 import android.content.Intent
+import android.content.IntentSender
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
 import android.os.Build
@@ -14,6 +15,13 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import eu.clearrec.app.backup.BackupProblem
+import eu.clearrec.app.backup.BackupResult
+import eu.clearrec.app.backup.BackupTask
+import eu.clearrec.app.backup.GoogleBackup
+import eu.clearrec.app.cloud.CloudError
+import eu.clearrec.app.cloud.CloudException
+import eu.clearrec.app.cloud.CloudProvider
 import eu.clearrec.app.core.Listed
 import eu.clearrec.app.core.SortOrder
 import eu.clearrec.app.core.TrimRange
@@ -37,6 +45,7 @@ import eu.clearrec.app.share.canEncode
 import eu.clearrec.app.share.shareIntent
 import eu.clearrec.app.storage.FileStore
 import eu.clearrec.app.storage.FolderPath
+import eu.clearrec.app.storage.LocationProblem
 import eu.clearrec.app.storage.RecordingEntry
 import eu.clearrec.app.storage.RecordingRef
 import eu.clearrec.app.storage.StorageError
@@ -299,6 +308,17 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
             }
         }
         viewModelScope.launch { checkForOldRecordings() }
+        viewModelScope.launch { backups.result.collect { if (it != null) onBackup(it) } }
+        viewModelScope.launch { backups.signIn.collect { if (it != null) onSignIn(it) } }
+        backups.link.status.value?.let {
+            // Otherwise nobody would notice that the daily backup no longer works. Offline passes by itself.
+            val problem = it.error?.let(BackupProblem::InCloud) ?: it.storageError?.let(BackupProblem::Storage)
+            val isTold = it.isSeen && it.error != CloudError.SIGNED_OUT || it.error == CloudError.OFFLINE
+            if (it.isAutomatic && problem != null && !isTold) {
+                report(Notice.BackupFailed(BackupTask.UPLOAD, problem))
+                backups.link.update { status -> status.copy(isSeen = true) }
+            }
+        }
     }
 
     // Where the user is
@@ -324,6 +344,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
 
     fun open(folder: FolderPath) = show(Screen.Library(folder))
     fun openTrash() = show(Screen.Trash)
+    fun openBackup() = show(Screen.Backup)
     fun openRunning() = show(Screen.Recording)
 
     fun openRecording(entry: RecordingEntry) {
@@ -403,6 +424,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 is Screen.Player -> loadRecording(screen.ref)
                 is Screen.Trim -> loadRecording(screen.ref)
                 Screen.Trash -> loadTrash()
+                Screen.Backup -> Unit
                 Screen.Recording -> Unit
             }
         }
@@ -1064,6 +1086,79 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
         return present.takeIf { isPending() }
     }
 
+    // Backup
+
+    val backups get() = app.backups
+
+    private val _googleBackup = MutableStateFlow(GoogleBackup.isOn(application))
+    val googleBackup: StateFlow<Boolean> = _googleBackup.asStateFlow()
+
+    private val _askGoogle = MutableStateFlow<IntentSender?>(null)
+
+    /** Google's question about access to Drive, to be shown once. */
+    val askGoogle: StateFlow<IntentSender?> = _askGoogle.asStateFlow()
+
+    fun googleAsked() {
+        _askGoogle.value = null
+    }
+
+    fun setGoogleBackup(on: Boolean) {
+        try {
+            GoogleBackup.set(app, on)
+        } catch (e: IOException) {
+            Log.w(TAG, "Google backup not switched", e)
+            report(e.asNotice())
+        }
+        _googleBackup.value = GoogleBackup.isOn(app)
+    }
+
+    /** [file] is the picker's answer. */
+    fun backUpWith(task: BackupTask, file: Uri) {
+        backups.start(task, file)
+    }
+
+    /** The page to open in the browser; null if there is none, because Google asks in the app. */
+    fun connect(provider: CloudProvider): Uri? {
+        if (provider != CloudProvider.GOOGLE_DRIVE) {
+            return try {
+                backups.link.signInPage(provider)
+            } catch (e: Exception) {
+                // The key store of some phones fails now and then.
+                Log.w(TAG, "Signing in not started", e)
+                report(Notice.NotConnected(null))
+                null
+            }
+        }
+        viewModelScope.launch {
+            try {
+                _askGoogle.value = backups.askGoogle()
+            } catch (e: CloudException) {
+                Log.w(TAG, "Google not asked", e)
+                report(Notice.NotConnected(e.error))
+            }
+        }
+        return null
+    }
+
+    private fun onSignIn(answer: Result<Boolean>) {
+        backups.acknowledgeSignIn()
+        answer.onFailure { report(Notice.NotConnected((it as? CloudException)?.error)) }
+    }
+
+    private fun onBackup(result: BackupResult) {
+        backups.acknowledge(result)
+        if (result.done > 0 && result.task in setOf(BackupTask.IMPORT, BackupTask.DOWNLOAD)) refresh()
+        val problem = result.problem
+        if (problem != null) return report(Notice.BackupFailed(result.task, problem))
+        val isBackup = result.task == BackupTask.EXPORT || result.task == BackupTask.UPLOAD
+        _message.value = when {
+            result.failed > 0 -> Message(R.plurals.backup_incomplete, count = result.failed)
+            result.done == 0 -> Message(if (isBackup) R.string.all_backed_up else R.string.nothing_to_restore)
+            isBackup -> Message(R.plurals.backed_up_many, count = result.done)
+            else -> Message(R.plurals.restored_many, count = result.done)
+        }
+    }
+
     // Access to what this installation did not create
 
     /** Older recordings exist only if their folder did before the first recording. */
@@ -1118,7 +1213,16 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 app.player.acknowledgeError()
                 if (notice.problem == PlaybackProblem.MISSING) refresh()
             }
-            is Notice.Location -> app.stores.acknowledgeLocationProblem()
+            is Notice.Location -> {
+                app.stores.acknowledgeLocationProblem()
+                if (notice.problem == LocationProblem.ACCESS_LOST) viewModelScope.launch {
+                    try {
+                        app.stores.forgetLostLocation()
+                    } catch (e: StorageException) {
+                        Log.w(TAG, "It will be told once more", e)
+                    }
+                }
+            }
             is Notice.Rescued -> app.recovery.acknowledgeRescued()
             is Notice.NotTrimmed -> app.unfinishedTrims.acknowledgeUndone()
             else -> notices.update { it - notice }

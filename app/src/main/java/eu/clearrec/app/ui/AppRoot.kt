@@ -139,6 +139,7 @@ fun AppRoot(viewModel: AppViewModel) {
                 is Screen.Player -> PlayerScreen(viewModel, screen.ref)
                 is Screen.Trim -> TrimScreen(viewModel, screen.ref)
                 Screen.Trash -> TrashScreen(viewModel, ways)
+                Screen.Backup -> BackupScreen(viewModel)
             }
         }
         Working(viewModel, Modifier.align(Alignment.TopCenter))
@@ -196,6 +197,7 @@ private fun Screen.key(): String = when (this) {
     is Screen.Player -> "player"
     is Screen.Trim -> "trim"
     Screen.Trash -> "trash"
+    Screen.Backup -> "backup"
 }
 
 /** Where recordings of an earlier installation are. Other pickers ignore it. */

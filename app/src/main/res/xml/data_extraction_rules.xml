@@ -1,14 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Database and settings stay on the device: not in the cloud backup, but they move along in a direct phone-to-phone transfer. Notes about unfinished recordings and trims make no sense anywhere else. -->
+<!-- The Google backup holds only the settings, and only if switched on, see GoogleBackupAgent. The database stays on the device, but moves along in a direct phone-to-phone transfer. Notes about unfinished recordings and trims make no sense anywhere else, and the connection to a cloud belongs to this phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="." />
-        <exclude domain="file" path="datastore" />
         <exclude domain="file" path="active-recording" />
         <exclude domain="file" path="trimming" />
+        <exclude domain="sharedpref" path="backup.xml" />
+        <exclude domain="sharedpref" path="cloud.xml" />
+        <exclude domain="sharedpref" path="cloud_secrets.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="active-recording" />
         <exclude domain="file" path="trimming" />
+        <exclude domain="sharedpref" path="backup.xml" />
+        <exclude domain="sharedpref" path="cloud.xml" />
+        <exclude domain="sharedpref" path="cloud_secrets.xml" />
     </device-transfer>
 </data-extraction-rules>

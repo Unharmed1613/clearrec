@@ -74,12 +74,28 @@ Die in der Liste angehakten **Aufnahmen**, die man zusammen verschiebt, teilt od
 _Avoid_: Markierung
 
 **Teilen** (`share`):
-Eine oder mehrere **Aufnahmen** über das Android-Teilen-Menü an eine andere App geben, als Original oder als **kleine Kopie**. clearrec selbst sendet nichts.
+Eine oder mehrere **Aufnahmen** über das Android-Teilen-Menü an eine andere App geben, als Original oder als **kleine Kopie**. clearrec selbst sendet dabei nichts.
 _Avoid_: Export, Senden, Hochladen
 
 **Kleine Kopie** (`small`):
 Eine M4A-Datei, die nur zum **Teilen** aus einer **Aufnahme** entsteht und nach einem Tag wieder gelöscht wird. Sie ist selbst keine Aufnahme und erscheint nicht in der Liste.
 _Avoid_: Export, komprimierte Aufnahme
+
+## Sichern
+
+**Backup-Datei** (`BackupFile`):
+Eine ZIP-Datei mit allen **Aufnahmen** in ihren **Ordnern**, dazu **Wiedergabepositionen** und Sortierung. Der **Papierkorb** ist nicht dabei.
+_Avoid_: Archiv, Export (nur der Vorgang im Code heißt so)
+
+**Cloud-Backup** (`CloudBackup`):
+Die **Aufnahmen** als einzelne Dateien in der eigenen Cloud (Koofr, Google Drive oder Dropbox), höchstens einer zur Zeit. Es kommt nur dazu, was fehlt; in der Cloud löscht die App nie etwas.
+_Avoid_: Sync (es geht nur in eine Richtung), Cloud-Speicher
+
+**Google-Backup** (`GoogleBackup`):
+Die Sicherung, die Android selbst im Google-Konto anlegt. Sie enthält nur Einstellungen. Nicht zu verwechseln mit dem **Cloud-Backup** in Google Drive.
+
+**Wiederherstellen** (`restore`):
+**Aufnahmen** aus einer **Backup-Datei** oder dem **Cloud-Backup** ergänzen, die im **Speicherort** fehlen. Vorhandene bleiben unberührt. Aus dem **Papierkorb** heißt es Zurückholen.
 
 ## Später
 

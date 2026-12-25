@@ -5,6 +5,7 @@ import android.app.Application
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
+import eu.clearrec.app.backup.Backups
 import eu.clearrec.app.data.AppDb
 import eu.clearrec.app.data.Settings
 import eu.clearrec.app.edit.TrimNote
@@ -59,6 +60,7 @@ class ClearRecApp : Application() {
     val recovery by lazy {
         Recovery(activeRecordings, unfinishedTrims, stores::releaseUnneeded, ::endedBySystem) { stores.at(it) }
     }
+    val backups by lazy { Backups(this, scope) }
     val trimmer by lazy { Trimmer(recordings, unfinishedTrims) { getString(R.string.trimmed_mark) } }
 
     override fun onCreate() {

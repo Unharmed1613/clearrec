@@ -42,6 +42,22 @@ class StoreProviderTest {
         assertNull(provider.locationProblem.value)
     }
 
+    /** Otherwise a backup of the wrong, maybe empty location would look complete. */
+    @Test
+    fun theDefaultLocationIsNotTakenForTheChosenOneUntilTheUserKnows() = runBlocking {
+        assertTrue(provider.chosen() is FileStore)
+        settings.setStorageTreeUri(tree)
+        assertFails(StorageError.NO_ACCESS) { provider.chosen() }
+        // As after the app was closed: still told, and still no backup.
+        val later = StoreProvider(context, settings)
+        assertFails(StorageError.NO_ACCESS) { later.chosen() }
+        assertEquals(LocationProblem.ACCESS_LOST, later.locationProblem.value)
+        later.acknowledgeLocationProblem()
+        later.forgetLostLocation()
+        assertTrue(later.chosen() is FileStore)
+        assertNull(StoreProvider(context, settings).also { it.current() }.locationProblem.value)
+    }
+
     @Test
     fun returnsToTheChosenFolderWhenItIsReachableAgain() = runBlocking {
         clearTestRoot()
@@ -53,6 +69,7 @@ class StoreProviderTest {
         assertSame(store, provider.current())
         clearTestRoot()
         assertTrue(provider.current() is FileStore)
+        assertFails(StorageError.LOCATION_GONE) { provider.chosen() }
         assertEquals(LocationProblem.UNREACHABLE, provider.locationProblem.value)
         assertEquals(granted, settings.storageTreeUri.first())
         assertTrue(context.contentResolver.persistedUriPermissions.any { it.uri == granted })

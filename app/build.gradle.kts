@@ -21,8 +21,15 @@ android {
         applicationId = "eu.clearrec.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
+
+        // How the cloud services know the app, see CloudConfig. Without them a service is not offered.
+        fun cloud(name: String) = providers.gradleProperty("cloud.$name").getOrElse("")
+        buildConfigField("String", "KOOFR_CLIENT_ID", "\"${cloud("koofrClientId")}\"")
+        buildConfigField("String", "KOOFR_CLIENT_SECRET", "\"${cloud("koofrClientSecret")}\"")
+        buildConfigField("String", "DROPBOX_APP_KEY", "\"${cloud("dropboxAppKey")}\"")
+        buildConfigField("boolean", "GOOGLE_DRIVE", "${cloud("googleDrive") == "true"}")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -75,7 +82,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 
     androidResources { generateLocaleConfig = true }
 
@@ -104,10 +114,15 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
+    implementation(libs.work.runtime)
+    // Access to Google Drive; the other services sign in in the browser.
+    implementation(libs.play.services.auth)
 
     debugImplementation(libs.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    // Android's own is only a shell in JVM tests.
+    testImplementation(libs.json)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.runner)
