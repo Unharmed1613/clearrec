@@ -6,7 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Machine-specific settings: SDK path, where the signing key lives.
+// Machine-specific settings: SDK path, where the signing key and the Play bundles live.
 val localProperties = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
@@ -113,3 +113,12 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.junit)
 }
+
+// Copy the Play Store app bundle to playStore.bundleDir from local.properties, else to apk/,
+// named with version name and code (clearrec-1.1-2.aab).
+val copyReleaseBundle = tasks.register<Copy>("copyReleaseBundle") {
+    from(layout.buildDirectory.dir("outputs/bundle/release")) { include("*.aab") }
+    into(localProperties.getProperty("playStore.bundleDir")?.let { file(it) } ?: rootProject.file("apk"))
+    rename { "clearrec-${android.defaultConfig.versionName}-${android.defaultConfig.versionCode}.aab" }
+}
+tasks.matching { it.name == "bundleRelease" }.configureEach { finalizedBy(copyReleaseBundle) }
