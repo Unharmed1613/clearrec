@@ -49,6 +49,8 @@ import eu.clearrec.app.Notice
 import eu.clearrec.app.NoticeAction
 import eu.clearrec.app.R
 import eu.clearrec.app.Screen
+import eu.clearrec.app.info.InfoScreen
+import eu.clearrec.app.info.ThisApp
 import eu.clearrec.app.storagePermissions
 import eu.clearrec.app.ui.theme.LocalClearColors
 import kotlinx.coroutines.delay
@@ -140,6 +142,7 @@ fun AppRoot(viewModel: AppViewModel) {
                 is Screen.Trim -> TrimScreen(viewModel, screen.ref)
                 Screen.Trash -> TrashScreen(viewModel, ways)
                 Screen.Backup -> BackupScreen(viewModel)
+                Screen.Info -> InfoScreen(ThisApp, viewModel::back)
             }
         }
         Working(viewModel, Modifier.align(Alignment.TopCenter))
@@ -198,6 +201,7 @@ private fun Screen.key(): String = when (this) {
     is Screen.Trim -> "trim"
     Screen.Trash -> "trash"
     Screen.Backup -> "backup"
+    Screen.Info -> "info"
 }
 
 /** Where recordings of an earlier installation are. Other pickers ignore it. */

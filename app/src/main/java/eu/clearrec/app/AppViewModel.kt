@@ -345,6 +345,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
     fun open(folder: FolderPath) = show(Screen.Library(folder))
     fun openTrash() = show(Screen.Trash)
     fun openBackup() = show(Screen.Backup)
+    fun openInfo() = show(Screen.Info)
     fun openRunning() = show(Screen.Recording)
 
     fun openRecording(entry: RecordingEntry) {
@@ -425,6 +426,7 @@ class AppViewModel(application: Application, private val saved: SavedStateHandle
                 is Screen.Trim -> loadRecording(screen.ref)
                 Screen.Trash -> loadTrash()
                 Screen.Backup -> Unit
+                Screen.Info -> Unit
                 Screen.Recording -> Unit
             }
         }

@@ -52,7 +52,7 @@ class AppStateTest {
     @Test
     fun backFromTheRecordingAndTheTrashLeadsToTheFolderSeenBefore() {
         val library = AppState(Screen.Library(inner))
-        for (screen in listOf(Screen.Recording, Screen.Trash, Screen.Backup)) {
+        for (screen in listOf(Screen.Recording, Screen.Trash, Screen.Backup, Screen.Info)) {
             assertEquals(inner, library.at(screen).folder)
             assertEquals(library, library.at(screen).back())
         }
@@ -61,7 +61,8 @@ class AppStateTest {
     @Test
     fun theStateSurvivesTheEndOfTheProcess() {
         val library = AppState(Screen.Library(inner))
-        for (state in listOf(AppState(), library, library.at(Screen.Recording), library.at(Screen.Trash), library.at(Screen.Backup))) {
+        val screens = listOf(Screen.Recording, Screen.Trash, Screen.Backup, Screen.Info)
+        for (state in listOf(AppState(), library) + screens.map(library::at)) {
             assertEquals(state, AppState.restore(state.save()))
         }
     }

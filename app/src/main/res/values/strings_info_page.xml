@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the shared info page (01 Vorlagen/clear-design/infoseite). Change it there. -->
+<resources>
+    <string name="info_page_title">Info</string>
+    <string name="info_page_back">Back</string>
+    <!-- The folder of this language on clearapps.eu. -->
+    <string name="info_page_language">en</string>
+    <string name="info_page_version">Version %1$s</string>
+    <string name="info_page_developed_by">Developed by Timo Genzen</string>
+    <string name="info_page_feedback">Send feedback</string>
+    <string name="info_page_help">Help</string>
+    <string name="info_page_changelog">Changelog</string>
+    <string name="info_page_recommend">Recommend</string>
+    <string name="info_page_website">Website</string>
+    <string name="info_page_legal">Legal</string>
+    <string name="info_page_privacy">Privacy</string>
+    <string name="info_page_imprint">Imprint</string>
+    <string name="info_page_terms">Terms of use</string>
+    <string name="info_page_license">License</string>
+    <string name="info_page_license_text">The source code is public to read and review. Any other use of the code requires written permission.</string>
+    <string name="info_page_source">Source code on GitHub</string>
+    <string name="info_page_libraries">Libraries used</string>
+    <string name="info_page_license_texts">License texts</string>
+</resources>

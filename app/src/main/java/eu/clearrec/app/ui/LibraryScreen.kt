@@ -209,6 +209,7 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?,
             )
             Item(R.string.backup, onClick = viewModel::openBackup)
             Item(R.string.trash, onClick = viewModel::openTrash)
+            Item(R.string.info_page_title, onClick = viewModel::openInfo)
         }
     }
 }
