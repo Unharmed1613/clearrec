@@ -149,7 +149,7 @@ private fun Path(folder: FolderPath, onOpen: (FolderPath) -> Unit, modifier: Mod
     Row(modifier.horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
         for (depth in 0..folder.segments.size) {
             val part = FolderPath(folder.segments.take(depth))
-            if (depth > 0) Icon(painterResource(R.drawable.ic_chevron), null, tint = colors.mark)
+            if (depth > 0) Icon(painterResource(R.drawable.ic_chevron), null, tint = colors.body)
             val last = part == folder
             Box(
                 Modifier
@@ -191,8 +191,8 @@ private fun Menu(viewModel: AppViewModel, folder: FolderPath, location: String?,
         IconAction(R.drawable.ic_more, stringResource(R.string.menu), { open = true })
         DropdownMenu(
             open, onDismissRequest = { open = false },
-            // In the dark there is no shadow, and the rows behind it have the same color.
-            border = BorderStroke(1.dp, LocalClearColors.current.mark),
+            // In the dark there is no shadow, and the rows behind it have almost the same color.
+            border = BorderStroke(1.dp, LocalClearColors.current.line),
         ) {
             // A search lists no folders.
             if (!isSearch) {
@@ -318,7 +318,7 @@ private fun ListRow(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(if (isPicked == true) colors.tint else if (onClick != null) colors.raised else colors.soft)
+            .background(if (isPicked == true) colors.tint else if (onClick != null) colors.card else colors.page)
             .then(
                 if (onClick != null) {
                     Modifier.combinedClickable(
@@ -337,7 +337,7 @@ private fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(painterResource(icon), iconLabel, tint = colors.mark)
+        Icon(painterResource(icon), iconLabel, tint = if (isPicked == true) colors.heading else colors.body)
         Column(Modifier.weight(1f)) {
             Text(name, color = colors.heading, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (details != null) {

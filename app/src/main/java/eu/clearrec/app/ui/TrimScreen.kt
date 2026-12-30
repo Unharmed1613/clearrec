@@ -132,7 +132,7 @@ private fun Selected(
     ) {
         Text(ref.name, color = colors.body, fontSize = 15.sp, textAlign = TextAlign.Center)
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.raised).padding(vertical = 16.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.card).padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -179,7 +179,7 @@ private fun TrimWaveform(
     Canvas(Modifier.fillMaxSize().padding(horizontal = HANDLE)) {
         val from = start * size.width
         val to = end * size.width
-        val rest = lerp(colors.raised, colors.mark, 0.35f)
+        val rest = lerp(colors.card, colors.mark, 0.35f)
         drawRect(colors.soft, Offset(from, 0f), Size(to - from, size.height))
         val step = 5.dp.toPx()
         val count = (size.width / step).toInt().coerceAtLeast(1)
@@ -323,7 +323,7 @@ private fun StepButton(handle: String, step: Long, enabled: Boolean, modifier: M
             .padding(horizontal = 2.dp)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .clip(RoundedCornerShape(12.dp))
-            .background(colors.tint)
+            .background(colors.quiet)
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {

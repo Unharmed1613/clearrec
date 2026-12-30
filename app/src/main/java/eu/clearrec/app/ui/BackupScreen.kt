@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -183,9 +182,9 @@ private fun Progress(running: RunningBackup, onCancel: () -> Unit) {
         val progress = running.progress
         Text(stringResource(running.task.label), color = colors.heading, fontSize = 17.sp)
         if (progress == null) {
-            LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.mark, trackColor = colors.tint)
+            LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.mark, trackColor = colors.soft)
         } else {
-            LinearProgressIndicator({ progress }, Modifier.fillMaxWidth(), color = colors.mark, trackColor = colors.tint)
+            LinearProgressIndicator({ progress }, Modifier.fillMaxWidth(), color = colors.mark, trackColor = colors.soft)
             Text(stringResource(R.string.progress_percent, (progress * 100).toInt()), color = colors.body, fontSize = 14.sp)
         }
         TextAction(R.string.cancel, true, onCancel)
@@ -202,7 +201,7 @@ private fun Section(title: Int, text: Int?, content: @Composable ColumnScope.() 
 
 @Composable
 private fun Card(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LocalClearColors.current.raised).padding(16.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LocalClearColors.current.card).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(8.dp),
     content = content,
 )
@@ -221,11 +220,5 @@ private fun SwitchRow(text: String, isOn: Boolean, onChange: (Boolean) -> Unit) 
 ) {
     val colors = LocalClearColors.current
     Text(text, Modifier.weight(1f), color = colors.body, fontSize = 15.sp)
-    Switch(
-        isOn, null,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = colors.onAction, checkedTrackColor = colors.action,
-            uncheckedThumbColor = colors.mark, uncheckedTrackColor = colors.soft, uncheckedBorderColor = colors.mark,
-        ),
-    )
+    Switch(isOn, null)
 }

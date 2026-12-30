@@ -76,7 +76,7 @@ private fun TrashRow(viewModel: AppViewModel, item: TrashEntry, enabled: Boolean
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(colors.raised)
+            .background(colors.card)
             .heightIn(min = 64.dp)
             .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

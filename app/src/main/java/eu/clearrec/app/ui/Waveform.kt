@@ -102,7 +102,7 @@ fun Waveform(
             },
     ) {
         val position = progress.coerceIn(0f, 1f) * size.width
-        val rest = lerp(colors.raised, colors.mark, 0.6f)
+        val rest = lerp(colors.card, colors.mark, 0.6f)
         if (peaks == null) {
             line(rest, 0f, size.width)
             line(colors.action, 0f, position)

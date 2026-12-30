@@ -234,9 +234,9 @@ private fun Working(viewModel: AppViewModel, modifier: Modifier) {
         val bar = modifier.fillMaxWidth().semantics { contentDescription = label }
         val saving = trim
         if (saving == null) {
-            LinearProgressIndicator(bar, color = colors.mark, trackColor = colors.tint)
+            LinearProgressIndicator(bar, color = colors.mark, trackColor = colors.soft)
         } else {
-            LinearProgressIndicator({ saving.progress }, bar, color = colors.mark, trackColor = colors.tint)
+            LinearProgressIndicator({ saving.progress }, bar, color = colors.mark, trackColor = colors.soft)
         }
     }
 }

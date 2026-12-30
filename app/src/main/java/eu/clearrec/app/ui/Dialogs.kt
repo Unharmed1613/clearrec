@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -276,7 +275,7 @@ private fun FolderRow(icon: Int, name: String, onClick: () -> Unit) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    Icon(painterResource(icon), null, tint = LocalClearColors.current.mark)
+    Icon(painterResource(icon), null, tint = LocalClearColors.current.body)
     Text(name, color = LocalClearColors.current.heading)
 }
 
@@ -331,7 +330,7 @@ private fun SortDialog(viewModel: AppViewModel, onDismiss: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        RadioButton(order == chosen, null, colors = RadioButtonDefaults.colors(colors.mark, colors.mark))
+                        RadioButton(order == chosen, null)
                         Text(stringResource(label), color = colors.heading)
                     }
                 }

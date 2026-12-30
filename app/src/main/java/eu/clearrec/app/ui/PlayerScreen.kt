@@ -122,7 +122,7 @@ private fun Playback(
                     .then(if (low) Modifier.weight(1f, fill = false) else Modifier)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(colors.raised)
+                    .background(colors.card)
                     .padding(horizontal = 16.dp, vertical = if (low) 8.dp else 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -197,7 +197,7 @@ internal fun waveform(viewModel: AppViewModel, entry: RecordingEntry?): FloatArr
 @Composable
 private fun SkipButton(text: Int, label: Int, enabled: Boolean, onClick: () -> Unit) {
     val colors = LocalClearColors.current
-    RoundButton(stringResource(label), onClick, 68.dp, color = colors.tint, enabled = enabled) {
+    RoundButton(stringResource(label), onClick, 68.dp, color = colors.quiet, enabled = enabled) {
         BasicText(
             stringResource(text), Modifier.padding(6.dp).clearAndSetSemantics { },
             style = TextStyle(color = colors.heading), maxLines = 1, softWrap = false,
@@ -235,7 +235,7 @@ private fun Action(@DrawableRes icon: Int, text: Int, enabled: Boolean, onClick:
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(painterResource(icon), null, tint = colors.mark)
+        Icon(painterResource(icon), null, tint = colors.body)
         Text(stringResource(text), color = colors.heading, fontSize = 17.sp)
     }
 }

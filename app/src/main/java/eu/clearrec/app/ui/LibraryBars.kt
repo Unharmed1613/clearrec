@@ -150,7 +150,7 @@ private fun PickAction(@DrawableRes icon: Int, text: Int, enabled: Boolean, onCl
     Column(
         modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(colors.tint)
+            .background(colors.quiet)
             .clickable(enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
             .sizeIn(minWidth = 72.dp, minHeight = 72.dp)

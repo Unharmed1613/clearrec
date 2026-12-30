@@ -151,7 +151,7 @@ private fun LevelBar(level: Float) {
             .fillMaxWidth()
             .height(16.dp)
             .clip(CircleShape)
-            .background(colors.tint)
+            .background(colors.soft)
             .semantics {
                 contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo(shown, 0f..1f)
@@ -173,7 +173,7 @@ private fun Controls(viewModel: AppViewModel, state: RecorderState, stopping: Bo
         Labelled(stringResource(if (paused) R.string.action_resume else R.string.action_pause)) { label ->
             RoundButton(
                 label, if (paused) viewModel::resume else viewModel::pause, 88.dp,
-                color = colors.tint, enabled = !stopping && state.elapsedMs() != null,
+                color = colors.quiet, enabled = !stopping && state.elapsedMs() != null,
             ) {
                 Icon(
                     painterResource(if (paused) R.drawable.ic_mic else R.drawable.ic_pause), null,

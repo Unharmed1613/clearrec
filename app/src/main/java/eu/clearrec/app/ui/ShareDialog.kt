@@ -44,7 +44,7 @@ internal fun ShareDialog(dialog: Dialog.Share, viewModel: AppViewModel, enabled:
                     Text(stringResource(R.string.shrinking_percent, (progress * 100).toInt()), color = colors.heading)
                     LinearProgressIndicator(
                         { progress }, Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        color = colors.mark, trackColor = colors.tint,
+                        color = colors.mark, trackColor = colors.soft,
                     )
                 } else {
                     val size = Formatter.formatShortFileSize(LocalContext.current, dialog.entries.sumOf { it.sizeBytes })
