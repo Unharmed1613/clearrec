@@ -1,5 +1,7 @@
 # Sichern als Datei und in der eigenen Cloud
 
+**Stand 30.12.2026:** 1.2 erscheint ohne Cloud-Backup und ohne Internet-Berechtigung (Entscheidung des Inhabers), nur mit Backup-Datei und Google-Backup. Der Code für die Cloud bleibt, wird aber nicht angeboten. Ohne `dataSync` läuft das Sichern und Wiederherstellen als gewöhnliche WorkManager-Arbeit, rund zehn Minuten am Stück. Nach drei Unterbrechungen gibt die App eine Backup-Datei auf, weil sie jedes Mal von vorn beginnt. Alles Folgende gilt für das Cloud-Backup ab einer späteren Version.
+
 Bis 1.1 hatte die App keine Internet-Berechtigung. Für das **Cloud-Backup** bekommt sie eine (Entscheidung des Inhabers vom 24.12.2026): Koofr, Google Drive und Dropbox, direkt vom Handy, ohne eigenen Server. Ohne verbundene Cloud baut die App keine Verbindung auf.
 
 - **Einfache Dateien statt Sammelarchiv in der Cloud.** Jede **Aufnahme** liegt dort als WAV im selben **Ordner**. So lädt die App nur Neues hoch, und man kommt auch ohne die App an alles heran. Gesichert heißt: Pfad und Größe stimmen überein.

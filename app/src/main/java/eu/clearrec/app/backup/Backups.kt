@@ -218,6 +218,15 @@ class Backups(private val app: ClearRecApp, private val scope: CoroutineScope) {
         }
     }
 
+    /** Android interrupted it again and again, so that place is too slow. */
+    internal suspend fun giveUp(task: BackupTask, file: Uri) {
+        letGo(file, isFinished = false)
+        val result = BackupResult(task, problem = BackupProblem.File)
+        notes.setResult(result)
+        _result.value = result
+        _running.value = null
+    }
+
     private fun CloudStatus.after(result: BackupResult, isManual: Boolean): CloudStatus {
         val problem = result.problem
         val isComplete = result.task == BackupTask.UPLOAD && problem == null && result.failed == 0
