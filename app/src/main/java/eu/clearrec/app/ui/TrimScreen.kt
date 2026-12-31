@@ -130,23 +130,25 @@ private fun Selected(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(ref.name, color = colors.body, fontSize = 15.sp, textAlign = TextAlign.Center)
+        Text(shownName(ref.name), color = colors.body, fontSize = 15.sp, textAlign = TextAlign.Center)
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.card).padding(vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            TrimWaveform(
-                peaks = waveform(viewModel, entry?.takeIf { it.ref == ref }),
-                selection = selection,
-                playedMs = playerState.takeIf { it.isPreview && it.ref?.uri == ref.uri }
-                    // Right after loading, it may still be the position in what was loaded before.
-                    ?.let { range.startMs + it.positionMs }?.takeIf { it <= range.endMs },
-                enabled = enabled,
-                onStart = { ms -> viewModel.select { it.range.withStart(ms) } },
-                onEnd = { ms -> viewModel.select { it.range.withEnd(ms, it.durationMs) } },
-                modifier = Modifier.fillMaxWidth().height(height),
-            )
+            LeftToRight {
+                TrimWaveform(
+                    peaks = waveform(viewModel, entry?.takeIf { it.ref == ref }),
+                    selection = selection,
+                    playedMs = playerState.takeIf { it.isPreview && it.ref?.uri == ref.uri }
+                        // Right after loading, it may still be the position in what was loaded before.
+                        ?.let { range.startMs + it.positionMs }?.takeIf { it <= range.endMs },
+                    enabled = enabled,
+                    onStart = { ms -> viewModel.select { it.range.withStart(ms) } },
+                    onEnd = { ms -> viewModel.select { it.range.withEnd(ms, it.durationMs) } },
+                    modifier = Modifier.fillMaxWidth().height(height),
+                )
+            }
             val length = range.endMs - range.startMs
             val spoken = stringResource(R.string.trim_length, spokenPreciseDuration(length))
             Text(
@@ -300,9 +302,11 @@ private fun Steps(name: Int, ms: Long, enabled: Boolean, isPossible: (Long) -> B
                 style = TextStyle(fontSize = 18.sp, fontFeatureSettings = "tnum"),
             )
         }
-        Row(Modifier.fillMaxWidth()) {
-            for (step in STEPS) {
-                StepButton(label, step, enabled && isPossible(step), Modifier.weight(1f)) { onStep(step) }
+        LeftToRight {
+            Row(Modifier.fillMaxWidth()) {
+                for (step in STEPS) {
+                    StepButton(label, step, enabled && isPossible(step), Modifier.weight(1f)) { onStep(step) }
+                }
             }
         }
     }

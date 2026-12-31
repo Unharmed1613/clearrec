@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Recording, also in the notification -->
+    <string name="starting">Rozpoczynanie…</string>
+    <string name="recording">Nagrywanie trwa</string>
+    <string name="paused">Wstrzymano</string>
+    <string name="paused_at">Wstrzymano na %1$s</string>
+    <string name="paused_by_call">Wstrzymano z powodu połączenia</string>
+    <string name="paused_by_call_at">Wstrzymano na %1$s z powodu połączenia</string>
+    <string name="saving">Zapisywanie…</string>
+    <string name="silenced">Teraz bez dźwięku: inna aplikacja lub połączenie korzysta z mikrofonu albo dostęp do mikrofonu jest wyłączony.</string>
+    <string name="silenced_short">Mikrofon wyciszony</string>
+    <string name="quiet">Nie dociera żaden dźwięk. Czy mikrofon jest zasłonięty albo podłączony jest zestaw słuchawkowy?</string>
+    <string name="quiet_short">Brak dźwięku</string>
+    <string name="action_record">Nagraj</string>
+    <string name="action_pause">Pauza</string>
+    <string name="action_resume">Wznów</string>
+    <string name="action_stop">Zatrzymaj</string>
+    <string name="channel_recording">Trwające nagranie</string>
+    <string name="recording_time">Czas nagrania</string>
+    <string name="level">Poziom</string>
+    <string name="open_recording">Otwórz trwające nagranie</string>
+    <string name="nothing_recorded">Nic nie nagrano</string>
+
+    <!-- General -->
+    <string name="back">Wstecz</string>
+    <string name="menu">Menu</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Anuluj</string>
+    <string name="save">Zapisz</string>
+    <string name="skip">Pomiń</string>
+    <string name="rename">Zmień nazwę</string>
+    <string name="move">Przenieś</string>
+    <string name="share">Udostępnij</string>
+    <string name="delete">Usuń</string>
+    <string name="undo">Cofnij</string>
+    <string name="create">Utwórz</string>
+    <string name="name">Nazwa</string>
+    <string name="name_invalid">Wpisz litery lub cyfry</string>
+    <string name="name_too_long">Ta nazwa jest za długa</string>
+    <string name="working">Proszę czekać…</string>
+    <string name="try_again">Spróbuj ponownie</string>
+    <string name="choose_folder">Wybierz folder</string>
+    <string name="app_settings">Ustawienia</string>
+
+    <!-- List -->
+    <string name="empty_title">Nie ma jeszcze nagrań</string>
+    <string name="empty_text">Naciśnij mikrofon, aby zacząć.</string>
+    <string name="empty_folder">Ten folder jest pusty.</string>
+    <string name="being_recorded">Właśnie się nagrywa</string>
+    <string name="playing">Odtwarzanie</string>
+    <string name="folder">Folder</string>
+    <string name="sort_by">Sortuj według</string>
+    <string name="sort_date">Data (od najnowszych)</string>
+    <string name="sort_name">Nazwa (A–Z)</string>
+    <string name="sort_length">Długość (od najdłuższych)</string>
+    <string name="search">Szukaj</string>
+    <string name="search_in">Szukaj w „%1$s”</string>
+    <string name="end_search">Zakończ wyszukiwanie</string>
+    <string name="searching">Szukanie…</string>
+    <string name="nothing_found">Nic nie znaleziono</string>
+    <string name="pick">Zaznacz</string>
+    <string name="picked">Zaznaczono: %1$d</string>
+    <string name="pick_all">Zaznacz wszystko</string>
+    <string name="end_picking">Zakończ zaznaczanie</string>
+    <string name="new_folder">Nowy folder</string>
+    <string name="rename_folder">Zmień nazwę folderu</string>
+    <string name="delete_folder">Usuń folder</string>
+    <string name="folder_deleted">Usunięto folder „%1$s”</string>
+    <string name="folder_gone">Tego folderu już nie ma</string>
+    <string name="recording_gone">Tego nagrania już nie ma</string>
+    <string name="list_no_storage">clearrec potrzebuje dostępu do pamięci, aby pokazywać i zapisywać nagrania.</string>
+    <string name="allow_access">Zezwól na dostęp</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Nagranie zapisane</string>
+    <string name="recording_saved_text">Możesz teraz nadać mu nazwę.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Zamknij</string>
+
+    <!-- Player -->
+    <string name="play">Odtwórz</string>
+    <string name="skip_back">10 sekund wstecz</string>
+    <string name="skip_forward">10 sekund do przodu</string>
+    <string name="skip_back_short">−10 s</string>
+    <string name="skip_forward_short">+10 s</string>
+    <string name="position">Pozycja</string>
+    <string name="position_of">%1$s, łącznie %2$s</string>
+    <string name="no_playback_while_recording">Podczas nagrywania nie można niczego odtwarzać.</string>
+    <string name="rename_recording">Zmień nazwę nagrania</string>
+    <string name="move_to">Przenieś do</string>
+    <string name="move_here">Przenieś tutaj</string>
+    <string name="folder_up">W górę do „%1$s”</string>
+    <string name="no_subfolders">Nie ma tu więcej folderów.</string>
+    <string name="moved_to">Przeniesiono do „%1$s”</string>
+    <plurals name="moved_many">
+        <item quantity="one">Przeniesiono %1$d nagranie do „%2$s”</item>
+        <item quantity="few">Przeniesiono %1$d nagrania do „%2$s”</item>
+        <item quantity="many">Przeniesiono %1$d nagrań do „%2$s”</item>
+        <item quantity="other">Przeniesiono %1$d nagrania do „%2$s”</item>
+    </plurals>
+    <string name="moved_to_trash">Przeniesiono do kosza</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">Przeniesiono %1$d nagranie do kosza</item>
+        <item quantity="few">Przeniesiono %1$d nagrania do kosza</item>
+        <item quantity="many">Przeniesiono %1$d nagrań do kosza</item>
+        <item quantity="other">Przeniesiono %1$d nagrania do kosza</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">Przytnij</string>
+    <string name="trim_start">Początek</string>
+    <string name="trim_end">Koniec</string>
+    <string name="trim_length">Fragment: %1$s</string>
+    <string name="trim_step_earlier">−%1$s s</string>
+    <string name="trim_step_later">+%1$s s</string>
+    <string name="trim_earlier">%1$s wcześniej: %2$s</string>
+    <string name="trim_later">%1$s później: %2$s</string>
+    <string name="trim_preview">Odtwórz fragment</string>
+    <string name="trim_save_title">Zapisz fragment</string>
+    <string name="trim_copy">Zapisz jako kopię</string>
+    <string name="trim_copy_text">Przy zapisie kopii oryginał zostaje bez zmian.</string>
+    <string name="trim_replace">Zastąp oryginał</string>
+    <string name="trim_replace_text">Jeśli go zastąpisz, stracisz oryginał na zawsze. Nie trafi do kosza.</string>
+    <string name="trimmed_mark">przycięte</string>
+    <string name="trimmed_copy_saved">Zapisano jako „%1$s”</string>
+    <string name="trimmed">Zastąpiono oryginał</string>
+    <string name="saving_percent">Zapisywanie… %1$d\u00a0%%</string>
+    <string name="recording_changed">To nagranie się zmieniło. Wybierz fragment ponownie.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">Oryginał (WAV)</string>
+    <string name="share_small">Mały plik (M4A)</string>
+    <string name="share_small_text">znacznie mniejszy, dobry do mowy</string>
+    <string name="shrinking_percent">Zmniejszanie… %1$d\u00a0%%</string>
+    <string name="not_shared">Nie udostępniono</string>
+    <string name="too_many_to_share">Za dużo naraz. Udostępnij najwyżej %1$d nagrań.</string>
+    <string name="share_menu_failed">Android nie mógł otworzyć menu udostępniania. Spróbuj ponownie, a jeśli nagrań jest dużo, wybierz ich mniej naraz.</string>
+    <string name="not_shrunk">clearrec nie może zmniejszyć „%1$s”. Niczego nie udostępniono. Udostępnij zamiast tego oryginał.</string>
+
+    <!-- Trash -->
+    <string name="trash">Kosz</string>
+    <string name="trash_empty">Kosz jest pusty.</string>
+    <string name="trash_hint">Po 30 dniach nagrania są usuwane na zawsze.</string>
+    <plurals name="days_left">
+        <item quantity="one">Pozostał %1$d dzień</item>
+        <item quantity="few">Pozostały %1$d dni</item>
+        <item quantity="many">Pozostało %1$d dni</item>
+        <item quantity="other">Pozostało %1$d dnia</item>
+    </plurals>
+    <string name="days_left_none">Wkrótce zostanie usunięte</string>
+    <string name="restore_named">Przywróć „%1$s”</string>
+    <string name="restored_to">Przywrócono do „%1$s”</string>
+    <plurals name="restored_many">
+        <item quantity="one">Przywrócono %1$d nagranie</item>
+        <item quantity="few">Przywrócono %1$d nagrania</item>
+        <item quantity="many">Przywrócono %1$d nagrań</item>
+        <item quantity="other">Przywrócono %1$d nagrania</item>
+    </plurals>
+    <string name="delete_forever">Usuń na zawsze</string>
+    <string name="delete_forever_named">Usuń „%1$s” na zawsze</string>
+    <string name="delete_forever_title">Usunąć na zawsze?</string>
+    <string name="delete_forever_text">Nagranie „%1$s” zostanie usunięte na zawsze. Tego nie można cofnąć.</string>
+    <string name="empty_trash">Opróżnij kosz</string>
+    <string name="empty_trash_title">Opróżnić kosz?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d nagranie zostanie usunięte na zawsze. Tego nie można cofnąć.</item>
+        <item quantity="few">%1$d nagrania zostaną usunięte na zawsze. Tego nie można cofnąć.</item>
+        <item quantity="many">%1$d nagrań zostanie usuniętych na zawsze. Tego nie można cofnąć.</item>
+        <item quantity="other">%1$d nagrania zostanie usunięte na zawsze. Tego nie można cofnąć.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Miejsce zapisu</string>
+    <string name="storage_location_text">Nagrania i foldery są zapisywane w „%1$s”.\n\nJeśli wybierzesz inny folder, dotychczasowe nagrania zostaną tam, gdzie są.</string>
+    <string name="chosen_folder">wybrany folder</string>
+    <string name="storage_location_unreachable">Wybrany folder „%1$s” jest teraz niedostępny, na przykład dlatego, że wyjęto kartę pamięci. Dopóki nie wróci, clearrec używa folderu domyślnego.</string>
+    <string name="use_default_folder">Użyj folderu domyślnego</string>
+    <string name="not_while_recording">Nie podczas nagrywania</string>
+    <string name="location_locked">Podczas nagrywania nie można zmienić miejsca zapisu.</string>
+    <string name="location_locked_by_trim">Nie można zmienić miejsca zapisu, gdy zapisuje się przycięte nagranie.</string>
+    <string name="leave_trim">W obecnym folderze przycinanie nie jest jeszcze zakończone. Co najmniej jednego przyciętego nagrania clearrec nie może tam teraz znaleźć lub dokończyć. Najlepiej zmień miejsce zapisu później. Jeśli zmienisz je teraz, clearrec będzie dalej próbować w starym folderze.</string>
+    <string name="trim_blocks_folder">W tym folderze przycinanie nie jest jeszcze zakończone. Co najmniej jednego przyciętego nagrania clearrec nie może tam teraz znaleźć lub dokończyć. Folder zostaje bez zmian, żeby nic nie przepadło. clearrec próbuje ponownie przy każdym otwarciu.</string>
+    <string name="give_up_trim">Porzuć przycinanie…</string>
+    <string name="give_up_trim_title">Porzucić przycinanie?</string>
+    <string name="give_up_trim_text">Dotyczy to każdego nagrania w tym folderze i jego podfolderach, którego przycinanie nie jest zakończone. Oryginał może być już usunięty. Jeśli porzucisz przycinanie, clearrec nie będzie już szukać przyciętej wersji i nagranie może przepaść na zawsze. clearrec nie usuwa teraz żadnego pliku.</string>
+    <string name="give_up">Porzuć</string>
+    <string name="trim_given_up">Porzucono przycinanie. Możesz teraz zmienić folder.</string>
+    <string name="change_anyway">Zmień mimo to</string>
+    <string name="no_folder_picker">Na tym urządzeniu nie ma aplikacji do wybierania folderów.</string>
+    <string name="folder_refused_title">Nie można użyć folderu</string>
+    <string name="folder_refused">clearrec nie dostaje stałego dostępu do tego folderu. Wybierz inny.</string>
+    <string name="location_unreachable_title">Folder niedostępny</string>
+    <string name="location_unreachable">Wybranego folderu teraz nie ma, na przykład dlatego, że wyjęto kartę pamięci. Dopóki nie wróci, clearrec używa folderu domyślnego. Nagrania z tego czasu tam zostaną.</string>
+    <string name="location_lost_title">Brak dostępu do twojego folderu</string>
+    <string name="location_lost">Android odebrał dostęp do wybranego folderu. clearrec używa teraz folderu domyślnego. Nagrania z tego czasu tam zostaną. Aby znów używać swojego folderu, wybierz go jeszcze raz.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Brak zgody na mikrofon</string>
+    <string name="no_microphone">Bez mikrofonu clearrec nie może nagrywać. Możesz na niego zezwolić w ustawieniach, w sekcji „Uprawnienia”.</string>
+    <string name="no_storage_title">Brak zgody na dostęp do pamięci</string>
+    <string name="no_storage">Bez dostępu do pamięci clearrec nie może zapisywać ani pokazywać nagrań. Możesz na niego zezwolić w ustawieniach, w sekcji „Uprawnienia”.</string>
+    <string name="old_hidden_title">Starsze nagrania pozostają ukryte</string>
+    <string name="old_hidden">Mogą istnieć nagrania z wcześniejszej instalacji. Aby je zobaczyć, zezwól na dostęp do muzyki i dźwięku w ustawieniach, w sekcji „Uprawnienia”.</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">Nie udało się</string>
+    <string name="some_failed_title">Nie wszystko się udało</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">Nie udało się w przypadku %1$d z %2$d nagrań. Ostatni komunikat:</string>
+    <string name="not_renamed">Nagranie zachowuje nazwę</string>
+    <string name="storage_no_access">clearrec nie może tego zmienić, prawdopodobnie dlatego, że pochodzi to z wcześniejszej instalacji. Wybierz raz folder ze swoimi nagraniami, a zadziała.</string>
+    <string name="storage_not_found">Tego już nie ma. Być może inna aplikacja to przeniosła, usunęła lub zmieniła nazwę.</string>
+    <string name="storage_location_gone">Miejsce zapisu jest teraz niedostępne albo właśnie się zmieniło. Jeśli znajduje się na karcie pamięci, sprawdź, czy karta jest włożona. Potem spróbuj ponownie.</string>
+    <string name="storage_in_use">To się właśnie nagrywa. Najpierw zatrzymaj nagrywanie.</string>
+    <string name="storage_changed">Nagranie w międzyczasie się zmieniło. Sprawdź je i spróbuj jeszcze raz.</string>
+    <string name="storage_cannot_rename">W tym folderze nie można przycinać nagrań, ponieważ aplikacja, do której należy, nie potrafi zmieniać nazw plików. Niczego nie zmieniono.</string>
+    <string name="trim_unfinished_title">Przycinanie nie jest jeszcze zakończone</string>
+    <string name="trim_unfinished">Przycięte nagranie jest zapisane, ale nie dostało jeszcze swojej nazwy i nie ma go na liście. clearrec próbuje ponownie przy każdym otwarciu.</string>
+    <string name="storage_full">Pamięć jest pełna. Zwolnij trochę miejsca i spróbuj ponownie.</string>
+    <string name="storage_failed">Coś poszło nie tak. Spróbuj ponownie.</string>
+    <string name="folder_not_empty_title">Folder nie jest pusty</string>
+    <string name="folder_not_empty">Najpierw przenieś lub usuń jego zawartość. Mogą w nim być też pliki, których clearrec nie pokazuje.</string>
+    <string name="recording_ended">Nagrywanie zakończyło się przedwcześnie</string>
+    <string name="recording_not_possible">Nie można nagrywać</string>
+    <string name="recording_mic_busy">Mikrofon jest niedostępny. Być może używa go inna aplikacja. Jeśli coś się nagrało, jest na liście.</string>
+    <string name="recording_storage_full">Pamięć jest pełna. Jeśli coś się nagrało, jest na liście.</string>
+    <string name="recording_storage_gone">Nagrania nie znaleziono na jego miejscu. Być może zostało przeniesione, zmieniono jego nazwę albo wyjęto kartę pamięci. Jeśli coś się nagrało, poszukaj tego tam.</string>
+    <string name="recording_unreachable">Wybrany folder jest teraz niedostępny, na przykład dlatego, że wyjęto kartę pamięci. Jeśli coś się nagrało, jest tam bezpieczne. Gdy folder wróci, znajdziesz to na liście i możesz nadać nazwę.</string>
+    <string name="recording_not_allowed">clearrec nie ma potrzebnego uprawnienia. Sprawdź w ustawieniach, w sekcji „Uprawnienia”, czy może używać mikrofonu, a do Androida 10 także pamięci.</string>
+    <string name="recording_failed">Coś poszło nie tak. Jeśli coś się nagrało, jest na liście.</string>
+    <string name="not_playable">Nie można odtworzyć</string>
+    <string name="playback_missing">„%1$s” już nie ma. Być może inna aplikacja przeniosła lub usunęła nagranie albo zmieniła jego nazwę.</string>
+    <string name="playback_unreadable">Nie można teraz odczytać „%1$s”. Jeśli nagranie jest na karcie pamięci, sprawdź, czy karta jest włożona.</string>
+    <string name="playback_unplayable">Nagranie „%1$s” jest uszkodzone albo ma format, którego Android nie odtwarza.</string>
+    <string name="rescued_title">Zapisano przerwane nagranie</string>
+    <string name="rescued_one">Nagranie „%1$s” nieoczekiwanie się przerwało. Jest na liście, prawie do tego momentu.</string>
+    <string name="rescued_many">Te nagrania nieoczekiwanie się przerwały. Są na liście, prawie do tego momentu:\n\n%1$s</string>
+    <string name="rescued_by_system">Android zamknął aplikację podczas nagrywania. Aby to się nie powtórzyło, otwórz ustawienia, dotknij „Bateria” i wybierz „Bez ograniczeń”. Zależnie od telefonu nazwy mogą się trochę różnić.</string>
+    <string name="not_trimmed_title">Przycinanie zostało przerwane</string>
+    <string name="not_trimmed_one">Nagranie „%1$s” nie zostało przycięte. clearrec nie zastąpił oryginału.</string>
+    <string name="not_trimmed_many">Te nagrania nie zostały przycięte. clearrec nie zastąpił oryginałów:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Kopia zapasowa i przywracanie</string>
+    <string name="backup_file">Plik kopii zapasowej</string>
+    <string name="backup_file_text">Plik ZIP ze wszystkimi nagraniami i folderami. Ty wybierasz, gdzie trafi. Przywracanie dodaje tylko to, czego brakuje. Nagrania, które już masz, zostają bez zmian.</string>
+    <string name="export">Utwórz plik kopii zapasowej</string>
+    <string name="import_backup">Przywróć z pliku</string>
+    <string name="cloud">Chmura</string>
+    <string name="cloud_text">Zapisuje nagrania jako pliki WAV w twojej własnej chmurze, w folderze „clearrec”. Trafiają tam bezpośrednio. To, co usuniesz w aplikacji, zostaje w chmurze.</string>
+    <string name="connect_to">Połącz z %1$s</string>
+    <string name="koofr_access">Koofr nie ma uprawnień do pojedynczych folderów, dlatego prosi o dostęp do wszystkich plików. clearrec używa tylko folderu „clearrec”.</string>
+    <string name="connected_to">Połączono z %1$s</string>
+    <string name="last_backup">Ostatnia pełna kopia zapasowa: %1$s</string>
+    <string name="never_backed_up">Nie ma jeszcze pełnej kopii zapasowej</string>
+    <string name="back_up_now">Utwórz kopię teraz</string>
+    <string name="restore_from_cloud">Przywróć z chmury</string>
+    <string name="automatic_backup">Twórz kopię codziennie</string>
+    <string name="wifi_only">Codzienna kopia tylko przez Wi-Fi</string>
+    <string name="disconnect">Rozłącz</string>
+    <string name="sign_in_again">Zaloguj się ponownie</string>
+    <string name="google_backup">Kopia zapasowa Google</string>
+    <string name="google_backup_text">Android zapisuje ustawienia aplikacji na twoim koncie Google. Nagrania nie są uwzględniane, są na to za duże. Kopia zapasowa musi być też włączona w ustawieniach telefonu.</string>
+    <string name="channel_backup">Kopia zapasowa i przywracanie</string>
+    <string name="exporting">Tworzenie pliku kopii zapasowej…</string>
+    <string name="uploading">Tworzenie kopii zapasowej nagrań…</string>
+    <string name="restoring">Przywracanie nagrań…</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">Utworzono kopię zapasową %1$d nagrania</item>
+        <item quantity="few">Utworzono kopię zapasową %1$d nagrań</item>
+        <item quantity="many">Utworzono kopię zapasową %1$d nagrań</item>
+        <item quantity="other">Utworzono kopię zapasową %1$d nagrania</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Gotowe, ale brakuje %1$d nagrania</item>
+        <item quantity="few">Gotowe, ale brakuje %1$d nagrań</item>
+        <item quantity="many">Gotowe, ale brakuje %1$d nagrań</item>
+        <item quantity="other">Gotowe, ale brakuje %1$d nagrania</item>
+    </plurals>
+    <string name="all_backed_up">Wszystko jest już w kopii zapasowej</string>
+    <string name="nothing_to_restore">Niczego nie brakuje, wszystko już tu jest</string>
+    <string name="not_backed_up_title">Nie utworzono kopii zapasowej</string>
+    <string name="backup_failed_title">Kopia zapasowa niepełna</string>
+    <string name="restore_failed_title">Nie wszystko przywrócono</string>
+    <string name="backup_file_problem">Nie można odczytać lub zapisać wybranego pliku. Wybierz inne miejsce i spróbuj ponownie.</string>
+    <string name="backup_not_empty">Plik o tej nazwie już istnieje. Zostaje bez zmian. Wybierz inną nazwę dla nowej kopii zapasowej.</string>
+    <string name="backup_unreadable">Ten plik nie jest kopią zapasową clearrec albo jest uszkodzony. To, co już przywrócono, jest na liście.</string>
+    <string name="backup_newer">Tę kopię zapasową utworzyła nowsza wersja clearrec. Najpierw zaktualizuj aplikację.</string>
+    <string name="backup_nothing">Nie ma jeszcze nagrań do kopii zapasowej.</string>
+    <string name="cloud_signed_out">Chmura nie przyjmuje już twojego logowania. Zaloguj się ponownie w sekcji „Kopia zapasowa i przywracanie”.</string>
+    <string name="cloud_offline">Nie można połączyć się z chmurą. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
+    <string name="cloud_full">W twojej chmurze nie ma już miejsca. Zwolnij tam trochę miejsca i spróbuj ponownie.</string>
+    <string name="cloud_failed">Chmura zgłosiła błąd. Spróbuj ponownie później.</string>
+    <string name="not_connected_title">Nie połączono</string>
+    <string name="not_connected">Logowanie się nie udało. Spróbuj ponownie.</string>
+    <string name="no_file_picker">Na tym urządzeniu nie ma aplikacji do wybierania plików.</string>
+    <string name="no_browser">clearrec potrzebuje przeglądarki do logowania, a na tym urządzeniu żadnej nie ma.</string>
+</resources>

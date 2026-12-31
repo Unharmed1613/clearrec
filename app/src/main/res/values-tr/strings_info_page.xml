@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the shared info page (01 Vorlagen/clear-design/infoseite). Change it there. -->
+<resources>
+    <string name="info_page_title">Bilgi</string>
+    <string name="info_page_back">Geri</string>
+    <string name="info_page_language">tr</string>
+    <string name="info_page_version">Sürüm %1$s</string>
+    <string name="info_page_developed_by">Geliştirici: Timo Genzen</string>
+    <string name="info_page_feedback">Geri bildirim gönder</string>
+    <string name="info_page_help">Yardım</string>
+    <string name="info_page_changelog">Değişiklik günlüğü</string>
+    <string name="info_page_recommend">Tavsiye et</string>
+    <string name="info_page_website">Web sitesi</string>
+    <string name="info_page_legal">Yasal</string>
+    <string name="info_page_privacy">Gizlilik politikası</string>
+    <string name="info_page_imprint">Künye</string>
+    <string name="info_page_terms">Kullanım koşulları</string>
+    <string name="info_page_license">Lisans</string>
+    <string name="info_page_license_text">Kaynak kodu görüntülenebilir ve incelenebilir. Kodun başka herhangi bir şekilde kullanılması yazılı izin gerektirir.</string>
+    <string name="info_page_source">GitHub’da kaynak kodu</string>
+    <string name="info_page_libraries">Kullanılan kitaplıklar</string>
+    <string name="info_page_license_texts">Lisans metinleri</string>
+</resources>

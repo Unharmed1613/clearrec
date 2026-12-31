@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Recording, also in the notification -->
+    <string name="starting">Démarrage…</string>
+    <string name="recording">Enregistrement en cours</string>
+    <string name="paused">En pause</string>
+    <string name="paused_at">En pause à %1$s</string>
+    <string name="paused_by_call">En pause à cause d’un appel</string>
+    <string name="paused_by_call_at">En pause à %1$s à cause d’un appel</string>
+    <string name="saving">Enregistrement du fichier…</string>
+    <string name="silenced">Aucun son pour le moment : une autre application ou un appel utilise le micro, ou l’accès au micro est désactivé.</string>
+    <string name="silenced_short">Micro coupé</string>
+    <string name="quiet">Aucun son n’arrive. Le micro est-il couvert ou un casque est-il connecté ?</string>
+    <string name="quiet_short">Aucun son</string>
+    <string name="action_record">Enregistrer</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Reprendre</string>
+    <string name="action_stop">Arrêter</string>
+    <string name="channel_recording">Enregistrement en cours</string>
+    <string name="recording_time">Durée d’enregistrement</string>
+    <string name="level">Niveau</string>
+    <string name="open_recording">Ouvrir l’enregistrement en cours</string>
+    <string name="nothing_recorded">Rien n’a été enregistré</string>
+
+    <!-- General -->
+    <string name="back">Retour</string>
+    <string name="menu">Menu</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Annuler</string>
+    <string name="save">Enregistrer</string>
+    <string name="skip">Ignorer</string>
+    <string name="rename">Renommer</string>
+    <string name="move">Déplacer</string>
+    <string name="share">Partager</string>
+    <string name="delete">Supprimer</string>
+    <string name="undo">Annuler</string>
+    <string name="create">Créer</string>
+    <string name="name">Nom</string>
+    <string name="name_invalid">Veuillez saisir des lettres ou des chiffres</string>
+    <string name="name_too_long">Ce nom est trop long</string>
+    <string name="working">Veuillez patienter…</string>
+    <string name="try_again">Réessayer</string>
+    <string name="choose_folder">Choisir un dossier</string>
+    <string name="app_settings">Paramètres</string>
+
+    <!-- List -->
+    <string name="empty_title">Aucun enregistrement</string>
+    <string name="empty_text">Appuyez sur le micro pour commencer.</string>
+    <string name="empty_folder">Ce dossier est vide.</string>
+    <string name="being_recorded">En cours d’enregistrement</string>
+    <string name="playing">Lecture en cours</string>
+    <string name="folder">Dossier</string>
+    <string name="sort_by">Trier par</string>
+    <string name="sort_date">Date (plus récents d’abord)</string>
+    <string name="sort_name">Nom (A–Z)</string>
+    <string name="sort_length">Durée (plus longs d’abord)</string>
+    <string name="search">Rechercher</string>
+    <string name="search_in">Rechercher dans « %1$s »</string>
+    <string name="end_search">Fermer la recherche</string>
+    <string name="searching">Recherche…</string>
+    <string name="nothing_found">Aucun résultat</string>
+    <string name="pick">Sélectionner</string>
+    <string name="picked">Sélection : %1$d</string>
+    <string name="pick_all">Tout sélectionner</string>
+    <string name="end_picking">Quitter la sélection</string>
+    <string name="new_folder">Nouveau dossier</string>
+    <string name="rename_folder">Renommer le dossier</string>
+    <string name="delete_folder">Supprimer le dossier</string>
+    <string name="folder_deleted">Dossier « %1$s » supprimé</string>
+    <string name="folder_gone">Ce dossier n’existe plus</string>
+    <string name="recording_gone">Cet enregistrement n’existe plus</string>
+    <string name="list_no_storage">clearrec a besoin d’accéder au stockage pour afficher et conserver les enregistrements.</string>
+    <string name="allow_access">Autoriser l’accès</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Enregistrement sauvegardé</string>
+    <string name="recording_saved_text">Vous pouvez maintenant lui donner un nom.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Fermer</string>
+
+    <!-- Player -->
+    <string name="play">Lire</string>
+    <string name="skip_back">Reculer de 10 secondes</string>
+    <string name="skip_forward">Avancer de 10 secondes</string>
+    <string name="skip_back_short">−10 s</string>
+    <string name="skip_forward_short">+10 s</string>
+    <string name="position">Position</string>
+    <string name="position_of">%1$s sur %2$s</string>
+    <string name="no_playback_while_recording">Vous ne pouvez rien écouter pendant un enregistrement.</string>
+    <string name="rename_recording">Renommer l’enregistrement</string>
+    <string name="move_to">Déplacer vers</string>
+    <string name="move_here">Déplacer ici</string>
+    <string name="folder_up">Remonter à « %1$s »</string>
+    <string name="no_subfolders">Il n’y a pas d’autres dossiers ici.</string>
+    <string name="moved_to">Déplacé vers « %1$s »</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d enregistrement déplacé vers « %2$s »</item>
+        <item quantity="many">%1$d d’enregistrements déplacés vers « %2$s »</item>
+        <item quantity="other">%1$d enregistrements déplacés vers « %2$s »</item>
+    </plurals>
+    <string name="moved_to_trash">Placé dans la corbeille</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d enregistrement placé dans la corbeille</item>
+        <item quantity="many">%1$d d’enregistrements placés dans la corbeille</item>
+        <item quantity="other">%1$d enregistrements placés dans la corbeille</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">Rogner</string>
+    <string name="trim_start">Début</string>
+    <string name="trim_end">Fin</string>
+    <string name="trim_length">Sélection : %1$s</string>
+    <string name="trim_step_earlier">−%1$s s</string>
+    <string name="trim_step_later">+%1$s s</string>
+    <string name="trim_earlier">%1$s : %2$s plus tôt</string>
+    <string name="trim_later">%1$s : %2$s plus tard</string>
+    <string name="trim_preview">Écouter la sélection</string>
+    <string name="trim_save_title">Enregistrer la sélection</string>
+    <string name="trim_copy">Enregistrer une copie</string>
+    <string name="trim_copy_text">Avec une copie, l’original reste tel quel.</string>
+    <string name="trim_replace">Remplacer l’original</string>
+    <string name="trim_replace_text">Si vous le remplacez, l’original est définitivement perdu. Il ne va pas dans la corbeille.</string>
+    <string name="trimmed_mark">rogné</string>
+    <string name="trimmed_copy_saved">Enregistré sous « %1$s »</string>
+    <string name="trimmed">Original remplacé</string>
+    <string name="saving_percent">Enregistrement du fichier… %1$d\u00a0%%</string>
+    <string name="recording_changed">Cet enregistrement a changé. Veuillez refaire la sélection.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">Original (WAV)</string>
+    <string name="share_small">Réduit (M4A)</string>
+    <string name="share_small_text">beaucoup plus petit, bien adapté à la voix</string>
+    <string name="shrinking_percent">Réduction de la taille… %1$d\u00a0%%</string>
+    <string name="not_shared">Non partagé</string>
+    <string name="too_many_to_share">Trop d’enregistrements à la fois. Veuillez en partager %1$d au maximum.</string>
+    <string name="share_menu_failed">Android n’a pas pu ouvrir le menu de partage. Veuillez réessayer, avec moins d’enregistrements à la fois s’il y en a beaucoup.</string>
+    <string name="not_shrunk">clearrec ne peut pas réduire la taille de « %1$s ». Rien n’a été partagé. Veuillez plutôt partager l’original.</string>
+
+    <!-- Trash -->
+    <string name="trash">Corbeille</string>
+    <string name="trash_empty">La corbeille est vide.</string>
+    <string name="trash_hint">Les enregistrements sont définitivement supprimés après 30 jours.</string>
+    <plurals name="days_left">
+        <item quantity="one">Encore %1$d jour</item>
+        <item quantity="many">Encore %1$d de jours</item>
+        <item quantity="other">Encore %1$d jours</item>
+    </plurals>
+    <string name="days_left_none">Bientôt supprimé</string>
+    <string name="restore_named">Restaurer « %1$s »</string>
+    <string name="restored_to">Restauré dans « %1$s »</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d enregistrement restauré</item>
+        <item quantity="many">%1$d d’enregistrements restaurés</item>
+        <item quantity="other">%1$d enregistrements restaurés</item>
+    </plurals>
+    <string name="delete_forever">Supprimer définitivement</string>
+    <string name="delete_forever_named">Supprimer définitivement « %1$s »</string>
+    <string name="delete_forever_title">Supprimer définitivement ?</string>
+    <string name="delete_forever_text">« %1$s » sera définitivement supprimé. Cette action est irréversible.</string>
+    <string name="empty_trash">Vider la corbeille</string>
+    <string name="empty_trash_title">Vider la corbeille ?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d enregistrement sera définitivement supprimé. Cette action est irréversible.</item>
+        <item quantity="many">%1$d d’enregistrements seront définitivement supprimés. Cette action est irréversible.</item>
+        <item quantity="other">%1$d enregistrements seront définitivement supprimés. Cette action est irréversible.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Emplacement de stockage</string>
+    <string name="storage_location_text">Les enregistrements et les dossiers se trouvent dans « %1$s ».\n\nSi vous choisissez un autre dossier, vos enregistrements existants restent où ils sont.</string>
+    <string name="chosen_folder">le dossier que vous avez choisi</string>
+    <string name="storage_location_unreachable">Le dossier choisi, « %1$s », est inaccessible pour le moment, par exemple parce que la carte mémoire est retirée. En attendant son retour, clearrec utilise le dossier par défaut.</string>
+    <string name="use_default_folder">Utiliser le dossier par défaut</string>
+    <string name="not_while_recording">Pas pendant un enregistrement</string>
+    <string name="location_locked">Vous ne pouvez pas changer l’emplacement de stockage pendant un enregistrement.</string>
+    <string name="location_locked_by_trim">Vous ne pouvez pas changer l’emplacement de stockage tant que la version rognée d’un enregistrement n’est pas sauvegardée.</string>
+    <string name="leave_trim">Le rognage n’est pas encore terminé dans le dossier actuel. Il y a au moins un enregistrement rogné que clearrec ne peut pas y trouver ou terminer pour le moment. Mieux vaut changer d’emplacement plus tard. Si vous en changez maintenant, clearrec continue d’essayer dans l’ancien dossier.</string>
+    <string name="trim_blocks_folder">Le rognage n’est pas encore terminé dans ce dossier. Il y a au moins un enregistrement rogné que clearrec ne peut pas y trouver ou terminer pour le moment. Le dossier reste tel quel pour que rien ne soit perdu. clearrec réessaie à chaque ouverture de l’application.</string>
+    <string name="give_up_trim">Abandonner le rognage…</string>
+    <string name="give_up_trim_title">Abandonner le rognage ?</string>
+    <string name="give_up_trim_text">Cela concerne tous les enregistrements de ce dossier et de ses sous-dossiers dont le rognage n’est pas terminé. Leur original est peut-être déjà supprimé. Si vous abandonnez, clearrec ne cherche plus la version rognée, et l’enregistrement peut être définitivement perdu. clearrec ne supprime aucun fichier maintenant.</string>
+    <string name="give_up">Abandonner</string>
+    <string name="trim_given_up">Rognage abandonné. Vous pouvez maintenant changer de dossier.</string>
+    <string name="change_anyway">Changer quand même</string>
+    <string name="no_folder_picker">Cet appareil n’a aucune application pour choisir des dossiers.</string>
+    <string name="folder_refused_title">Dossier inutilisable</string>
+    <string name="folder_refused">clearrec n’obtient pas d’accès permanent à ce dossier. Veuillez en choisir un autre.</string>
+    <string name="location_unreachable_title">Dossier inaccessible</string>
+    <string name="location_unreachable">Le dossier choisi n’est pas disponible pour le moment, par exemple parce que la carte mémoire est retirée. En attendant son retour, clearrec utilise le dossier par défaut. Les enregistrements effectués entre-temps y restent.</string>
+    <string name="location_lost_title">Plus d’accès à votre dossier</string>
+    <string name="location_lost">Android a retiré l’accès au dossier choisi. clearrec utilise maintenant le dossier par défaut. Les enregistrements effectués entre-temps y restent. Pour utiliser à nouveau votre dossier, choisissez-le encore une fois.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Micro non autorisé</string>
+    <string name="no_microphone">Sans le micro, clearrec ne peut pas enregistrer. Vous pouvez l’autoriser dans les paramètres, sous « Autorisations ».</string>
+    <string name="no_storage_title">Stockage non autorisé</string>
+    <string name="no_storage">Sans accès au stockage, clearrec ne peut ni conserver ni afficher d’enregistrements. Vous pouvez l’autoriser dans les paramètres, sous « Autorisations ».</string>
+    <string name="old_hidden_title">Les anciens enregistrements restent masqués</string>
+    <string name="old_hidden">Il existe peut-être des enregistrements d’une installation précédente. Pour les voir, autorisez l’accès à la musique et à l’audio dans les paramètres, sous « Autorisations ».</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">Cela n’a pas fonctionné</string>
+    <string name="some_failed_title">Tout n’a pas fonctionné</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">Cela n’a pas fonctionné pour %1$d des %2$d enregistrements. Le dernier message était :</string>
+    <string name="not_renamed">L’enregistrement garde son nom</string>
+    <string name="storage_no_access">clearrec n’a pas le droit de modifier cet élément, sans doute parce qu’il vient d’une installation précédente. Choisissez une fois le dossier contenant vos enregistrements, et cela fonctionnera.</string>
+    <string name="storage_not_found">Cet élément n’est plus là. Une autre application l’a peut-être déplacé, renommé ou supprimé.</string>
+    <string name="storage_location_gone">L’emplacement de stockage est inaccessible pour le moment, ou il vient de changer. S’il est sur une carte mémoire, vérifiez qu’elle est bien insérée. Puis réessayez.</string>
+    <string name="storage_in_use">Cet élément est en cours d’enregistrement. Arrêtez d’abord l’enregistrement.</string>
+    <string name="storage_changed">L’enregistrement a changé entre-temps. Vérifiez-le, puis réessayez.</string>
+    <string name="storage_cannot_rename">Impossible de rogner des enregistrements dans ce dossier, car l’application dont il dépend ne peut pas renommer de fichiers. Rien n’a été modifié.</string>
+    <string name="trim_unfinished_title">Rognage pas encore terminé</string>
+    <string name="trim_unfinished">L’enregistrement rogné est sauvegardé, mais il n’a pas encore pu recevoir son nom et n’apparaît pas dans la liste. clearrec réessaie à chaque ouverture de l’application.</string>
+    <string name="storage_full">Le stockage est plein. Libérez de l’espace et réessayez.</string>
+    <string name="storage_failed">Un problème est survenu. Veuillez réessayer.</string>
+    <string name="folder_not_empty_title">Le dossier n’est pas vide</string>
+    <string name="folder_not_empty">Déplacez ou supprimez d’abord son contenu. Il peut aussi contenir des fichiers que clearrec n’affiche pas.</string>
+    <string name="recording_ended">Enregistrement arrêté trop tôt</string>
+    <string name="recording_not_possible">Enregistrement impossible</string>
+    <string name="recording_mic_busy">Le micro n’est pas disponible. Une autre application l’utilise peut-être. Si quelque chose a été enregistré, vous le trouverez dans la liste.</string>
+    <string name="recording_storage_full">Le stockage est plein. Si quelque chose a été enregistré, vous le trouverez dans la liste.</string>
+    <string name="recording_storage_gone">L’enregistrement est introuvable à son emplacement. Il a peut-être été déplacé ou renommé, ou la carte mémoire est retirée. Si quelque chose a été enregistré, cherchez-le à cet endroit.</string>
+    <string name="recording_unreachable">Le dossier choisi est inaccessible pour le moment, par exemple parce que la carte mémoire est retirée. Si quelque chose a été enregistré, il y est conservé. Dès que le dossier est de retour, vous le trouverez dans la liste et pourrez lui donner un nom.</string>
+    <string name="recording_not_allowed">Il manque une autorisation à clearrec. Vérifiez dans les paramètres, sous « Autorisations », si l’application peut utiliser le micro et, jusqu’à Android 10, le stockage.</string>
+    <string name="recording_failed">Un problème est survenu. Si quelque chose a été enregistré, vous le trouverez dans la liste.</string>
+    <string name="not_playable">Lecture impossible</string>
+    <string name="playback_missing">« %1$s » n’est plus là. Une autre application l’a peut-être déplacé, renommé ou supprimé.</string>
+    <string name="playback_unreadable">« %1$s » est illisible pour le moment. S’il est sur une carte mémoire, vérifiez qu’elle est bien insérée.</string>
+    <string name="playback_unplayable">« %1$s » est endommagé ou dans un format qu’Android ne peut pas lire.</string>
+    <string name="rescued_title">Enregistrement interrompu récupéré</string>
+    <string name="rescued_one">L’enregistrement « %1$s » s’est terminé de façon inattendue. Il est dans la liste, jusqu’à peu avant ce moment.</string>
+    <string name="rescued_many">Ces enregistrements se sont terminés de façon inattendue. Ils sont dans la liste, jusqu’à peu avant ce moment :\n\n%1$s</string>
+    <string name="rescued_by_system">Android a fermé l’application pendant l’enregistrement. Pour éviter que cela se reproduise, ouvrez les paramètres, appuyez sur « Batterie » et choisissez « Sans restriction ». Selon le téléphone, les noms varient un peu.</string>
+    <string name="not_trimmed_title">Le rognage a été interrompu</string>
+    <string name="not_trimmed_one">L’enregistrement « %1$s » n’a pas été rogné. clearrec n’a pas remplacé l’original.</string>
+    <string name="not_trimmed_many">Ces enregistrements n’ont pas été rognés. clearrec n’a pas remplacé les originaux :\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Sauvegarde et restauration</string>
+    <string name="backup_file">Fichier de sauvegarde</string>
+    <string name="backup_file_text">Un fichier ZIP avec tous les enregistrements et dossiers. Vous choisissez où le placer. La restauration ajoute seulement ce qui manque. Vos enregistrements existants restent tels quels.</string>
+    <string name="export">Créer un fichier de sauvegarde</string>
+    <string name="import_backup">Restaurer depuis un fichier</string>
+    <string name="cloud">Cloud</string>
+    <string name="cloud_text">Sauvegarde vos enregistrements en fichiers WAV dans votre propre cloud, dans le dossier « clearrec ». Ils y vont directement. Ce que vous supprimez dans l’application reste dans le cloud.</string>
+    <string name="connect_to">Se connecter à %1$s</string>
+    <string name="koofr_access">Koofr ne propose pas d’autorisations par dossier et demande donc l’accès à tous les fichiers. clearrec n’utilise que le dossier « clearrec ».</string>
+    <string name="connected_to">Connecté à %1$s</string>
+    <string name="last_backup">Dernière sauvegarde complète : %1$s</string>
+    <string name="never_backed_up">Aucune sauvegarde complète</string>
+    <string name="back_up_now">Sauvegarder maintenant</string>
+    <string name="restore_from_cloud">Restaurer depuis le cloud</string>
+    <string name="automatic_backup">Sauvegarder chaque jour</string>
+    <string name="wifi_only">Sauvegarde quotidienne en Wi-Fi uniquement</string>
+    <string name="disconnect">Se déconnecter</string>
+    <string name="sign_in_again">Se reconnecter</string>
+    <string name="google_backup">Sauvegarde Google</string>
+    <string name="google_backup_text">Android sauvegarde les paramètres de l’application dans votre compte Google. Les enregistrements n’en font pas partie, ils sont trop volumineux. La sauvegarde doit aussi être activée dans les paramètres de votre téléphone.</string>
+    <string name="channel_backup">Sauvegarde et restauration</string>
+    <string name="exporting">Création du fichier de sauvegarde…</string>
+    <string name="uploading">Sauvegarde des enregistrements…</string>
+    <string name="restoring">Restauration des enregistrements…</string>
+    <string name="progress_percent">%1$d\u00a0%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">%1$d enregistrement ajouté à la sauvegarde</item>
+        <item quantity="many">%1$d d’enregistrements ajoutés à la sauvegarde</item>
+        <item quantity="other">%1$d enregistrements ajoutés à la sauvegarde</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Terminé, mais il manque %1$d enregistrement</item>
+        <item quantity="many">Terminé, mais il manque %1$d d’enregistrements</item>
+        <item quantity="other">Terminé, mais il manque %1$d enregistrements</item>
+    </plurals>
+    <string name="all_backed_up">Tout est déjà dans la sauvegarde</string>
+    <string name="nothing_to_restore">Rien ne manque, tout est déjà là</string>
+    <string name="not_backed_up_title">Sauvegarde non effectuée</string>
+    <string name="backup_failed_title">Sauvegarde incomplète</string>
+    <string name="restore_failed_title">Tout n’a pas été restauré</string>
+    <string name="backup_file_problem">Impossible de lire ou d’écrire le fichier choisi. Choisissez un autre endroit et réessayez.</string>
+    <string name="backup_not_empty">Il existe déjà un fichier portant ce nom. Il reste tel quel. Choisissez un autre nom pour la nouvelle sauvegarde.</string>
+    <string name="backup_unreadable">Ce fichier n’est pas une sauvegarde de clearrec, ou il est endommagé. Ce qui a déjà été restauré est dans la liste.</string>
+    <string name="backup_newer">Cette sauvegarde a été créée par une version plus récente de clearrec. Mettez d’abord l’application à jour.</string>
+    <string name="backup_nothing">Il n’y a pas encore d’enregistrements à sauvegarder.</string>
+    <string name="cloud_signed_out">Le cloud n’accepte plus votre connexion. Reconnectez-vous sous « Sauvegarde et restauration ».</string>
+    <string name="cloud_offline">Le cloud est inaccessible. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="cloud_full">Il n’y a plus de place dans votre cloud. Libérez-y de l’espace et réessayez.</string>
+    <string name="cloud_failed">Le cloud a signalé une erreur. Réessayez plus tard.</string>
+    <string name="not_connected_title">Non connecté</string>
+    <string name="not_connected">La connexion n’a pas fonctionné. Veuillez réessayer.</string>
+    <string name="no_file_picker">Cet appareil n’a aucune application pour choisir des fichiers.</string>
+    <string name="no_browser">clearrec a besoin d’un navigateur pour la connexion, et cet appareil n’en a pas.</string>
+</resources>

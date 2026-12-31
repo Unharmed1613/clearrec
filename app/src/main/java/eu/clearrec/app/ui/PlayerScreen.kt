@@ -145,30 +145,34 @@ private fun Playback(
                     modifier = Modifier.then(if (low) Modifier.weight(1f, fill = false) else Modifier).fillMaxWidth().height(112.dp),
                 )
                 // Said by the waveform already.
-                Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
-                    // Without a length and not loaded, a time would mean nothing.
-                    Text(if (known) formatDuration(position) else "", color = colors.heading, fontSize = 16.sp)
-                    if (duration > 0) Text(formatDuration(duration), color = colors.body, fontSize = 16.sp)
+                LeftToRight {
+                    Row(Modifier.fillMaxWidth().clearAndSetSemantics { }, horizontalArrangement = Arrangement.SpaceBetween) {
+                        // Without a length and not loaded, a time would mean nothing.
+                        Text(if (known) formatDuration(position) else "", color = colors.heading, fontSize = 16.sp)
+                        if (duration > 0) Text(formatDuration(duration), color = colors.body, fontSize = 16.sp)
+                    }
                 }
             }
         }
-        Row(
-            Modifier.padding(vertical = if (low) 0.dp else 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val canSkip = loaded != null && mayPlay
-            SkipButton(R.string.skip_back_short, R.string.skip_back, canSkip) { player.skip(-SKIP_MS) }
-            val plays = loaded?.isPlaying == true
-            RoundButton(
-                stringResource(if (plays) R.string.action_pause else R.string.play),
-                { if (loaded != null) player.toggle() else player.play(ref) },
-                84.dp, enabled = mayPlay,
+        LeftToRight {
+            Row(
+                Modifier.padding(vertical = if (low) 0.dp else 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                val icon = if (plays) R.drawable.ic_pause else R.drawable.ic_play
-                Icon(painterResource(icon), null, Modifier.size(44.dp), colors.onAction)
+                val canSkip = loaded != null && mayPlay
+                SkipButton(R.string.skip_back_short, R.string.skip_back, canSkip) { player.skip(-SKIP_MS) }
+                val plays = loaded?.isPlaying == true
+                RoundButton(
+                    stringResource(if (plays) R.string.action_pause else R.string.play),
+                    { if (loaded != null) player.toggle() else player.play(ref) },
+                    84.dp, enabled = mayPlay,
+                ) {
+                    val icon = if (plays) R.drawable.ic_pause else R.drawable.ic_play
+                    Icon(painterResource(icon), null, Modifier.size(44.dp), colors.onAction)
+                }
+                SkipButton(R.string.skip_forward_short, R.string.skip_forward, canSkip) { player.skip(SKIP_MS) }
             }
-            SkipButton(R.string.skip_forward_short, R.string.skip_forward, canSkip) { player.skip(SKIP_MS) }
         }
         if (!low && recording) NoPlayback()
     }

@@ -82,7 +82,7 @@ private fun TrashRow(viewModel: AppViewModel, item: TrashEntry, enabled: Boolean
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-            Text(ref.name, color = colors.heading, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(shownName(ref.name), color = colors.heading, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             val days = daysLeft(item.trashedAt, Instant.now())
             Text(
                 if (days > 0) pluralStringResource(R.plurals.days_left, days, days) else stringResource(R.string.days_left_none),

@@ -14,7 +14,7 @@ A plain voice recorder for Android. Press record, stop to save, then name it. No
 - Trash that keeps deleted recordings for 30 days
 - Backup file (ZIP) with all recordings and folders, restores only what is missing
 - Optional Google backup of the settings
-- Light and dark, English and German
+- Light and dark, 17 languages
 
 Kotlin and Jetpack Compose, Android 8.0 and newer.
 

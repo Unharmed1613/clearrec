@@ -130,6 +130,7 @@ fun NameField(name: TextFieldValue, isRecording: Boolean, onChange: (TextFieldVa
     OutlinedTextField(
         name, onChange,
         Modifier.fillMaxWidth().focusRequester(focus),
+        textStyle = typedNameStyle(),
         label = { Text(stringResource(R.string.name)) },
         supportingText = hint?.let { { Text(stringResource(it)) } },
         isError = hint != null,

@@ -12,20 +12,26 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.clearrec.app.R
@@ -61,6 +67,23 @@ fun RoundButton(
     contentAlignment = Alignment.Center,
 ) { content() }
 
+/** A recording runs from left to right in every language, and so does all that belongs to its waveform. */
+@Composable
+fun LeftToRight(content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
+
+/**
+ * [name], or several below each other, within text from right to left: "2026-12-20 14-32" would otherwise
+ * show the time before the date.
+ */
+@Composable
+fun shownName(name: String): String =
+    if (LocalLayoutDirection.current == LayoutDirection.Rtl) name.lines().joinToString("\n") { "\u2068$it\u2069" } else name
+
+/** The same for a field: what is typed decides the direction, and a date alone runs from left to right. */
+@Composable
+fun typedNameStyle(): TextStyle = LocalTextStyle.current.copy(textDirection = TextDirection.ContentOrLtr)
+
 /** A screen's name with the way back. */
 @Composable
 fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) = Row(
@@ -69,7 +92,7 @@ fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = 
 ) {
     IconAction(R.drawable.ic_back, stringResource(R.string.back), onBack)
     Text(
-        title, Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
+        shownName(title), Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
         color = LocalClearColors.current.heading, fontSize = 20.sp,
     )
     actions()

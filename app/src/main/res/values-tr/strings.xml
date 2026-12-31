@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Recording, also in the notification -->
+    <string name="starting">Başlatılıyor…</string>
+    <string name="recording">Kayıt yapılıyor</string>
+    <string name="paused">Duraklatıldı</string>
+    <string name="paused_at">Duraklatıldı: %1$s</string>
+    <string name="paused_by_call">Arama nedeniyle duraklatıldı</string>
+    <string name="paused_by_call_at">Arama nedeniyle duraklatıldı: %1$s</string>
+    <string name="saving">Kaydediliyor…</string>
+    <string name="silenced">Şu anda ses alınmıyor: Mikrofonu başka bir uygulama veya bir arama kullanıyor ya da mikrofon erişimi kapalı.</string>
+    <string name="silenced_short">Mikrofon sessizde</string>
+    <string name="quiet">Hiç ses gelmiyor. Mikrofonun üstü kapalı mı, yoksa bir kulaklık mı bağlı?</string>
+    <string name="quiet_short">Ses yok</string>
+    <string name="action_record">Kayda başla</string>
+    <string name="action_pause">Duraklat</string>
+    <string name="action_resume">Devam et</string>
+    <string name="action_stop">Durdur</string>
+    <string name="channel_recording">Devam eden kayıt</string>
+    <string name="recording_time">Kayıt süresi</string>
+    <string name="level">Ses düzeyi</string>
+    <string name="open_recording">Devam eden kaydı aç</string>
+    <string name="nothing_recorded">Hiçbir şey kaydedilmedi</string>
+
+    <!-- General -->
+    <string name="back">Geri</string>
+    <string name="menu">Menü</string>
+    <string name="ok">Tamam</string>
+    <string name="cancel">İptal</string>
+    <string name="save">Kaydet</string>
+    <string name="skip">Atla</string>
+    <string name="rename">Yeniden adlandır</string>
+    <string name="move">Taşı</string>
+    <string name="share">Paylaş</string>
+    <string name="delete">Sil</string>
+    <string name="undo">Geri al</string>
+    <string name="create">Oluştur</string>
+    <string name="name">Ad</string>
+    <string name="name_invalid">Lütfen harf veya rakam girin</string>
+    <string name="name_too_long">Bu ad çok uzun</string>
+    <string name="working">Lütfen bekleyin…</string>
+    <string name="try_again">Tekrar dene</string>
+    <string name="choose_folder">Klasör seç</string>
+    <string name="app_settings">Ayarlar</string>
+
+    <!-- List -->
+    <string name="empty_title">Henüz kayıt yok</string>
+    <string name="empty_text">Başlamak için mikrofona basın.</string>
+    <string name="empty_folder">Bu klasör boş.</string>
+    <string name="being_recorded">Şu anda kaydediliyor</string>
+    <string name="playing">Oynatılıyor</string>
+    <string name="folder">Klasör</string>
+    <string name="sort_by">Sıralama ölçütü</string>
+    <string name="sort_date">Tarih (önce en yeni)</string>
+    <string name="sort_name">Ad (A–Z)</string>
+    <string name="sort_length">Süre (önce en uzun)</string>
+    <string name="search">Ara</string>
+    <string name="search_in">“%1$s” içinde ara</string>
+    <string name="end_search">Aramayı bitir</string>
+    <string name="searching">Aranıyor…</string>
+    <string name="nothing_found">Sonuç bulunamadı</string>
+    <string name="pick">Seç</string>
+    <string name="picked">%1$d seçildi</string>
+    <string name="pick_all">Tümünü seç</string>
+    <string name="end_picking">Seçimi bitir</string>
+    <string name="new_folder">Yeni klasör</string>
+    <string name="rename_folder">Klasörü yeniden adlandır</string>
+    <string name="delete_folder">Klasörü sil</string>
+    <string name="folder_deleted">“%1$s” klasörü silindi</string>
+    <string name="folder_gone">Bu klasör artık yok</string>
+    <string name="recording_gone">Bu kayıt artık yok</string>
+    <string name="list_no_storage">clearrec, kayıtları göstermek ve saklamak için depolama alanına erişmelidir.</string>
+    <string name="allow_access">Erişime izin ver</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Kayıt saklandı</string>
+    <string name="recording_saved_text">Şimdi ona bir ad verebilirsiniz.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Kapat</string>
+
+    <!-- Player -->
+    <string name="play">Oynat</string>
+    <string name="skip_back">10 saniye geri</string>
+    <string name="skip_forward">10 saniye ileri</string>
+    <string name="skip_back_short">−10 sn</string>
+    <string name="skip_forward_short">+10 sn</string>
+    <string name="position">Konum</string>
+    <string name="position_of">%1$s, toplam %2$s</string>
+    <string name="no_playback_while_recording">Kayıt sürerken hiçbir şey oynatamazsınız.</string>
+    <string name="rename_recording">Kaydı yeniden adlandır</string>
+    <string name="move_to">Şuraya taşı</string>
+    <string name="move_here">Buraya taşı</string>
+    <string name="folder_up">Yukarı: “%1$s”</string>
+    <string name="no_subfolders">Burada başka klasör yok.</string>
+    <string name="moved_to">“%1$s” klasörüne taşındı</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d kayıt “%2$s” klasörüne taşındı</item>
+        <item quantity="other">%1$d kayıt “%2$s” klasörüne taşındı</item>
+    </plurals>
+    <string name="moved_to_trash">Çöp kutusuna taşındı</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d kayıt çöp kutusuna taşındı</item>
+        <item quantity="other">%1$d kayıt çöp kutusuna taşındı</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">Kırp</string>
+    <string name="trim_start">Başlangıç</string>
+    <string name="trim_end">Bitiş</string>
+    <string name="trim_length">Seçim: %1$s</string>
+    <string name="trim_step_earlier">−%1$s sn</string>
+    <string name="trim_step_later">+%1$s sn</string>
+    <string name="trim_earlier">%1$s: %2$s daha erken</string>
+    <string name="trim_later">%1$s: %2$s daha geç</string>
+    <string name="trim_preview">Seçimi oynat</string>
+    <string name="trim_save_title">Seçimi kaydet</string>
+    <string name="trim_copy">Kopya olarak kaydet</string>
+    <string name="trim_copy_text">Kopya kaydederseniz orijinal olduğu gibi kalır.</string>
+    <string name="trim_replace">Orijinali değiştir</string>
+    <string name="trim_replace_text">Değiştirirseniz orijinal kalıcı olarak kaybolur. Çöp kutusuna taşınmaz.</string>
+    <string name="trimmed_mark">kırpılmış</string>
+    <string name="trimmed_copy_saved">“%1$s” adıyla kaydedildi</string>
+    <string name="trimmed">Orijinal değiştirildi</string>
+    <string name="saving_percent">Kaydediliyor… %%%1$d</string>
+    <string name="recording_changed">Bu kayıt değişti. Lütfen seçimi yeniden yapın.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">Orijinal (WAV)</string>
+    <string name="share_small">Küçük (M4A)</string>
+    <string name="share_small_text">çok daha küçük, konuşma için uygun</string>
+    <string name="shrinking_percent">Küçültülüyor… %%%1$d</string>
+    <string name="not_shared">Paylaşılmadı</string>
+    <string name="too_many_to_share">Tek seferde çok fazla. Lütfen en fazla %1$d kayıt paylaşın.</string>
+    <string name="share_menu_failed">Android paylaşım menüsünü açamadı. Lütfen tekrar deneyin; çok sayıda kayıt varsa tek seferde daha azını paylaşın.</string>
+    <string name="not_shrunk">clearrec, “%1$s” kaydını küçültemiyor. Hiçbir şey paylaşılmadı. Lütfen bunun yerine orijinali paylaşın.</string>
+
+    <!-- Trash -->
+    <string name="trash">Çöp kutusu</string>
+    <string name="trash_empty">Çöp kutusu boş.</string>
+    <string name="trash_hint">Kayıtlar 30 gün sonra kalıcı olarak silinir.</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d gün kaldı</item>
+        <item quantity="other">%1$d gün kaldı</item>
+    </plurals>
+    <string name="days_left_none">Yakında silinecek</string>
+    <string name="restore_named">“%1$s” kaydını geri yükle</string>
+    <string name="restored_to">“%1$s” klasörüne geri yüklendi</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d kayıt geri yüklendi</item>
+        <item quantity="other">%1$d kayıt geri yüklendi</item>
+    </plurals>
+    <string name="delete_forever">Kalıcı olarak sil</string>
+    <string name="delete_forever_named">“%1$s” kaydını kalıcı olarak sil</string>
+    <string name="delete_forever_title">Kalıcı olarak silinsin mi?</string>
+    <string name="delete_forever_text">“%1$s” kalıcı olarak silinecek. Bu işlem geri alınamaz.</string>
+    <string name="empty_trash">Çöp kutusunu boşalt</string>
+    <string name="empty_trash_title">Çöp kutusu boşaltılsın mı?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz.</item>
+        <item quantity="other">%1$d kayıt kalıcı olarak silinecek. Bu işlem geri alınamaz.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Depolama konumu</string>
+    <string name="storage_location_text">Kayıtlar ve klasörler burada saklanıyor: “%1$s”.\n\nBaşka bir klasör seçerseniz mevcut kayıtlarınız olduğu yerde kalır.</string>
+    <string name="chosen_folder">seçtiğiniz klasör</string>
+    <string name="storage_location_unreachable">Seçtiğiniz “%1$s” klasörüne şu anda ulaşılamıyor, örneğin hafıza kartı takılı olmadığı için. Klasör geri gelene kadar clearrec varsayılan klasörü kullanır.</string>
+    <string name="use_default_folder">Varsayılan klasörü kullan</string>
+    <string name="not_while_recording">Kayıt sırasında olmaz</string>
+    <string name="location_locked">Kayıt sürerken depolama konumunu değiştiremezsiniz.</string>
+    <string name="location_locked_by_trim">Kırpılmış bir kayıt kaydedilirken depolama konumunu değiştiremezsiniz.</string>
+    <string name="leave_trim">Geçerli klasörde kırpma henüz tamamlanmadı. clearrec, en az bir kırpılmış kaydı şu anda orada bulamıyor veya tamamlayamıyor. Konumu daha sonra değiştirmeniz en iyisidir. Şimdi değiştirirseniz clearrec eski klasörde denemeye devam eder.</string>
+    <string name="trim_blocks_folder">Bu klasörde kırpma henüz tamamlanmadı. clearrec, en az bir kırpılmış kaydı şu anda orada bulamıyor veya tamamlayamıyor. Hiçbir şey kaybolmasın diye klasör olduğu gibi kalır. clearrec, uygulamayı her açtığınızda yeniden dener.</string>
+    <string name="give_up_trim">Kırpmayı bırak…</string>
+    <string name="give_up_trim_title">Kırpma bırakılsın mı?</string>
+    <string name="give_up_trim_text">Bu, bu klasörde ve alt klasörlerinde kırpılması tamamlanmamış tüm kayıtlarla ilgilidir. Orijinalleri silinmiş olabilir. Bırakırsanız clearrec kırpılmış sürümü artık aramaz ve kayıt kalıcı olarak kaybolabilir. clearrec şimdi hiçbir dosyayı silmez.</string>
+    <string name="give_up">Kırpmayı bırak</string>
+    <string name="trim_given_up">Kırpma bırakıldı. Artık klasörü değiştirebilirsiniz.</string>
+    <string name="change_anyway">Yine de değiştir</string>
+    <string name="no_folder_picker">Bu cihazda klasör seçmek için bir uygulama yok.</string>
+    <string name="folder_refused_title">Klasör kullanılamıyor</string>
+    <string name="folder_refused">clearrec bu klasöre kalıcı erişim alamıyor. Lütfen başka bir klasör seçin.</string>
+    <string name="location_unreachable_title">Klasöre ulaşılamıyor</string>
+    <string name="location_unreachable">Seçtiğiniz klasör şu anda yok, örneğin hafıza kartı takılı olmadığı için. Klasör geri gelene kadar clearrec varsayılan klasörü kullanır. Bu sırada yaptığınız kayıtlar orada kalır.</string>
+    <string name="location_lost_title">Klasörünüze artık erişilemiyor</string>
+    <string name="location_lost">Android, seçtiğiniz klasöre erişimi geri aldı. clearrec artık varsayılan klasörü kullanıyor. Bu sırada yaptığınız kayıtlar orada kalır. Klasörünüzü yeniden kullanmak için onu bir kez daha seçin.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Mikrofona izin verilmedi</string>
+    <string name="no_microphone">clearrec mikrofon olmadan kayıt yapamaz. Ayarlarda “İzinler” bölümünden izin verebilirsiniz.</string>
+    <string name="no_storage_title">Depolamaya izin verilmedi</string>
+    <string name="no_storage">clearrec, depolama alanına erişmeden kayıtları saklayamaz veya gösteremez. Ayarlarda “İzinler” bölümünden izin verebilirsiniz.</string>
+    <string name="old_hidden_title">Eski kayıtlar gizli kalıyor</string>
+    <string name="old_hidden">Önceki bir yüklemeden kalan kayıtlar olabilir. Onları görmek için ayarlarda “İzinler” bölümünden müzik ve ses erişimine izin verin.</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">İşlem başarısız oldu</string>
+    <string name="some_failed_title">Her şey başarılı olmadı</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">%2$d kaydın %1$d tanesinde işlem başarısız oldu. Son mesaj:</string>
+    <string name="not_renamed">Kaydın adı değişmedi</string>
+    <string name="storage_no_access">clearrec bunu değiştiremiyor, büyük olasılıkla önceki bir yüklemeden kaldığı için. Kayıtlarınızın bulunduğu klasörü bir kez seçin, ardından çalışır.</string>
+    <string name="storage_not_found">Artık orada değil. Başka bir uygulama onu taşımış, yeniden adlandırmış veya silmiş olabilir.</string>
+    <string name="storage_location_gone">Depolama konumuna şu anda ulaşılamıyor veya konum az önce değişti. Konum hafıza kartındaysa kartın takılı olduğunu kontrol edin. Ardından tekrar deneyin.</string>
+    <string name="storage_in_use">Bu şu anda kaydediliyor. Önce kaydı durdurun.</string>
+    <string name="storage_changed">Kayıt bu arada değişti. Ona yeniden bakın ve ardından bir kez daha deneyin.</string>
+    <string name="storage_cannot_rename">Bu klasörde kayıtlar kırpılamıyor, çünkü klasörün ait olduğu uygulama dosyaları yeniden adlandıramıyor. Hiçbir şey değiştirilmedi.</string>
+    <string name="trim_unfinished_title">Kırpma henüz tamamlanmadı</string>
+    <string name="trim_unfinished">Kırpılmış kayıt saklandı, ancak henüz adını alamadığı için listede yok. clearrec, uygulamayı her açtığınızda yeniden dener.</string>
+    <string name="storage_full">Depolama alanı dolu. Biraz yer açıp tekrar deneyin.</string>
+    <string name="storage_failed">Bir sorun oluştu. Lütfen tekrar deneyin.</string>
+    <string name="folder_not_empty_title">Klasör boş değil</string>
+    <string name="folder_not_empty">Önce içindekileri taşıyın veya silin. İçinde clearrec’in göstermediği dosyalar da olabilir.</string>
+    <string name="recording_ended">Kayıt erken sona erdi</string>
+    <string name="recording_not_possible">Kayıt yapılamıyor</string>
+    <string name="recording_mic_busy">Mikrofon kullanılamıyor. Başka bir uygulama onu kullanıyor olabilir. Bir şey kaydedildiyse listededir.</string>
+    <string name="recording_storage_full">Depolama alanı dolu. Bir şey kaydedildiyse listededir.</string>
+    <string name="recording_storage_gone">Kayıt yerinde bulunamadı. Taşınmış veya yeniden adlandırılmış olabilir ya da hafıza kartı takılı değildir. Bir şey kaydedildiyse onu orada arayın.</string>
+    <string name="recording_unreachable">Seçtiğiniz klasöre şu anda ulaşılamıyor, örneğin hafıza kartı takılı olmadığı için. Bir şey kaydedildiyse orada korunur. Klasör geri gelir gelmez kaydı listede bulur ve ona ad verebilirsiniz.</string>
+    <string name="recording_not_allowed">clearrec için bir izin eksik. Ayarlarda “İzinler” bölümünden mikrofonu ve Android 10’a kadar depolama alanını kullanıp kullanamadığını kontrol edin.</string>
+    <string name="recording_failed">Bir sorun oluştu. Bir şey kaydedildiyse listededir.</string>
+    <string name="not_playable">Oynatılamıyor</string>
+    <string name="playback_missing">“%1$s” artık orada değil. Başka bir uygulama onu taşımış, yeniden adlandırmış veya silmiş olabilir.</string>
+    <string name="playback_unreadable">“%1$s” şu anda okunamıyor. Hafıza kartındaysa kartın takılı olduğunu kontrol edin.</string>
+    <string name="playback_unplayable">“%1$s” hasarlı veya Android’in oynatamadığı bir biçimde.</string>
+    <string name="rescued_title">Yarıda kalan kayıt saklandı</string>
+    <string name="rescued_one">“%1$s” kaydı beklenmedik şekilde sona erdi. O andan kısa bir süre öncesine kadarki kısmı listede.</string>
+    <string name="rescued_many">Bu kayıtlar beklenmedik şekilde sona erdi. O andan kısa bir süre öncesine kadarki kısımları listede:\n\n%1$s</string>
+    <string name="rescued_by_system">Android, kayıt sırasında uygulamayı kapattı. Bunun tekrarlanmaması için ayarları açın, “Pil” seçeneğine dokunun ve “Kısıtlanmamış” seçeneğini belirleyin. Adlar telefona göre biraz değişebilir.</string>
+    <string name="not_trimmed_title">Kırpma yarıda kaldı</string>
+    <string name="not_trimmed_one">“%1$s” kaydı kırpılmadı. clearrec orijinali değiştirmedi.</string>
+    <string name="not_trimmed_many">Bu kayıtlar kırpılmadı. clearrec orijinalleri değiştirmedi:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Yedekle ve geri yükle</string>
+    <string name="backup_file">Yedek dosyası</string>
+    <string name="backup_file_text">Tüm kayıtları ve klasörleri içeren bir ZIP dosyası. Nereye kaydedileceğini siz seçersiniz. Geri yükleme yalnızca eksik olanları ekler. Mevcut kayıtlarınız olduğu gibi kalır.</string>
+    <string name="export">Yedek dosyası oluştur</string>
+    <string name="import_backup">Dosyadan geri yükle</string>
+    <string name="cloud">Bulut</string>
+    <string name="cloud_text">Kayıtlarınızı WAV dosyaları olarak kendi bulutunuzda, “clearrec” klasöründe saklar. Dosyalar doğrudan oraya gider. Uygulamada sildikleriniz bulutta kalır.</string>
+    <string name="connect_to">%1$s hesabına bağlan</string>
+    <string name="koofr_access">Koofr’da tek tek klasörler için izin yoktur, bu yüzden tüm dosyalara erişim ister. clearrec yalnızca “clearrec” klasörünü kullanır.</string>
+    <string name="connected_to">Bağlandı: %1$s</string>
+    <string name="last_backup">Son tam yedekleme: %1$s</string>
+    <string name="never_backed_up">Henüz tam yedekleme yok</string>
+    <string name="back_up_now">Şimdi yedekle</string>
+    <string name="restore_from_cloud">Buluttan geri yükle</string>
+    <string name="automatic_backup">Her gün yedekle</string>
+    <string name="wifi_only">Günlük yedekleme yalnızca kablosuz ağda</string>
+    <string name="disconnect">Bağlantıyı kes</string>
+    <string name="sign_in_again">Yeniden oturum aç</string>
+    <string name="google_backup">Google yedeklemesi</string>
+    <string name="google_backup_text">Android, uygulamanın ayarlarını Google hesabınıza kaydeder. Kayıtlar dahil değildir, bunun için fazla büyüktürler. Telefonunuzun ayarlarında da yedekleme açık olmalıdır.</string>
+    <string name="channel_backup">Yedekle ve geri yükle</string>
+    <string name="exporting">Yedek dosyası oluşturuluyor…</string>
+    <string name="uploading">Kayıtlar yedekleniyor…</string>
+    <string name="restoring">Kayıtlar geri yükleniyor…</string>
+    <string name="progress_percent">%%%1$d</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">%1$d kayıt yedeklendi</item>
+        <item quantity="other">%1$d kayıt yedeklendi</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Tamamlandı, ancak %1$d kayıt eksik</item>
+        <item quantity="other">Tamamlandı, ancak %1$d kayıt eksik</item>
+    </plurals>
+    <string name="all_backed_up">Her şey zaten yedeklendi</string>
+    <string name="nothing_to_restore">Eksik bir şey yok, her şey zaten burada</string>
+    <string name="not_backed_up_title">Yedeklenmedi</string>
+    <string name="backup_failed_title">Yedekleme tamamlanmadı</string>
+    <string name="restore_failed_title">Her şey geri yüklenmedi</string>
+    <string name="backup_file_problem">Seçilen dosya okunamıyor veya yazılamıyor. Başka bir yer seçip tekrar deneyin.</string>
+    <string name="backup_not_empty">Bu adda bir dosya zaten var. O dosya olduğu gibi kalır. Yeni yedek için başka bir ad seçin.</string>
+    <string name="backup_unreadable">Bu dosya bir clearrec yedeği değil veya hasarlı. Şimdiye kadar geri yüklenenler listede.</string>
+    <string name="backup_newer">Bu yedek, clearrec’in daha yeni bir sürümüyle oluşturulmuş. Önce uygulamayı güncelleyin.</string>
+    <string name="backup_nothing">Henüz yedeklenecek kayıt yok.</string>
+    <string name="cloud_signed_out">Bulut, oturumunuzu artık kabul etmiyor. “Yedekle ve geri yükle” bölümünden yeniden oturum açın.</string>
+    <string name="cloud_offline">Buluta ulaşılamıyor. İnternet bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="cloud_full">Bulutunuzda yer kalmadı. Orada biraz yer açıp tekrar deneyin.</string>
+    <string name="cloud_failed">Bulut bir hata bildirdi. Daha sonra tekrar deneyin.</string>
+    <string name="not_connected_title">Bağlı değil</string>
+    <string name="not_connected">Oturum açılamadı. Lütfen tekrar deneyin.</string>
+    <string name="no_file_picker">Bu cihazda dosya seçmek için bir uygulama yok.</string>
+    <string name="no_browser">clearrec, oturum açmak için bir tarayıcıya ihtiyaç duyar ve bu cihazda tarayıcı yok.</string>
+</resources>

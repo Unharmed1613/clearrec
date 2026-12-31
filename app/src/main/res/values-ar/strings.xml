@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Recording, also in the notification -->
+    <string name="starting">جارٍ البدء…</string>
+    <string name="recording">جارٍ التسجيل</string>
+    <string name="paused">متوقف مؤقتًا</string>
+    <string name="paused_at">متوقف مؤقتًا عند %1$s</string>
+    <string name="paused_by_call">متوقف مؤقتًا بسبب مكالمة</string>
+    <string name="paused_by_call_at">متوقف مؤقتًا عند %1$s بسبب مكالمة</string>
+    <string name="saving">جارٍ الحفظ…</string>
+    <string name="silenced">لا يُسجَّل صوت الآن: يستخدم تطبيق آخر أو مكالمة الميكروفون، أو أن الوصول إلى الميكروفون متوقف.</string>
+    <string name="silenced_short">الميكروفون مكتوم</string>
+    <string name="quiet">لا يصل أي صوت. هل الميكروفون مغطى أم أن سماعة رأس متصلة؟</string>
+    <string name="quiet_short">لا يوجد صوت</string>
+    <string name="action_record">تسجيل</string>
+    <string name="action_pause">إيقاف مؤقت</string>
+    <string name="action_resume">استئناف</string>
+    <string name="action_stop">إيقاف</string>
+    <string name="channel_recording">التسجيل الجاري</string>
+    <string name="recording_time">مدة التسجيل</string>
+    <string name="level">مستوى التسجيل</string>
+    <string name="open_recording">فتح التسجيل الجاري</string>
+    <string name="nothing_recorded">لم يُسجَّل شيء</string>
+
+    <!-- General -->
+    <string name="back">رجوع</string>
+    <string name="menu">القائمة</string>
+    <string name="ok">حسنًا</string>
+    <string name="cancel">إلغاء</string>
+    <string name="save">حفظ</string>
+    <string name="skip">تخطٍّ</string>
+    <string name="rename">إعادة تسمية</string>
+    <string name="move">نقل</string>
+    <string name="share">مشاركة</string>
+    <string name="delete">حذف</string>
+    <string name="undo">تراجع</string>
+    <string name="create">إنشاء</string>
+    <string name="name">الاسم</string>
+    <string name="name_invalid">يُرجى إدخال أحرف أو أرقام</string>
+    <string name="name_too_long">هذا الاسم طويل جدًا</string>
+    <string name="working">يُرجى الانتظار…</string>
+    <string name="try_again">إعادة المحاولة</string>
+    <string name="choose_folder">اختيار مجلد</string>
+    <string name="app_settings">الإعدادات</string>
+
+    <!-- List -->
+    <string name="empty_title">لا توجد تسجيلات بعد</string>
+    <string name="empty_text">اضغط على الميكروفون للبدء.</string>
+    <string name="empty_folder">هذا المجلد فارغ.</string>
+    <string name="being_recorded">يجري تسجيله الآن</string>
+    <string name="playing">قيد التشغيل</string>
+    <string name="folder">مجلد</string>
+    <string name="sort_by">ترتيب حسب</string>
+    <string name="sort_date">التاريخ (الأحدث أولًا)</string>
+    <string name="sort_name">الاسم (أ–ي)</string>
+    <string name="sort_length">المدة (الأطول أولًا)</string>
+    <string name="search">بحث</string>
+    <string name="search_in">البحث في «\u2068%1$s\u2069»</string>
+    <string name="end_search">إنهاء البحث</string>
+    <string name="searching">جارٍ البحث…</string>
+    <string name="nothing_found">لم يُعثر على شيء</string>
+    <string name="pick">تحديد</string>
+    <string name="picked">المحدّد: %1$d</string>
+    <string name="pick_all">تحديد الكل</string>
+    <string name="end_picking">إنهاء التحديد</string>
+    <string name="new_folder">مجلد جديد</string>
+    <string name="rename_folder">إعادة تسمية المجلد</string>
+    <string name="delete_folder">حذف المجلد</string>
+    <string name="folder_deleted">حُذف المجلد «\u2068%1$s\u2069»</string>
+    <string name="folder_gone">لم يعد هذا المجلد موجودًا</string>
+    <string name="recording_gone">لم يعد هذا التسجيل موجودًا</string>
+    <string name="list_no_storage">يحتاج clearrec إلى الوصول إلى مساحة التخزين لعرض التسجيلات وحفظها.</string>
+    <string name="allow_access">السماح بالوصول</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">تم حفظ التسجيل</string>
+    <string name="recording_saved_text">يمكنك الآن تسميته.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">إغلاق</string>
+
+    <!-- Player -->
+    <string name="play">تشغيل</string>
+    <string name="skip_back">رجوع 10 ثوانٍ</string>
+    <string name="skip_forward">تقديم 10 ثوانٍ</string>
+    <string name="skip_back_short">\u2066−10\u2069 ث</string>
+    <string name="skip_forward_short">\u2066+10\u2069 ث</string>
+    <string name="position">الموضع</string>
+    <string name="position_of">%1$s من %2$s</string>
+    <string name="no_playback_while_recording">لا يمكنك تشغيل أي شيء أثناء التسجيل.</string>
+    <string name="rename_recording">إعادة تسمية التسجيل</string>
+    <string name="move_to">نقل إلى</string>
+    <string name="move_here">نقل إلى هنا</string>
+    <string name="folder_up">للأعلى إلى «\u2068%1$s\u2069»</string>
+    <string name="no_subfolders">لا توجد مجلدات أخرى هنا.</string>
+    <string name="moved_to">نُقل إلى «\u2068%1$s\u2069»</string>
+    <plurals name="moved_many">
+        <item quantity="zero">لم يُنقل أي تسجيل إلى «\u2068%2$s\u2069»</item>
+        <item quantity="one">نُقل تسجيل واحد إلى «\u2068%2$s\u2069»</item>
+        <item quantity="two">نُقل تسجيلان إلى «\u2068%2$s\u2069»</item>
+        <item quantity="few">نُقلت %1$d تسجيلات إلى «\u2068%2$s\u2069»</item>
+        <item quantity="many">نُقل %1$d تسجيلًا إلى «\u2068%2$s\u2069»</item>
+        <item quantity="other">نُقل %1$d تسجيل إلى «\u2068%2$s\u2069»</item>
+    </plurals>
+    <string name="moved_to_trash">نُقل إلى المهملات</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="zero">لم يُنقل أي تسجيل إلى المهملات</item>
+        <item quantity="one">نُقل تسجيل واحد إلى المهملات</item>
+        <item quantity="two">نُقل تسجيلان إلى المهملات</item>
+        <item quantity="few">نُقلت %1$d تسجيلات إلى المهملات</item>
+        <item quantity="many">نُقل %1$d تسجيلًا إلى المهملات</item>
+        <item quantity="other">نُقل %1$d تسجيل إلى المهملات</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">قص</string>
+    <string name="trim_start">البداية</string>
+    <string name="trim_end">النهاية</string>
+    <string name="trim_length">المقطع المحدّد: %1$s</string>
+    <string name="trim_step_earlier">\u2066−%1$s\u2069 ث</string>
+    <string name="trim_step_later">\u2066+%1$s\u2069 ث</string>
+    <string name="trim_earlier">%1$s: تقديم بمقدار %2$s</string>
+    <string name="trim_later">%1$s: تأخير بمقدار %2$s</string>
+    <string name="trim_preview">تشغيل المقطع المحدّد</string>
+    <string name="trim_save_title">حفظ المقطع المحدّد</string>
+    <string name="trim_copy">حفظ كنسخة</string>
+    <string name="trim_copy_text">عند الحفظ كنسخة، يبقى الأصل كما هو.</string>
+    <string name="trim_replace">استبدال الأصل</string>
+    <string name="trim_replace_text">إذا استبدلته، فستفقد الأصل نهائيًا. لن يُنقل إلى المهملات.</string>
+    <string name="trimmed_mark">مقصوص</string>
+    <string name="trimmed_copy_saved">حُفظ باسم «\u2068%1$s\u2069»</string>
+    <string name="trimmed">تم استبدال الأصل</string>
+    <string name="saving_percent">جارٍ الحفظ… \u2066%1$d\u00a0%%\u2069</string>
+    <string name="recording_changed">تغيّر هذا التسجيل. يُرجى تحديد المقطع من جديد.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">الأصل (WAV)</string>
+    <string name="share_small">صغير (M4A)</string>
+    <string name="share_small_text">أصغر بكثير ومناسب للكلام</string>
+    <string name="shrinking_percent">جارٍ تصغير الملف… \u2066%1$d\u00a0%%\u2069</string>
+    <string name="not_shared">لم تتم المشاركة</string>
+    <string name="too_many_to_share">العدد كبير جدًا. الحد الأقصى للتسجيلات في المشاركة الواحدة: %1$d.</string>
+    <string name="share_menu_failed">تعذّر على Android فتح قائمة المشاركة. يُرجى المحاولة مرة أخرى، وإذا كانت التسجيلات كثيرة فشارك عددًا أقل في المرة الواحدة.</string>
+    <string name="not_shrunk">لا يستطيع clearrec تصغير «\u2068%1$s\u2069». لم تتم مشاركة أي شيء. يُرجى مشاركة الأصل بدلًا من ذلك.</string>
+
+    <!-- Trash -->
+    <string name="trash">المهملات</string>
+    <string name="trash_empty">المهملات فارغة.</string>
+    <string name="trash_hint">تُحذف التسجيلات نهائيًا بعد 30 يومًا.</string>
+    <plurals name="days_left">
+        <item quantity="zero">لم يتبقَّ أي يوم</item>
+        <item quantity="one">يتبقى يوم واحد</item>
+        <item quantity="two">يتبقى يومان</item>
+        <item quantity="few">تتبقى %1$d أيام</item>
+        <item quantity="many">يتبقى %1$d يومًا</item>
+        <item quantity="other">يتبقى %1$d يوم</item>
+    </plurals>
+    <string name="days_left_none">سيُحذف قريبًا</string>
+    <string name="restore_named">استعادة «\u2068%1$s\u2069»</string>
+    <string name="restored_to">استُعيد إلى «\u2068%1$s\u2069»</string>
+    <plurals name="restored_many">
+        <item quantity="zero">لم يُستعَد أي تسجيل</item>
+        <item quantity="one">استُعيد تسجيل واحد</item>
+        <item quantity="two">استُعيد تسجيلان</item>
+        <item quantity="few">استُعيدت %1$d تسجيلات</item>
+        <item quantity="many">استُعيد %1$d تسجيلًا</item>
+        <item quantity="other">استُعيد %1$d تسجيل</item>
+    </plurals>
+    <string name="delete_forever">حذف نهائي</string>
+    <string name="delete_forever_named">حذف «\u2068%1$s\u2069» نهائيًا</string>
+    <string name="delete_forever_title">هل تريد الحذف نهائيًا؟</string>
+    <string name="delete_forever_text">سيُحذف «\u2068%1$s\u2069» نهائيًا. لا يمكن التراجع عن ذلك.</string>
+    <string name="empty_trash">إفراغ المهملات</string>
+    <string name="empty_trash_title">هل تريد إفراغ المهملات؟</string>
+    <plurals name="empty_trash_text">
+        <item quantity="zero">لن يُحذف أي تسجيل.</item>
+        <item quantity="one">سيُحذف تسجيل واحد نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="two">سيُحذف تسجيلان نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="few">ستُحذف %1$d تسجيلات نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="many">سيُحذف %1$d تسجيلًا نهائيًا. لا يمكن التراجع عن ذلك.</item>
+        <item quantity="other">سيُحذف %1$d تسجيل نهائيًا. لا يمكن التراجع عن ذلك.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">موقع التخزين</string>
+    <string name="storage_location_text">تُحفظ التسجيلات والمجلدات في «\u2068%1$s\u2069».\n\nإذا اخترت مجلدًا آخر، فستبقى التسجيلات الموجودة في مكانها.</string>
+    <string name="chosen_folder">المجلد الذي اخترته</string>
+    <string name="storage_location_unreachable">لا يمكن الوصول الآن إلى المجلد الذي اخترته «\u2068%1$s\u2069»، ربما لأن بطاقة الذاكرة غير موجودة في الجهاز. وإلى أن يعود، يستخدم clearrec المجلد التلقائي.</string>
+    <string name="use_default_folder">استخدام المجلد التلقائي</string>
+    <string name="not_while_recording">غير متاح أثناء التسجيل</string>
+    <string name="location_locked">لا يمكنك تغيير موقع التخزين أثناء التسجيل.</string>
+    <string name="location_locked_by_trim">لا يمكنك تغيير موقع التخزين أثناء حفظ تسجيل مقصوص.</string>
+    <string name="leave_trim">لم يكتمل القص بعد في المجلد الحالي. يوجد تسجيل مقصوص واحد على الأقل لا يستطيع clearrec العثور عليه هناك الآن أو لا يستطيع إكماله. من الأفضل تغيير الموقع لاحقًا. وإذا غيّرته الآن، فسيواصل clearrec المحاولة في المجلد القديم.</string>
+    <string name="trim_blocks_folder">لم يكتمل القص بعد في هذا المجلد. يوجد تسجيل مقصوص واحد على الأقل لا يستطيع clearrec العثور عليه هناك الآن أو لا يستطيع إكماله. يبقى المجلد كما هو حتى لا يضيع شيء. يعيد clearrec المحاولة كلما فتحته.</string>
+    <string name="give_up_trim">التخلي عن القص…</string>
+    <string name="give_up_trim_title">هل تريد التخلي عن القص؟</string>
+    <string name="give_up_trim_text">يشمل هذا كل تسجيل لم يكتمل قصّه في هذا المجلد ومجلداته الفرعية. ربما يكون الأصل قد حُذف بالفعل. إذا تخليت عن القص، فلن يبحث clearrec بعد ذلك عن النسخة المقصوصة، وقد تفقد التسجيل نهائيًا. لن يحذف clearrec أي ملف الآن.</string>
+    <string name="give_up">التخلي</string>
+    <string name="trim_given_up">تم التخلي عن القص. يمكنك تغيير المجلد الآن.</string>
+    <string name="change_anyway">التغيير على أي حال</string>
+    <string name="no_folder_picker">لا يوجد على هذا الجهاز تطبيق لاختيار المجلدات.</string>
+    <string name="folder_refused_title">لا يمكن استخدام المجلد</string>
+    <string name="folder_refused">لا يحصل clearrec على إذن دائم بالوصول إلى هذا المجلد. يُرجى اختيار مجلد آخر.</string>
+    <string name="location_unreachable_title">لا يمكن الوصول إلى المجلد</string>
+    <string name="location_unreachable">المجلد الذي اخترته غير متاح الآن، ربما لأن بطاقة الذاكرة غير موجودة في الجهاز. وإلى أن يعود، يستخدم clearrec المجلد التلقائي. وستبقى فيه التسجيلات التي تنشئها في هذه الأثناء.</string>
+    <string name="location_lost_title">لم يعد الوصول إلى مجلدك ممكنًا</string>
+    <string name="location_lost">سحب Android إذن الوصول إلى المجلد الذي اخترته. يستخدم clearrec الآن المجلد التلقائي. وستبقى فيه التسجيلات التي تنشئها في هذه الأثناء. لاستخدام مجلدك من جديد، اختره مرة أخرى.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">الميكروفون غير مسموح به</string>
+    <string name="no_microphone">لا يستطيع clearrec التسجيل من دون الميكروفون. يمكنك السماح به في الإعدادات ضمن «الأذونات».</string>
+    <string name="no_storage_title">التخزين غير مسموح به</string>
+    <string name="no_storage">لا يستطيع clearrec حفظ التسجيلات أو عرضها من دون الوصول إلى مساحة التخزين. يمكنك السماح به في الإعدادات ضمن «الأذونات».</string>
+    <string name="old_hidden_title">التسجيلات الأقدم تبقى مخفية</string>
+    <string name="old_hidden">قد توجد تسجيلات من تثبيت سابق. لعرضها، اسمح بالوصول إلى الموسيقى والصوت في الإعدادات ضمن «الأذونات».</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">لم ينجح ذلك</string>
+    <string name="some_failed_title">لم ينجح كل شيء</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">عدد التسجيلات التي لم تنجح: %1$d من أصل %2$d. كانت آخر رسالة:</string>
+    <string name="not_renamed">يحتفظ التسجيل باسمه</string>
+    <string name="storage_no_access">لا يُسمح لتطبيق clearrec بتغيير هذا، ربما لأنه من تثبيت سابق. اختر المجلد الذي يضم تسجيلاتك مرة واحدة، وبعدها سينجح الأمر.</string>
+    <string name="storage_not_found">لم يعد موجودًا. ربما نقله تطبيق آخر أو أعاد تسميته أو حذفه.</string>
+    <string name="storage_location_gone">لا يمكن الوصول إلى موقع التخزين الآن، أو أنه تغيّر للتو. إذا كان على بطاقة ذاكرة، فتأكد من وجودها في الجهاز. ثم أعد المحاولة.</string>
+    <string name="storage_in_use">يجري تسجيل هذا الآن. أوقف التسجيل أولًا.</string>
+    <string name="storage_changed">تغيّر التسجيل في هذه الأثناء. ألقِ نظرة عليه ثم أعد المحاولة.</string>
+    <string name="storage_cannot_rename">لا يمكن قص التسجيلات في هذا المجلد، لأن التطبيق الذي يتبع له المجلد لا يستطيع إعادة تسمية الملفات. لم يتغيّر شيء.</string>
+    <string name="trim_unfinished_title">لم يكتمل القص بعد</string>
+    <string name="trim_unfinished">تم حفظ التسجيل المقصوص، لكن تعذّر حتى الآن إعطاؤه اسمه، لذلك لا يظهر في القائمة. يعيد clearrec المحاولة كلما فتحته.</string>
+    <string name="storage_full">مساحة التخزين ممتلئة. وفّر بعض المساحة وأعد المحاولة.</string>
+    <string name="storage_failed">حدث خطأ ما. يُرجى إعادة المحاولة.</string>
+    <string name="folder_not_empty_title">المجلد ليس فارغًا</string>
+    <string name="folder_not_empty">انقل محتواه أو احذفه أولًا. قد تكون فيه أيضًا ملفات لا يعرضها clearrec.</string>
+    <string name="recording_ended">انتهى التسجيل قبل أوانه</string>
+    <string name="recording_not_possible">التسجيل غير ممكن</string>
+    <string name="recording_mic_busy">الميكروفون غير متاح. ربما يستخدمه تطبيق آخر. إذا سُجّل شيء، فستجده في القائمة.</string>
+    <string name="recording_storage_full">مساحة التخزين ممتلئة. إذا سُجّل شيء، فستجده في القائمة.</string>
+    <string name="recording_storage_gone">لم يُعثر على التسجيل في مكانه. ربما نُقل أو أُعيدت تسميته، أو أن بطاقة الذاكرة غير موجودة في الجهاز. إذا سُجّل شيء، فابحث عنه هناك.</string>
+    <string name="recording_unreachable">لا يمكن الوصول الآن إلى المجلد الذي اخترته، ربما لأن بطاقة الذاكرة غير موجودة في الجهاز. إذا سُجّل شيء، فهو محفوظ هناك. وعندما يعود المجلد، ستجده في القائمة ويمكنك تسميته.</string>
+    <string name="recording_not_allowed">ينقص clearrec أحد الأذونات. تحقّق في الإعدادات ضمن «الأذونات» مما إذا كان مسموحًا له باستخدام الميكروفون، وكذلك مساحة التخزين حتى Android 10.</string>
+    <string name="recording_failed">حدث خطأ ما. إذا سُجّل شيء، فستجده في القائمة.</string>
+    <string name="not_playable">لا يمكن تشغيله</string>
+    <string name="playback_missing">لم يعد «\u2068%1$s\u2069» موجودًا. ربما نقله تطبيق آخر أو أعاد تسميته أو حذفه.</string>
+    <string name="playback_unreadable">لا يمكن قراءة «\u2068%1$s\u2069» الآن. إذا كان على بطاقة ذاكرة، فتأكد من وجودها في الجهاز.</string>
+    <string name="playback_unplayable">الملف «\u2068%1$s\u2069» تالف أو بتنسيق لا يستطيع Android تشغيله.</string>
+    <string name="rescued_title">تم حفظ التسجيل المنقطع</string>
+    <string name="rescued_one">انتهى التسجيل «\u2068%1$s\u2069» بشكل غير متوقع. ستجده في القائمة، حتى ما قبل تلك اللحظة بقليل.</string>
+    <string name="rescued_many">انتهت هذه التسجيلات بشكل غير متوقع. ستجدها في القائمة، حتى ما قبل تلك اللحظة بقليل:\n\n%1$s</string>
+    <string name="rescued_by_system">أغلق Android التطبيق أثناء التسجيل. لتجنّب تكرار ذلك، افتح الإعدادات وانقر على «البطارية» واختر «الاستخدام غير المحدّد بقيود». تختلف التسميات قليلًا من هاتف إلى آخر.</string>
+    <string name="not_trimmed_title">انقطع القص</string>
+    <string name="not_trimmed_one">لم يُقص التسجيل «\u2068%1$s\u2069». لم يستبدل clearrec الأصل.</string>
+    <string name="not_trimmed_many">لم تُقص هذه التسجيلات. لم يستبدل clearrec التسجيلات الأصلية:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">النسخ الاحتياطي والاستعادة</string>
+    <string name="backup_file">ملف النسخة الاحتياطية</string>
+    <string name="backup_file_text">ملف ZIP يضم كل التسجيلات والمجلدات. أنت تختار مكان حفظه. لا تضيف الاستعادة إلا ما ينقص. وتبقى التسجيلات الموجودة لديك كما هي.</string>
+    <string name="export">إنشاء ملف نسخة احتياطية</string>
+    <string name="import_backup">استعادة من ملف</string>
+    <string name="cloud">السحابة</string>
+    <string name="cloud_text">يحفظ تسجيلاتك كملفات WAV في سحابتك الخاصة، في المجلد «clearrec». تنتقل إليها مباشرةً. وما تحذفه في التطبيق يبقى في السحابة.</string>
+    <string name="connect_to">الربط مع %1$s</string>
+    <string name="koofr_access">لا يوفّر Koofr أذونات لمجلدات منفردة، لذلك يطلب الوصول إلى كل الملفات. لا يستخدم clearrec سوى المجلد «clearrec».</string>
+    <string name="connected_to">مرتبط مع %1$s</string>
+    <string name="last_backup">آخر نسخة احتياطية كاملة: %1$s</string>
+    <string name="never_backed_up">لا توجد نسخة احتياطية كاملة بعد</string>
+    <string name="back_up_now">النسخ الاحتياطي الآن</string>
+    <string name="restore_from_cloud">استعادة من السحابة</string>
+    <string name="automatic_backup">نسخ احتياطي كل يوم</string>
+    <string name="wifi_only">النسخ الاحتياطي اليومي عبر Wi-Fi فقط</string>
+    <string name="disconnect">إلغاء الربط</string>
+    <string name="sign_in_again">تسجيل الدخول مجددًا</string>
+    <string name="google_backup">نسخة Google الاحتياطية</string>
+    <string name="google_backup_text">يحفظ Android إعدادات التطبيق في حسابك على Google. لا يشمل ذلك التسجيلات، فهي أكبر من أن تُحفظ فيه. ويجب أيضًا تفعيل النسخ الاحتياطي في إعدادات هاتفك.</string>
+    <string name="channel_backup">النسخ الاحتياطي والاستعادة</string>
+    <string name="exporting">جارٍ إنشاء ملف النسخة الاحتياطية…</string>
+    <string name="uploading">جارٍ نسخ التسجيلات احتياطيًا…</string>
+    <string name="restoring">جارٍ استعادة التسجيلات…</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="zero">لم يُنسخ أي تسجيل احتياطيًا</item>
+        <item quantity="one">نُسخ تسجيل واحد احتياطيًا</item>
+        <item quantity="two">نُسخ تسجيلان احتياطيًا</item>
+        <item quantity="few">نُسخت %1$d تسجيلات احتياطيًا</item>
+        <item quantity="many">نُسخ %1$d تسجيلًا احتياطيًا</item>
+        <item quantity="other">نُسخ %1$d تسجيل احتياطيًا</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="zero">اكتمل، ولا ينقص أي تسجيل</item>
+        <item quantity="one">اكتمل، لكن ينقص تسجيل واحد</item>
+        <item quantity="two">اكتمل، لكن ينقص تسجيلان</item>
+        <item quantity="few">اكتمل، لكن تنقص %1$d تسجيلات</item>
+        <item quantity="many">اكتمل، لكن ينقص %1$d تسجيلًا</item>
+        <item quantity="other">اكتمل، لكن ينقص %1$d تسجيل</item>
+    </plurals>
+    <string name="all_backed_up">كل شيء منسوخ احتياطيًا بالفعل</string>
+    <string name="nothing_to_restore">لا ينقص شيء، كل شيء موجود هنا بالفعل</string>
+    <string name="not_backed_up_title">لم يتم النسخ الاحتياطي</string>
+    <string name="backup_failed_title">لم يكتمل النسخ الاحتياطي</string>
+    <string name="restore_failed_title">لم تتم استعادة كل شيء</string>
+    <string name="backup_file_problem">لا يمكن قراءة الملف الذي اخترته أو الكتابة فيه. اختر مكانًا آخر وأعد المحاولة.</string>
+    <string name="backup_not_empty">يوجد ملف بهذا الاسم بالفعل، وسيبقى كما هو. اختر اسمًا آخر للنسخة الاحتياطية الجديدة.</string>
+    <string name="backup_unreadable">هذا الملف ليس نسخة احتياطية من clearrec، أو أنه تالف. ستجد ما تمت استعادته بالفعل في القائمة.</string>
+    <string name="backup_newer">أُنشئت هذه النسخة الاحتياطية بإصدار أحدث من clearrec. حدّث التطبيق أولًا.</string>
+    <string name="backup_nothing">لا توجد تسجيلات لنسخها احتياطيًا بعد.</string>
+    <string name="cloud_signed_out">لم تعد السحابة تقبل تسجيل دخولك. سجّل الدخول مجددًا ضمن «النسخ الاحتياطي والاستعادة».</string>
+    <string name="cloud_offline">لا يمكن الوصول إلى السحابة. تحقّق من اتصالك بالإنترنت وأعد المحاولة.</string>
+    <string name="cloud_full">لم تعد هناك مساحة في سحابتك. وفّر بعض المساحة فيها وأعد المحاولة.</string>
+    <string name="cloud_failed">أبلغت السحابة عن خطأ. أعد المحاولة لاحقًا.</string>
+    <string name="not_connected_title">لم يتم الربط</string>
+    <string name="not_connected">لم ينجح تسجيل الدخول. يُرجى إعادة المحاولة.</string>
+    <string name="no_file_picker">لا يوجد على هذا الجهاز تطبيق لاختيار الملفات.</string>
+    <string name="no_browser">يحتاج clearrec إلى متصفّح لتسجيل الدخول، ولا يوجد متصفّح على هذا الجهاز.</string>
+</resources>

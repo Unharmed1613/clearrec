@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Recording, also in the notification -->
+    <string name="starting">Začenjanje …</string>
+    <string name="recording">Snemanje</string>
+    <string name="paused">Začasno ustavljeno</string>
+    <string name="paused_at">Začasno ustavljeno pri %1$s</string>
+    <string name="paused_by_call">Začasno ustavljeno zaradi klica</string>
+    <string name="paused_by_call_at">Začasno ustavljeno pri %1$s zaradi klica</string>
+    <string name="saving">Shranjevanje …</string>
+    <string name="silenced">Trenutno brez zvoka: mikrofon uporablja druga aplikacija ali klic ali pa je dostop do mikrofona izklopljen.</string>
+    <string name="silenced_short">Mikrofon je utišan</string>
+    <string name="quiet">Zvoka ni zaznati. Je mikrofon prekrit ali so povezane slušalke?</string>
+    <string name="quiet_short">Ni zvoka</string>
+    <string name="action_record">Snemaj</string>
+    <string name="action_pause">Premor</string>
+    <string name="action_resume">Nadaljuj</string>
+    <string name="action_stop">Ustavi</string>
+    <string name="channel_recording">Snemanje v teku</string>
+    <string name="recording_time">Čas snemanja</string>
+    <string name="level">Raven</string>
+    <string name="open_recording">Odpri snemanje v teku</string>
+    <string name="nothing_recorded">Nič ni bilo posneto</string>
+
+    <!-- General -->
+    <string name="back">Nazaj</string>
+    <string name="menu">Meni</string>
+    <string name="ok">V redu</string>
+    <string name="cancel">Prekliči</string>
+    <string name="save">Shrani</string>
+    <string name="skip">Preskoči</string>
+    <string name="rename">Preimenuj</string>
+    <string name="move">Premakni</string>
+    <string name="share">Deli</string>
+    <string name="delete">Izbriši</string>
+    <string name="undo">Razveljavi</string>
+    <string name="create">Ustvari</string>
+    <string name="name">Ime</string>
+    <string name="name_invalid">Vnesi črke ali številke</string>
+    <string name="name_too_long">To ime je predolgo</string>
+    <string name="working">Počakaj …</string>
+    <string name="try_again">Poskusi znova</string>
+    <string name="choose_folder">Izberi mapo</string>
+    <string name="app_settings">Nastavitve</string>
+
+    <!-- List -->
+    <string name="empty_title">Posnetkov še ni</string>
+    <string name="empty_text">Za začetek pritisni mikrofon.</string>
+    <string name="empty_folder">Ta mapa je prazna.</string>
+    <string name="being_recorded">Se pravkar snema</string>
+    <string name="playing">Se predvaja</string>
+    <string name="folder">Mapa</string>
+    <string name="sort_by">Razvrsti po</string>
+    <string name="sort_date">Datum (najprej najnovejši)</string>
+    <string name="sort_name">Ime (A–Ž)</string>
+    <string name="sort_length">Dolžina (najprej najdaljši)</string>
+    <string name="search">Išči</string>
+    <string name="search_in">Išči v »%1$s«</string>
+    <string name="end_search">Končaj iskanje</string>
+    <string name="searching">Iskanje …</string>
+    <string name="nothing_found">Ni zadetkov</string>
+    <string name="pick">Izberi</string>
+    <string name="picked">Izbrano: %1$d</string>
+    <string name="pick_all">Izberi vse</string>
+    <string name="end_picking">Končaj izbiranje</string>
+    <string name="new_folder">Nova mapa</string>
+    <string name="rename_folder">Preimenuj mapo</string>
+    <string name="delete_folder">Izbriši mapo</string>
+    <string name="folder_deleted">Mapa »%1$s« je izbrisana</string>
+    <string name="folder_gone">Te mape ni več</string>
+    <string name="recording_gone">Tega posnetka ni več</string>
+    <string name="list_no_storage">clearrec potrebuje dostop do shrambe, da lahko prikaže in shrani posnetke.</string>
+    <string name="allow_access">Dovoli dostop</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Posnetek je shranjen</string>
+    <string name="recording_saved_text">Zdaj ga lahko poimenuješ.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Zapri</string>
+
+    <!-- Player -->
+    <string name="play">Predvajaj</string>
+    <string name="skip_back">10 sekund nazaj</string>
+    <string name="skip_forward">10 sekund naprej</string>
+    <string name="skip_back_short">−10 s</string>
+    <string name="skip_forward_short">+10 s</string>
+    <string name="position">Položaj</string>
+    <string name="position_of">%1$s, skupaj %2$s</string>
+    <string name="no_playback_while_recording">Med snemanjem ne moreš ničesar predvajati.</string>
+    <string name="rename_recording">Preimenuj posnetek</string>
+    <string name="move_to">Premakni v</string>
+    <string name="move_here">Premakni sem</string>
+    <string name="folder_up">Gor v »%1$s«</string>
+    <string name="no_subfolders">Tukaj ni drugih map.</string>
+    <string name="moved_to">Premaknjeno v »%1$s«</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d posnetek premaknjen v »%2$s«</item>
+        <item quantity="two">%1$d posnetka premaknjena v »%2$s«</item>
+        <item quantity="few">%1$d posnetki premaknjeni v »%2$s«</item>
+        <item quantity="other">%1$d posnetkov premaknjenih v »%2$s«</item>
+    </plurals>
+    <string name="moved_to_trash">Premaknjeno v koš</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d posnetek premaknjen v koš</item>
+        <item quantity="two">%1$d posnetka premaknjena v koš</item>
+        <item quantity="few">%1$d posnetki premaknjeni v koš</item>
+        <item quantity="other">%1$d posnetkov premaknjenih v koš</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">Obreži</string>
+    <string name="trim_start">Začetek</string>
+    <string name="trim_end">Konec</string>
+    <string name="trim_length">Izbor: %1$s</string>
+    <string name="trim_step_earlier">−%1$s s</string>
+    <string name="trim_step_later">+%1$s s</string>
+    <string name="trim_earlier">%1$s, prej: %2$s</string>
+    <string name="trim_later">%1$s, pozneje: %2$s</string>
+    <string name="trim_preview">Predvajaj izbor</string>
+    <string name="trim_save_title">Shrani izbor</string>
+    <string name="trim_copy">Shrani kot kopijo</string>
+    <string name="trim_copy_text">Če shraniš kopijo, izvirnik ostane, kakršen je.</string>
+    <string name="trim_replace">Zamenjaj izvirnik</string>
+    <string name="trim_replace_text">Če ga zamenjaš, je izvirnik trajno izgubljen. Ne premakne se v koš.</string>
+    <string name="trimmed_mark">obrezano</string>
+    <string name="trimmed_copy_saved">Shranjeno kot »%1$s«</string>
+    <string name="trimmed">Izvirnik je zamenjan</string>
+    <string name="saving_percent">Shranjevanje … %1$d\u00a0%%</string>
+    <string name="recording_changed">Ta posnetek se je spremenil. Znova nastavi izbor.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">Izvirnik (WAV)</string>
+    <string name="share_small">Majhen (M4A)</string>
+    <string name="share_small_text">precej manjši, primeren za govor</string>
+    <string name="shrinking_percent">Zmanjševanje … %1$d\u00a0%%</string>
+    <string name="not_shared">Ni deljeno</string>
+    <string name="too_many_to_share">Preveč naenkrat. Deliš lahko največ %1$d posnetkov.</string>
+    <string name="share_menu_failed">Android ni mogel odpreti menija za deljenje. Poskusi znova, pri veliko posnetkih pa jih deli manj naenkrat.</string>
+    <string name="not_shrunk">clearrec ne more zmanjšati posnetka »%1$s«. Nič ni bilo deljeno. Namesto tega deli izvirnik.</string>
+
+    <!-- Trash -->
+    <string name="trash">Koš</string>
+    <string name="trash_empty">Koš je prazen.</string>
+    <string name="trash_hint">Posnetki se po 30 dneh trajno izbrišejo.</string>
+    <plurals name="days_left">
+        <item quantity="one">še %1$d dan</item>
+        <item quantity="two">še %1$d dneva</item>
+        <item quantity="few">še %1$d dnevi</item>
+        <item quantity="other">še %1$d dni</item>
+    </plurals>
+    <string name="days_left_none">Kmalu bo izbrisano</string>
+    <string name="restore_named">Obnovi »%1$s«</string>
+    <string name="restored_to">Obnovljeno v »%1$s«</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d posnetek obnovljen</item>
+        <item quantity="two">%1$d posnetka obnovljena</item>
+        <item quantity="few">%1$d posnetki obnovljeni</item>
+        <item quantity="other">%1$d posnetkov obnovljenih</item>
+    </plurals>
+    <string name="delete_forever">Trajno izbriši</string>
+    <string name="delete_forever_named">Trajno izbriši »%1$s«</string>
+    <string name="delete_forever_title">Želiš trajno izbrisati?</string>
+    <string name="delete_forever_text">Posnetek »%1$s« bo trajno izbrisan. Tega ni mogoče razveljaviti.</string>
+    <string name="empty_trash">Izprazni koš</string>
+    <string name="empty_trash_title">Želiš izprazniti koš?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d posnetek bo trajno izbrisan. Tega ni mogoče razveljaviti.</item>
+        <item quantity="two">%1$d posnetka bosta trajno izbrisana. Tega ni mogoče razveljaviti.</item>
+        <item quantity="few">%1$d posnetki bodo trajno izbrisani. Tega ni mogoče razveljaviti.</item>
+        <item quantity="other">%1$d posnetkov bo trajno izbrisanih. Tega ni mogoče razveljaviti.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Mesto shranjevanja</string>
+    <string name="storage_location_text">Posnetki in mape so shranjeni tukaj: »%1$s«.\n\nČe izbereš drugo mapo, obstoječi posnetki ostanejo, kjer so.</string>
+    <string name="chosen_folder">izbrana mapa</string>
+    <string name="storage_location_unreachable">Izbrana mapa »%1$s« trenutno ni dosegljiva, na primer ker pomnilniška kartica ni vstavljena. Dokler ne bo spet na voljo, clearrec uporablja privzeto mapo.</string>
+    <string name="use_default_folder">Uporabi privzeto mapo</string>
+    <string name="not_while_recording">Ne med snemanjem</string>
+    <string name="location_locked">Med snemanjem ne moreš spremeniti mesta shranjevanja.</string>
+    <string name="location_locked_by_trim">Med shranjevanjem obrezanega posnetka ne moreš spremeniti mesta shranjevanja.</string>
+    <string name="leave_trim">Obrezovanje v trenutni mapi še ni končano. Vsaj enega obrezanega posnetka clearrec tam trenutno ne najde ali ga ne more dokončati. Mesto shranjevanja je najbolje spremeniti pozneje. Če ga spremeniš zdaj, bo clearrec še naprej poskušal v stari mapi.</string>
+    <string name="trim_blocks_folder">Obrezovanje v tej mapi še ni končano. Vsaj enega obrezanega posnetka clearrec tam trenutno ne najde ali ga ne more dokončati. Mapa ostane, kakršna je, da se nič ne izgubi. clearrec poskusi znova ob vsakem odprtju.</string>
+    <string name="give_up_trim">Opusti obrezovanje …</string>
+    <string name="give_up_trim_title">Želiš opustiti obrezovanje?</string>
+    <string name="give_up_trim_text">To velja za vse posnetke v tej mapi in njenih podmapah, ki še niso do konca obrezani. Njihovi izvirniki so morda že izbrisani. Če obrezovanje opustiš, clearrec ne bo več iskal obrezane različice in posnetek je lahko trajno izgubljen. clearrec zdaj ne izbriše nobene datoteke.</string>
+    <string name="give_up">Opusti</string>
+    <string name="trim_given_up">Obrezovanje je opuščeno. Zdaj lahko spremeniš mapo.</string>
+    <string name="change_anyway">Vseeno spremeni</string>
+    <string name="no_folder_picker">V tej napravi ni aplikacije za izbiranje map.</string>
+    <string name="folder_refused_title">Mape ni mogoče uporabiti</string>
+    <string name="folder_refused">clearrec ne dobi trajnega dostopa do te mape. Izberi drugo.</string>
+    <string name="location_unreachable_title">Mapa ni dosegljiva</string>
+    <string name="location_unreachable">Izbrane mape trenutno ni, na primer ker pomnilniška kartica ni vstavljena. Dokler ne bo spet na voljo, clearrec uporablja privzeto mapo. Posnetki, ki jih narediš v tem času, ostanejo tam.</string>
+    <string name="location_lost_title">Ni več dostopa do tvoje mape</string>
+    <string name="location_lost">Android je preklical dostop do izbrane mape. clearrec zdaj uporablja privzeto mapo. Posnetki, ki jih narediš v tem času, ostanejo tam. Če želiš spet uporabljati svojo mapo, jo znova izberi.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Mikrofon ni dovoljen</string>
+    <string name="no_microphone">Brez mikrofona clearrec ne more snemati. Dovoliš ga lahko v nastavitvah pod »Dovoljenja«.</string>
+    <string name="no_storage_title">Shramba ni dovoljena</string>
+    <string name="no_storage">Brez dostopa do shrambe clearrec ne more shraniti ali prikazati posnetkov. Dovoliš ga lahko v nastavitvah pod »Dovoljenja«.</string>
+    <string name="old_hidden_title">Starejši posnetki ostanejo skriti</string>
+    <string name="old_hidden">Morda obstajajo posnetki iz prejšnje namestitve. Če jih želiš videti, v nastavitvah pod »Dovoljenja« dovoli dostop do glasbe in zvoka.</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">Ni uspelo</string>
+    <string name="some_failed_title">Ni uspelo vse</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">Ni uspelo pri %1$d od %2$d posnetkov. Zadnje sporočilo:</string>
+    <string name="not_renamed">Posnetek ohrani svoje ime</string>
+    <string name="storage_no_access">clearrec tega ne sme spremeniti, verjetno ker izvira iz prejšnje namestitve. Enkrat izberi mapo s svojimi posnetki, potem bo delovalo.</string>
+    <string name="storage_not_found">Tega ni več. Morda je to druga aplikacija premaknila, preimenovala ali izbrisala.</string>
+    <string name="storage_location_gone">Mesto shranjevanja trenutno ni dosegljivo ali pa se je pravkar spremenilo. Če je na pomnilniški kartici, preveri, ali je kartica vstavljena. Nato poskusi znova.</string>
+    <string name="storage_in_use">To se pravkar snema. Najprej ustavi snemanje.</string>
+    <string name="storage_changed">Posnetek se je medtem spremenil. Znova si ga oglej in nato poskusi še enkrat.</string>
+    <string name="storage_cannot_rename">V tej mapi ni mogoče obrezovati posnetkov, ker aplikacija, ki ji mapa pripada, ne more preimenovati datotek. Nič ni bilo spremenjeno.</string>
+    <string name="trim_unfinished_title">Obrezovanje še ni končano</string>
+    <string name="trim_unfinished">Obrezani posnetek je shranjen, vendar še ni dobil svojega imena, zato ga ni na seznamu. clearrec poskusi znova ob vsakem odprtju.</string>
+    <string name="storage_full">Shramba je polna. Sprosti nekaj prostora in poskusi znova.</string>
+    <string name="storage_failed">Nekaj je šlo narobe. Poskusi znova.</string>
+    <string name="folder_not_empty_title">Mapa ni prazna</string>
+    <string name="folder_not_empty">Najprej premakni ali izbriši, kar je v njej. V njej so lahko tudi datoteke, ki jih clearrec ne prikaže.</string>
+    <string name="recording_ended">Snemanje se je predčasno končalo</string>
+    <string name="recording_not_possible">Snemanje ni mogoče</string>
+    <string name="recording_mic_busy">Mikrofon ni na voljo. Morda ga uporablja druga aplikacija. Če je bilo kaj posneto, je na seznamu.</string>
+    <string name="recording_storage_full">Shramba je polna. Če je bilo kaj posneto, je na seznamu.</string>
+    <string name="recording_storage_gone">Posnetka ni bilo na njegovem mestu. Morda je bil premaknjen ali preimenovan ali pa pomnilniška kartica ni vstavljena. Če je bilo kaj posneto, posnetek poišči tam.</string>
+    <string name="recording_unreachable">Izbrana mapa trenutno ni dosegljiva, na primer ker pomnilniška kartica ni vstavljena. Če je bilo kaj posneto, ostane shranjeno tam. Ko bo mapa spet na voljo, bo posnetek na seznamu, kjer ga lahko poimenuješ.</string>
+    <string name="recording_not_allowed">Aplikaciji clearrec manjka dovoljenje. V nastavitvah pod »Dovoljenja« preveri, ali sme uporabljati mikrofon in, do Androida 10, tudi shrambo.</string>
+    <string name="recording_failed">Nekaj je šlo narobe. Če je bilo kaj posneto, je na seznamu.</string>
+    <string name="not_playable">Ni mogoče predvajati</string>
+    <string name="playback_missing">Posnetka »%1$s« ni več. Morda ga je druga aplikacija premaknila, preimenovala ali izbrisala.</string>
+    <string name="playback_unreadable">Posnetka »%1$s« trenutno ni mogoče prebrati. Če je na pomnilniški kartici, preveri, ali je kartica vstavljena.</string>
+    <string name="playback_unplayable">Posnetek »%1$s« je poškodovan ali v obliki zapisa, ki je Android ne more predvajati.</string>
+    <string name="rescued_title">Prekinjeni posnetek je shranjen</string>
+    <string name="rescued_one">Snemanje posnetka »%1$s« se je nepričakovano končalo. Posnetek je na seznamu, do malo pred tem trenutkom.</string>
+    <string name="rescued_many">Snemanje teh posnetkov se je nepričakovano končalo. Posnetki so na seznamu, do malo pred tem trenutkom:\n\n%1$s</string>
+    <string name="rescued_by_system">Android je med snemanjem zaprl aplikacijo. Da se to ne ponovi, odpri nastavitve, se dotakni možnosti »Baterija« in izberi »Neomejeno«. Imena se glede na telefon nekoliko razlikujejo.</string>
+    <string name="not_trimmed_title">Obrezovanje je bilo prekinjeno</string>
+    <string name="not_trimmed_one">Posnetek »%1$s« ni bil obrezan. clearrec ni zamenjal izvirnika.</string>
+    <string name="not_trimmed_many">Ti posnetki niso bili obrezani. clearrec ni zamenjal izvirnikov:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Varnostno kopiranje in obnovitev</string>
+    <string name="backup_file">Datoteka varnostne kopije</string>
+    <string name="backup_file_text">Datoteka ZIP z vsemi posnetki in mapami. Kam jo shraniš, izbereš ti. Obnovitev doda samo to, kar manjka. Obstoječi posnetki ostanejo, kakršni so.</string>
+    <string name="export">Ustvari varnostno kopijo</string>
+    <string name="import_backup">Obnovi iz datoteke</string>
+    <string name="cloud">Oblak</string>
+    <string name="cloud_text">Shrani tvoje posnetke kot datoteke WAV v tvoj oblak, v mapo »clearrec«. Tja gredo neposredno. Kar izbrišeš v aplikaciji, ostane v oblaku.</string>
+    <string name="connect_to">Vzpostavi povezavo: %1$s</string>
+    <string name="koofr_access">Koofr nima dovoljenj za posamezne mape, zato zahteva dostop do vseh datotek. clearrec uporablja samo mapo »clearrec«.</string>
+    <string name="connected_to">Povezano: %1$s</string>
+    <string name="last_backup">Zadnja popolna varnostna kopija: %1$s</string>
+    <string name="never_backed_up">Popolne varnostne kopije še ni</string>
+    <string name="back_up_now">Varnostno kopiraj zdaj</string>
+    <string name="restore_from_cloud">Obnovi iz oblaka</string>
+    <string name="automatic_backup">Varnostno kopiraj vsak dan</string>
+    <string name="wifi_only">Dnevno kopiranje samo prek Wi-Fi-ja</string>
+    <string name="disconnect">Prekini povezavo</string>
+    <string name="sign_in_again">Znova se prijavi</string>
+    <string name="google_backup">Varnostna kopija Google</string>
+    <string name="google_backup_text">Android shrani nastavitve aplikacije v tvoj Google Račun. Posnetki niso vključeni, ker so za to preveliki. Varnostno kopiranje mora biti vklopljeno tudi v nastavitvah telefona.</string>
+    <string name="channel_backup">Varnostno kopiranje in obnovitev</string>
+    <string name="exporting">Ustvarjanje varnostne kopije …</string>
+    <string name="uploading">Varnostno kopiranje posnetkov …</string>
+    <string name="restoring">Obnavljanje posnetkov …</string>
+    <string name="progress_percent">%1$d\u00a0%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">%1$d posnetek varnostno kopiran</item>
+        <item quantity="two">%1$d posnetka varnostno kopirana</item>
+        <item quantity="few">%1$d posnetki varnostno kopirani</item>
+        <item quantity="other">%1$d posnetkov varnostno kopiranih</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Končano, vendar %1$d posnetek manjka</item>
+        <item quantity="two">Končano, vendar %1$d posnetka manjkata</item>
+        <item quantity="few">Končano, vendar %1$d posnetki manjkajo</item>
+        <item quantity="other">Končano, vendar %1$d posnetkov manjka</item>
+    </plurals>
+    <string name="all_backed_up">Vse je že varnostno kopirano</string>
+    <string name="nothing_to_restore">Nič ne manjka, vse je že tukaj</string>
+    <string name="not_backed_up_title">Ni varnostno kopirano</string>
+    <string name="backup_failed_title">Varnostna kopija ni popolna</string>
+    <string name="restore_failed_title">Ni obnovljeno vse</string>
+    <string name="backup_file_problem">Izbrane datoteke ni mogoče prebrati ali zapisati. Izberi drugo mesto in poskusi znova.</string>
+    <string name="backup_not_empty">Datoteka s tem imenom že obstaja. Ostane, kakršna je. Za novo varnostno kopijo izberi drugo ime.</string>
+    <string name="backup_unreadable">Ta datoteka ni varnostna kopija aplikacije clearrec ali pa je poškodovana. Kar je že obnovljeno, je na seznamu.</string>
+    <string name="backup_newer">Ta varnostna kopija je iz novejše različice aplikacije clearrec. Najprej posodobi aplikacijo.</string>
+    <string name="backup_nothing">Posnetkov za varnostno kopiranje še ni.</string>
+    <string name="cloud_signed_out">Oblak ne sprejema več tvoje prijave. Znova se prijavi pod »Varnostno kopiranje in obnovitev«.</string>
+    <string name="cloud_offline">Oblak ni dosegljiv. Preveri internetno povezavo in poskusi znova.</string>
+    <string name="cloud_full">V tvojem oblaku ni več prostora. Sprosti nekaj prostora in poskusi znova.</string>
+    <string name="cloud_failed">Oblak je sporočil napako. Poskusi znova pozneje.</string>
+    <string name="not_connected_title">Ni povezano</string>
+    <string name="not_connected">Prijava ni uspela. Poskusi znova.</string>
+    <string name="no_file_picker">V tej napravi ni aplikacije za izbiranje datotek.</string>
+    <string name="no_browser">clearrec za prijavo potrebuje brskalnik, v tej napravi pa ga ni.</string>
+</resources>

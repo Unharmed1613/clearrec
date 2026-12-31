@@ -353,7 +353,7 @@ fun NoticeDialog(notice: Notice, recording: Boolean, onAction: (NoticeAction) ->
             Scrolling {
                 Text(
                     if (message.args.isEmpty()) stringResource(message.text)
-                    else stringResource(message.text, *message.args.toTypedArray()),
+                    else stringResource(message.text, *message.args.map { if (it is String) shownName(it) else it }.toTypedArray()),
                 )
                 message.reason?.let { Text(stringResource(it)) }
             }

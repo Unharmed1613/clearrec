@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the shared info page (01 Vorlagen/clear-design/infoseite). Change it there. -->
+<resources>
+    <string name="info_page_title">जानकारी</string>
+    <string name="info_page_back">वापस जाएं</string>
+    <string name="info_page_language">hi</string>
+    <string name="info_page_version">वर्शन %1$s</string>
+    <string name="info_page_developed_by">डेवलपर: Timo Genzen</string>
+    <string name="info_page_feedback">सुझाव भेजें</string>
+    <string name="info_page_help">सहायता</string>
+    <string name="info_page_changelog">बदलावों की सूची</string>
+    <string name="info_page_recommend">दूसरों को ऐप का सुझाव दें</string>
+    <string name="info_page_website">वेबसाइट</string>
+    <string name="info_page_legal">कानूनी जानकारी</string>
+    <string name="info_page_privacy">निजता नीति</string>
+    <string name="info_page_imprint">प्रकाशक की जानकारी</string>
+    <string name="info_page_terms">उपयोग की शर्तें</string>
+    <string name="info_page_license">लाइसेंस</string>
+    <string name="info_page_license_text">सोर्स कोड देखा और जाँचा जा सकता है। कोड के किसी भी दूसरे इस्तेमाल के लिए लिखित अनुमति ज़रूरी है।</string>
+    <string name="info_page_source">GitHub पर सोर्स कोड</string>
+    <string name="info_page_libraries">इस्तेमाल की गई लाइब्रेरी</string>
+    <string name="info_page_license_texts">लाइसेंस के टेक्स्ट</string>
+</resources>

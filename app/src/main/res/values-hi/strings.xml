@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Recording, also in the notification -->
+    <string name="starting">शुरू हो रहा है…</string>
+    <string name="recording">रिकॉर्ड हो रहा है</string>
+    <string name="paused">पॉज़ है</string>
+    <string name="paused_at">%1$s पर पॉज़ है</string>
+    <string name="paused_by_call">कॉल की वजह से पॉज़ है</string>
+    <string name="paused_by_call_at">कॉल की वजह से %1$s पर पॉज़ है</string>
+    <string name="saving">सेव हो रहा है…</string>
+    <string name="silenced">अभी आवाज़ नहीं मिल रही: कोई दूसरा ऐप या कॉल माइक्रोफ़ोन का इस्तेमाल कर रहा है या माइक्रोफ़ोन का ऐक्सेस बंद है।</string>
+    <string name="silenced_short">माइक्रोफ़ोन म्यूट है</string>
+    <string name="quiet">कोई आवाज़ नहीं आ रही। क्या माइक्रोफ़ोन ढका हुआ है या कोई हेडसेट कनेक्ट है?</string>
+    <string name="quiet_short">कोई आवाज़ नहीं</string>
+    <string name="action_record">रिकॉर्ड करें</string>
+    <string name="action_pause">पॉज़ करें</string>
+    <string name="action_resume">जारी रखें</string>
+    <string name="action_stop">बंद करें</string>
+    <string name="channel_recording">चल रही रिकॉर्डिंग</string>
+    <string name="recording_time">रिकॉर्डिंग का समय</string>
+    <string name="level">लेवल</string>
+    <string name="open_recording">चल रही रिकॉर्डिंग खोलें</string>
+    <string name="nothing_recorded">कुछ भी रिकॉर्ड नहीं हुआ</string>
+
+    <!-- General -->
+    <string name="back">वापस जाएं</string>
+    <string name="menu">मेन्यू</string>
+    <string name="ok">ठीक है</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="save">सेव करें</string>
+    <string name="skip">छोड़ें</string>
+    <string name="rename">नाम बदलें</string>
+    <string name="move">ले जाएं</string>
+    <string name="share">शेयर करें</string>
+    <string name="delete">मिटाएं</string>
+    <string name="undo">पहले जैसा करें</string>
+    <string name="create">बनाएं</string>
+    <string name="name">नाम</string>
+    <string name="name_invalid">कृपया अक्षर या अंक डालें</string>
+    <string name="name_too_long">यह नाम बहुत लंबा है</string>
+    <string name="working">कृपया इंतज़ार करें…</string>
+    <string name="try_again">फिर से कोशिश करें</string>
+    <string name="choose_folder">फ़ोल्डर चुनें</string>
+    <string name="app_settings">सेटिंग</string>
+
+    <!-- List -->
+    <string name="empty_title">अभी कोई रिकॉर्डिंग नहीं है</string>
+    <string name="empty_text">शुरू करने के लिए माइक्रोफ़ोन दबाएं।</string>
+    <string name="empty_folder">यह फ़ोल्डर खाली है।</string>
+    <string name="being_recorded">अभी रिकॉर्ड हो रहा है</string>
+    <string name="playing">चल रहा है</string>
+    <string name="folder">फ़ोल्डर</string>
+    <string name="sort_by">इसके हिसाब से क्रम में लगाएं</string>
+    <string name="sort_date">तारीख (सबसे नई पहले)</string>
+    <string name="sort_name">नाम (A–Z)</string>
+    <string name="sort_length">अवधि (सबसे लंबी पहले)</string>
+    <string name="search">खोजें</string>
+    <string name="search_in">“%1$s” में खोजें</string>
+    <string name="end_search">खोज बंद करें</string>
+    <string name="searching">खोजा जा रहा है…</string>
+    <string name="nothing_found">कुछ नहीं मिला</string>
+    <string name="pick">चुनें</string>
+    <string name="picked">%1$d को चुना गया</string>
+    <string name="pick_all">सभी चुनें</string>
+    <string name="end_picking">चुनना बंद करें</string>
+    <string name="new_folder">नया फ़ोल्डर</string>
+    <string name="rename_folder">फ़ोल्डर का नाम बदलें</string>
+    <string name="delete_folder">फ़ोल्डर मिटाएं</string>
+    <string name="folder_deleted">फ़ोल्डर “%1$s” मिटाया गया</string>
+    <string name="folder_gone">यह फ़ोल्डर अब मौजूद नहीं है</string>
+    <string name="recording_gone">यह रिकॉर्डिंग अब मौजूद नहीं है</string>
+    <string name="list_no_storage">रिकॉर्डिंग दिखाने और सेव करने के लिए clearrec को स्टोरेज का ऐक्सेस चाहिए।</string>
+    <string name="allow_access">ऐक्सेस दें</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">रिकॉर्डिंग सेव हो गई</string>
+    <string name="recording_saved_text">अब आप इसे नाम दे सकते हैं।</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">बंद करें</string>
+
+    <!-- Player -->
+    <string name="play">चलाएं</string>
+    <string name="skip_back">10 सेकंड पीछे</string>
+    <string name="skip_forward">10 सेकंड आगे</string>
+    <string name="skip_back_short">−10 से॰</string>
+    <string name="skip_forward_short">+10 से॰</string>
+    <string name="position">जगह</string>
+    <string name="position_of">%2$s में से %1$s</string>
+    <string name="no_playback_while_recording">रिकॉर्डिंग चलते समय आप कुछ नहीं चला सकते।</string>
+    <string name="rename_recording">रिकॉर्डिंग का नाम बदलें</string>
+    <string name="move_to">कहां ले जाएं</string>
+    <string name="move_here">यहां ले जाएं</string>
+    <string name="folder_up">ऊपर “%1$s” में जाएं</string>
+    <string name="no_subfolders">यहां और कोई फ़ोल्डर नहीं है।</string>
+    <string name="moved_to">“%1$s” में ले जाई गई</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d रिकॉर्डिंग “%2$s” में ले जाई गई</item>
+        <item quantity="other">%1$d रिकॉर्डिंग “%2$s” में ले जाई गईं</item>
+    </plurals>
+    <string name="moved_to_trash">ट्रैश में डाली गई</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d रिकॉर्डिंग ट्रैश में डाली गई</item>
+        <item quantity="other">%1$d रिकॉर्डिंग ट्रैश में डाली गईं</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">ट्रिम करें</string>
+    <string name="trim_start">शुरुआत</string>
+    <string name="trim_end">अंत</string>
+    <string name="trim_length">चुना हुआ हिस्सा: %1$s</string>
+    <string name="trim_step_earlier">−%1$s से॰</string>
+    <string name="trim_step_later">+%1$s से॰</string>
+    <string name="trim_earlier">%1$s: %2$s पहले</string>
+    <string name="trim_later">%1$s: %2$s बाद</string>
+    <string name="trim_preview">चुना हुआ हिस्सा चलाएं</string>
+    <string name="trim_save_title">चुना हुआ हिस्सा सेव करें</string>
+    <string name="trim_copy">कॉपी के तौर पर सेव करें</string>
+    <string name="trim_copy_text">कॉपी सेव करने पर ओरिजनल वैसी ही रहती है।</string>
+    <string name="trim_replace">ओरिजनल को बदलें</string>
+    <string name="trim_replace_text">बदलने पर ओरिजनल हमेशा के लिए चली जाएगी। वह ट्रैश में नहीं जाती।</string>
+    <string name="trimmed_mark">ट्रिम की गई</string>
+    <string name="trimmed_copy_saved">“%1$s” नाम से सेव हुई</string>
+    <string name="trimmed">ओरिजनल बदल दी गई</string>
+    <string name="saving_percent">सेव हो रहा है… %1$d%%</string>
+    <string name="recording_changed">यह रिकॉर्डिंग बदल गई है। कृपया हिस्सा फिर से चुनें।</string>
+
+    <!-- Sharing -->
+    <string name="share_original">ओरिजनल (WAV)</string>
+    <string name="share_small">छोटी (M4A)</string>
+    <string name="share_small_text">बहुत छोटी, बोली हुई आवाज़ के लिए सही</string>
+    <string name="shrinking_percent">छोटी की जा रही है… %1$d%%</string>
+    <string name="not_shared">शेयर नहीं हुआ</string>
+    <string name="too_many_to_share">एक बार में बहुत ज़्यादा हैं। कृपया ज़्यादा से ज़्यादा %1$d रिकॉर्डिंग शेयर करें।</string>
+    <string name="share_menu_failed">Android शेयर करने का मेन्यू नहीं खोल सका। कृपया फिर से कोशिश करें और बहुत सारी रिकॉर्डिंग हों, तो एक बार में कम शेयर करें।</string>
+    <string name="not_shrunk">clearrec “%1$s” को छोटा नहीं कर सकता। कुछ भी शेयर नहीं हुआ। कृपया इसकी जगह ओरिजनल शेयर करें।</string>
+
+    <!-- Trash -->
+    <string name="trash">ट्रैश</string>
+    <string name="trash_empty">ट्रैश खाली है।</string>
+    <string name="trash_hint">30 दिन बाद रिकॉर्डिंग हमेशा के लिए मिटा दी जाती हैं।</string>
+    <plurals name="days_left">
+        <item quantity="one">%1$d दिन बाकी</item>
+        <item quantity="other">%1$d दिन बाकी</item>
+    </plurals>
+    <string name="days_left_none">जल्द मिटा दी जाएगी</string>
+    <string name="restore_named">“%1$s” को वापस लाएं</string>
+    <string name="restored_to">“%1$s” में वापस लाई गई</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d रिकॉर्डिंग वापस लाई गई</item>
+        <item quantity="other">%1$d रिकॉर्डिंग वापस लाई गईं</item>
+    </plurals>
+    <string name="delete_forever">हमेशा के लिए मिटाएं</string>
+    <string name="delete_forever_named">“%1$s” को हमेशा के लिए मिटाएं</string>
+    <string name="delete_forever_title">हमेशा के लिए मिटाएं?</string>
+    <string name="delete_forever_text">“%1$s” को हमेशा के लिए मिटा दिया जाएगा। इसे पहले जैसा नहीं किया जा सकता।</string>
+    <string name="empty_trash">ट्रैश खाली करें</string>
+    <string name="empty_trash_title">ट्रैश खाली करें?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d रिकॉर्डिंग हमेशा के लिए मिटा दी जाएगी। इसे पहले जैसा नहीं किया जा सकता।</item>
+        <item quantity="other">%1$d रिकॉर्डिंग हमेशा के लिए मिटा दी जाएंगी। इसे पहले जैसा नहीं किया जा सकता।</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">सेव करने की जगह</string>
+    <string name="storage_location_text">रिकॉर्डिंग और फ़ोल्डर यहां सेव होते हैं: “%1$s”।\n\nअगर आप कोई दूसरा फ़ोल्डर चुनते हैं, तो मौजूदा रिकॉर्डिंग जहां हैं वहीं रहती हैं।</string>
+    <string name="chosen_folder">आपका चुना हुआ फ़ोल्डर</string>
+    <string name="storage_location_unreachable">आपका चुना हुआ फ़ोल्डर “%1$s” अभी नहीं मिल रहा, जैसे कि मेमोरी कार्ड निकला होने की वजह से। उसके वापस आने तक clearrec डिफ़ॉल्ट फ़ोल्डर का इस्तेमाल करता है।</string>
+    <string name="use_default_folder">डिफ़ॉल्ट फ़ोल्डर इस्तेमाल करें</string>
+    <string name="not_while_recording">रिकॉर्डिंग के दौरान नहीं</string>
+    <string name="location_locked">रिकॉर्डिंग चलते समय आप सेव करने की जगह नहीं बदल सकते।</string>
+    <string name="location_locked_by_trim">ट्रिम की गई रिकॉर्डिंग सेव होते समय आप सेव करने की जगह नहीं बदल सकते।</string>
+    <string name="leave_trim">मौजूदा फ़ोल्डर में ट्रिम करना अभी पूरा नहीं हुआ है। ट्रिम की गई कम से कम एक रिकॉर्डिंग clearrec को वहां अभी नहीं मिल रही या वह उसे पूरा नहीं कर पा रहा। जगह बाद में बदलना सबसे अच्छा है। अगर आप अभी बदलते हैं, तो clearrec पुराने फ़ोल्डर में कोशिश करता रहेगा।</string>
+    <string name="trim_blocks_folder">इस फ़ोल्डर में ट्रिम करना अभी पूरा नहीं हुआ है। ट्रिम की गई कम से कम एक रिकॉर्डिंग clearrec को वहां अभी नहीं मिल रही या वह उसे पूरा नहीं कर पा रहा। फ़ोल्डर वैसा ही रहता है, ताकि कुछ खो न जाए। ऐप खोलने पर clearrec हर बार फिर से कोशिश करता है।</string>
+    <string name="give_up_trim">ट्रिम करना छोड़ें…</string>
+    <string name="give_up_trim_title">ट्रिम करना छोड़ें?</string>
+    <string name="give_up_trim_text">यह इस फ़ोल्डर और इसके सबफ़ोल्डर की हर उस रिकॉर्डिंग के बारे में है जिसे ट्रिम करना पूरा नहीं हुआ है। हो सकता है कि उसकी ओरिजनल पहले ही मिटाई जा चुकी हो। अगर आप इसे छोड़ते हैं, तो clearrec ट्रिम किया गया वर्शन फिर नहीं खोजेगा और रिकॉर्डिंग हमेशा के लिए खो सकती है। clearrec अभी कोई फ़ाइल नहीं मिटाता।</string>
+    <string name="give_up">छोड़ें</string>
+    <string name="trim_given_up">ट्रिम करना छोड़ दिया गया। अब आप फ़ोल्डर बदल सकते हैं।</string>
+    <string name="change_anyway">फिर भी बदलें</string>
+    <string name="no_folder_picker">इस डिवाइस पर फ़ोल्डर चुनने के लिए कोई ऐप नहीं है।</string>
+    <string name="folder_refused_title">फ़ोल्डर इस्तेमाल नहीं हो सकता</string>
+    <string name="folder_refused">clearrec को इस फ़ोल्डर का स्थायी ऐक्सेस नहीं मिल रहा। कृपया कोई दूसरा चुनें।</string>
+    <string name="location_unreachable_title">फ़ोल्डर नहीं मिल रहा</string>
+    <string name="location_unreachable">आपका चुना हुआ फ़ोल्डर अभी मौजूद नहीं है, जैसे कि मेमोरी कार्ड निकला होने की वजह से। उसके वापस आने तक clearrec डिफ़ॉल्ट फ़ोल्डर का इस्तेमाल करता है। इस बीच की गई रिकॉर्डिंग वहीं रहती हैं।</string>
+    <string name="location_lost_title">आपके फ़ोल्डर का ऐक्सेस नहीं रहा</string>
+    <string name="location_lost">Android ने आपके चुने हुए फ़ोल्डर का ऐक्सेस वापस ले लिया है। clearrec अब डिफ़ॉल्ट फ़ोल्डर का इस्तेमाल कर रहा है। इस बीच की गई रिकॉर्डिंग वहीं रहती हैं। अपना फ़ोल्डर फिर से इस्तेमाल करने के लिए उसे एक बार और चुनें।</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">माइक्रोफ़ोन की अनुमति नहीं है</string>
+    <string name="no_microphone">माइक्रोफ़ोन के बिना clearrec रिकॉर्ड नहीं कर सकता। आप सेटिंग में “अनुमतियां” में जाकर इसकी अनुमति दे सकते हैं।</string>
+    <string name="no_storage_title">स्टोरेज की अनुमति नहीं है</string>
+    <string name="no_storage">स्टोरेज के ऐक्सेस के बिना clearrec रिकॉर्डिंग सेव नहीं कर सकता और दिखा भी नहीं सकता। आप सेटिंग में “अनुमतियां” में जाकर इसकी अनुमति दे सकते हैं।</string>
+    <string name="old_hidden_title">पुरानी रिकॉर्डिंग छिपी रहेंगी</string>
+    <string name="old_hidden">हो सकता है कि पिछले इंस्टॉलेशन की रिकॉर्डिंग मौजूद हों। उन्हें देखने के लिए सेटिंग में “अनुमतियां” में जाकर संगीत और ऑडियो का ऐक्सेस दें।</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">यह नहीं हो पाया</string>
+    <string name="some_failed_title">सब कुछ नहीं हो पाया</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">%2$d में से %1$d रिकॉर्डिंग के लिए यह नहीं हो पाया। आखिरी मैसेज यह था:</string>
+    <string name="not_renamed">रिकॉर्डिंग का नाम नहीं बदला</string>
+    <string name="storage_no_access">clearrec इसे नहीं बदल सकता, शायद इसलिए कि यह पिछले इंस्टॉलेशन की है। अपनी रिकॉर्डिंग वाला फ़ोल्डर एक बार चुनें, फिर यह हो जाएगा।</string>
+    <string name="storage_not_found">यह अब मौजूद नहीं है। हो सकता है कि किसी दूसरे ऐप ने इसकी जगह या नाम बदल दिया हो या इसे मिटा दिया हो।</string>
+    <string name="storage_location_gone">सेव करने की जगह अभी नहीं मिल रही या वह अभी-अभी बदली है। अगर वह मेमोरी कार्ड पर है, तो देखें कि कार्ड लगा है या नहीं। इसके बाद फिर से कोशिश करें।</string>
+    <string name="storage_in_use">यह अभी रिकॉर्ड हो रही है। पहले रिकॉर्डिंग बंद करें।</string>
+    <string name="storage_changed">इस बीच रिकॉर्डिंग बदल गई है। इसे फिर से देखें और एक बार और कोशिश करें।</string>
+    <string name="storage_cannot_rename">इस फ़ोल्डर में रिकॉर्डिंग ट्रिम नहीं हो सकतीं, क्योंकि यह फ़ोल्डर जिस ऐप का है वह फ़ाइलों के नाम नहीं बदल सकता। कुछ भी नहीं बदला गया।</string>
+    <string name="trim_unfinished_title">ट्रिम करना अभी पूरा नहीं हुआ</string>
+    <string name="trim_unfinished">ट्रिम की गई रिकॉर्डिंग सेव है, लेकिन उसे अभी अपना नाम नहीं मिल पाया, इसलिए वह सूची में नहीं है। ऐप खोलने पर clearrec हर बार फिर से कोशिश करता है।</string>
+    <string name="storage_full">स्टोरेज भर गया है। थोड़ी जगह खाली करें और फिर से कोशिश करें।</string>
+    <string name="storage_failed">कोई गड़बड़ी हुई। कृपया फिर से कोशिश करें।</string>
+    <string name="folder_not_empty_title">फ़ोल्डर खाली नहीं है</string>
+    <string name="folder_not_empty">पहले इसमें मौजूद चीज़ें कहीं और ले जाएं या मिटाएं। इसमें ऐसी फ़ाइलें भी हो सकती हैं जिन्हें clearrec नहीं दिखाता।</string>
+    <string name="recording_ended">रिकॉर्डिंग समय से पहले खत्म हुई</string>
+    <string name="recording_not_possible">रिकॉर्डिंग नहीं हो सकती</string>
+    <string name="recording_mic_busy">माइक्रोफ़ोन उपलब्ध नहीं है। हो सकता है कि कोई दूसरा ऐप उसका इस्तेमाल कर रहा हो। अगर कुछ रिकॉर्ड हुआ है, तो वह सूची में है।</string>
+    <string name="recording_storage_full">स्टोरेज भर गया है। अगर कुछ रिकॉर्ड हुआ है, तो वह सूची में है।</string>
+    <string name="recording_storage_gone">रिकॉर्डिंग अपनी जगह पर नहीं मिली। हो सकता है कि उसकी जगह या नाम बदल दिया गया हो या मेमोरी कार्ड निकला हो। अगर कुछ रिकॉर्ड हुआ है, तो उसे वहां खोजें।</string>
+    <string name="recording_unreachable">आपका चुना हुआ फ़ोल्डर अभी नहीं मिल रहा, जैसे कि मेमोरी कार्ड निकला होने की वजह से। अगर कुछ रिकॉर्ड हुआ है, तो वह वहीं सुरक्षित है। फ़ोल्डर वापस आते ही वह आपको सूची में मिलेगा और आप उसे नाम दे सकेंगे।</string>
+    <string name="recording_not_allowed">clearrec के पास एक अनुमति नहीं है। सेटिंग में “अनुमतियां” में देखें कि उसे माइक्रोफ़ोन और Android 10 तक स्टोरेज के इस्तेमाल की अनुमति है या नहीं।</string>
+    <string name="recording_failed">कोई गड़बड़ी हुई। अगर कुछ रिकॉर्ड हुआ है, तो वह सूची में है।</string>
+    <string name="not_playable">चलाई नहीं जा सकती</string>
+    <string name="playback_missing">“%1$s” अब मौजूद नहीं है। हो सकता है कि किसी दूसरे ऐप ने इसकी जगह या नाम बदल दिया हो या इसे मिटा दिया हो।</string>
+    <string name="playback_unreadable">“%1$s” को अभी पढ़ा नहीं जा सकता। अगर यह मेमोरी कार्ड पर है, तो देखें कि कार्ड लगा है या नहीं।</string>
+    <string name="playback_unplayable">“%1$s” खराब है या ऐसे फ़ॉर्मैट में है जिसे Android नहीं चला सकता।</string>
+    <string name="rescued_title">बीच में रुकी रिकॉर्डिंग सेव हो गई</string>
+    <string name="rescued_one">रिकॉर्डिंग “%1$s” अचानक खत्म हो गई। उस पल से थोड़ा पहले तक की रिकॉर्डिंग सूची में है।</string>
+    <string name="rescued_many">ये रिकॉर्डिंग अचानक खत्म हो गईं। उस पल से थोड़ा पहले तक की रिकॉर्डिंग सूची में हैं:\n\n%1$s</string>
+    <string name="rescued_by_system">रिकॉर्डिंग के दौरान Android ने ऐप बंद कर दिया। ऐसा दोबारा न हो, इसके लिए सेटिंग खोलें, “बैटरी” पर टैप करें और “बैटरी के इस्तेमाल पर कोई पाबंदी नहीं” चुनें। अलग-अलग फ़ोन में ये नाम थोड़े अलग होते हैं।</string>
+    <string name="not_trimmed_title">ट्रिम करना बीच में रुक गया</string>
+    <string name="not_trimmed_one">रिकॉर्डिंग “%1$s” ट्रिम नहीं हुई। clearrec ने ओरिजनल को नहीं बदला है।</string>
+    <string name="not_trimmed_many">ये रिकॉर्डिंग ट्रिम नहीं हुईं। clearrec ने ओरिजनल को नहीं बदला है:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">बैकअप लें और रीस्टोर करें</string>
+    <string name="backup_file">बैकअप फ़ाइल</string>
+    <string name="backup_file_text">सभी रिकॉर्डिंग और फ़ोल्डर वाली एक ZIP फ़ाइल। वह कहां सेव हो, यह आप चुनते हैं। रीस्टोर करने पर सिर्फ़ वही जुड़ता है जो मौजूद नहीं है। मौजूदा रिकॉर्डिंग वैसी ही रहती हैं।</string>
+    <string name="export">बैकअप फ़ाइल बनाएं</string>
+    <string name="import_backup">फ़ाइल से रीस्टोर करें</string>
+    <string name="cloud">क्लाउड</string>
+    <string name="cloud_text">आपकी रिकॉर्डिंग को WAV फ़ाइलों के तौर पर आपके अपने क्लाउड में “clearrec” फ़ोल्डर में सेव करता है। वे सीधे वहीं जाती हैं। ऐप में जो आप मिटाते हैं, वह क्लाउड में बना रहता है।</string>
+    <string name="connect_to">%1$s से कनेक्ट करें</string>
+    <string name="koofr_access">Koofr में अलग-अलग फ़ोल्डर के लिए अनुमति नहीं होती, इसलिए वह सभी फ़ाइलों का ऐक्सेस मांगता है। clearrec सिर्फ़ “clearrec” फ़ोल्डर का इस्तेमाल करता है।</string>
+    <string name="connected_to">%1$s से कनेक्ट है</string>
+    <string name="last_backup">पिछला पूरा बैकअप: %1$s</string>
+    <string name="never_backed_up">अभी तक कोई पूरा बैकअप नहीं है</string>
+    <string name="back_up_now">अभी बैकअप लें</string>
+    <string name="restore_from_cloud">क्लाउड से रीस्टोर करें</string>
+    <string name="automatic_backup">हर दिन बैकअप लें</string>
+    <string name="wifi_only">रोज़ का बैकअप सिर्फ़ वाई-फ़ाई पर</string>
+    <string name="disconnect">डिसकनेक्ट करें</string>
+    <string name="sign_in_again">फिर से साइन इन करें</string>
+    <string name="google_backup">Google बैकअप</string>
+    <string name="google_backup_text">Android ऐप की सेटिंग आपके Google खाते में सेव करता है। इसमें रिकॉर्डिंग शामिल नहीं हैं, वे इसके लिए बहुत बड़ी हैं। आपके फ़ोन की सेटिंग में भी बैकअप चालू होना चाहिए।</string>
+    <string name="channel_backup">बैकअप लें और रीस्टोर करें</string>
+    <string name="exporting">बैकअप फ़ाइल बनाई जा रही है…</string>
+    <string name="uploading">रिकॉर्डिंग का बैकअप लिया जा रहा है…</string>
+    <string name="restoring">रिकॉर्डिंग रीस्टोर की जा रही हैं…</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">%1$d रिकॉर्डिंग का बैकअप लिया गया</item>
+        <item quantity="other">%1$d रिकॉर्डिंग का बैकअप लिया गया</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">पूरा हुआ, लेकिन %1$d रिकॉर्डिंग छूट गई</item>
+        <item quantity="other">पूरा हुआ, लेकिन %1$d रिकॉर्डिंग छूट गईं</item>
+    </plurals>
+    <string name="all_backed_up">सब कुछ का बैकअप पहले से है</string>
+    <string name="nothing_to_restore">कुछ भी कम नहीं है, सब कुछ पहले से यहां है</string>
+    <string name="not_backed_up_title">बैकअप नहीं लिया गया</string>
+    <string name="backup_failed_title">बैकअप पूरा नहीं हुआ</string>
+    <string name="restore_failed_title">सब कुछ रीस्टोर नहीं हुआ</string>
+    <string name="backup_file_problem">चुनी गई फ़ाइल को पढ़ा या लिखा नहीं जा सकता। कोई दूसरी जगह चुनें और फिर से कोशिश करें।</string>
+    <string name="backup_not_empty">इस नाम की फ़ाइल पहले से मौजूद है। वह वैसी ही रहती है। नए बैकअप के लिए कोई दूसरा नाम चुनें।</string>
+    <string name="backup_unreadable">यह फ़ाइल clearrec का बैकअप नहीं है या खराब है। जो पहले ही रीस्टोर हो चुका है, वह सूची में है।</string>
+    <string name="backup_newer">यह बैकअप clearrec के नए वर्शन से बनाया गया है। पहले ऐप अपडेट करें।</string>
+    <string name="backup_nothing">बैकअप लेने के लिए अभी कोई रिकॉर्डिंग नहीं है।</string>
+    <string name="cloud_signed_out">क्लाउड अब आपका साइन-इन स्वीकार नहीं कर रहा। “बैकअप लें और रीस्टोर करें” में जाकर फिर से साइन इन करें।</string>
+    <string name="cloud_offline">क्लाउड से कनेक्ट नहीं हो पा रहा। अपना इंटरनेट कनेक्शन देखें और फिर से कोशिश करें।</string>
+    <string name="cloud_full">आपके क्लाउड में जगह नहीं बची है। वहां थोड़ी जगह खाली करें और फिर से कोशिश करें।</string>
+    <string name="cloud_failed">क्लाउड ने गड़बड़ी की सूचना दी है। बाद में फिर से कोशिश करें।</string>
+    <string name="not_connected_title">कनेक्ट नहीं है</string>
+    <string name="not_connected">साइन इन नहीं हो पाया। कृपया फिर से कोशिश करें।</string>
+    <string name="no_file_picker">इस डिवाइस पर फ़ाइलें चुनने के लिए कोई ऐप नहीं है।</string>
+    <string name="no_browser">साइन इन करने के लिए clearrec को ब्राउज़र चाहिए और इस डिवाइस पर कोई ब्राउज़र नहीं है।</string>
+</resources>

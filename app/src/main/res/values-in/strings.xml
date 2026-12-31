@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Recording, also in the notification -->
+    <string name="starting">Memulai…</string>
+    <string name="recording">Sedang merekam</string>
+    <string name="paused">Dijeda</string>
+    <string name="paused_at">Dijeda pada %1$s</string>
+    <string name="paused_by_call">Dijeda karena ada panggilan</string>
+    <string name="paused_by_call_at">Dijeda pada %1$s karena ada panggilan</string>
+    <string name="saving">Menyimpan…</string>
+    <string name="silenced">Saat ini tanpa suara: aplikasi lain atau panggilan sedang memakai mikrofon, atau akses mikrofon dinonaktifkan.</string>
+    <string name="silenced_short">Mikrofon dibisukan</string>
+    <string name="quiet">Tidak ada suara yang masuk. Apakah mikrofon tertutup atau headset terhubung?</string>
+    <string name="quiet_short">Tidak ada suara</string>
+    <string name="action_record">Rekam</string>
+    <string name="action_pause">Jeda</string>
+    <string name="action_resume">Lanjutkan</string>
+    <string name="action_stop">Stop</string>
+    <string name="channel_recording">Rekaman yang sedang berjalan</string>
+    <string name="recording_time">Waktu rekaman</string>
+    <string name="level">Level suara</string>
+    <string name="open_recording">Buka rekaman yang sedang berjalan</string>
+    <string name="nothing_recorded">Tidak ada yang terekam</string>
+
+    <!-- General -->
+    <string name="back">Kembali</string>
+    <string name="menu">Menu</string>
+    <string name="ok">Oke</string>
+    <string name="cancel">Batal</string>
+    <string name="save">Simpan</string>
+    <string name="skip">Lewati</string>
+    <string name="rename">Ganti nama</string>
+    <string name="move">Pindahkan</string>
+    <string name="share">Bagikan</string>
+    <string name="delete">Hapus</string>
+    <string name="undo">Urungkan</string>
+    <string name="create">Buat</string>
+    <string name="name">Nama</string>
+    <string name="name_invalid">Masukkan huruf atau angka</string>
+    <string name="name_too_long">Nama ini terlalu panjang</string>
+    <string name="working">Harap tunggu…</string>
+    <string name="try_again">Coba lagi</string>
+    <string name="choose_folder">Pilih folder</string>
+    <string name="app_settings">Setelan</string>
+
+    <!-- List -->
+    <string name="empty_title">Belum ada rekaman</string>
+    <string name="empty_text">Tekan mikrofon untuk mulai.</string>
+    <string name="empty_folder">Folder ini kosong.</string>
+    <string name="being_recorded">Sedang direkam</string>
+    <string name="playing">Sedang diputar</string>
+    <string name="folder">Folder</string>
+    <string name="sort_by">Urutkan menurut</string>
+    <string name="sort_date">Tanggal (terbaru dahulu)</string>
+    <string name="sort_name">Nama (A–Z)</string>
+    <string name="sort_length">Durasi (terpanjang dahulu)</string>
+    <string name="search">Cari</string>
+    <string name="search_in">Cari di “%1$s”</string>
+    <string name="end_search">Akhiri pencarian</string>
+    <string name="searching">Mencari…</string>
+    <string name="nothing_found">Tidak ada hasil</string>
+    <string name="pick">Pilih</string>
+    <string name="picked">%1$d dipilih</string>
+    <string name="pick_all">Pilih semua</string>
+    <string name="end_picking">Akhiri pemilihan</string>
+    <string name="new_folder">Folder baru</string>
+    <string name="rename_folder">Ganti nama folder</string>
+    <string name="delete_folder">Hapus folder</string>
+    <string name="folder_deleted">Folder “%1$s” dihapus</string>
+    <string name="folder_gone">Folder ini sudah tidak ada</string>
+    <string name="recording_gone">Rekaman ini sudah tidak ada</string>
+    <string name="list_no_storage">clearrec memerlukan akses ke penyimpanan untuk menampilkan dan menyimpan rekaman.</string>
+    <string name="allow_access">Izinkan akses</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Rekaman disimpan</string>
+    <string name="recording_saved_text">Anda bisa memberinya nama sekarang.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Tutup</string>
+
+    <!-- Player -->
+    <string name="play">Putar</string>
+    <string name="skip_back">Mundur 10 detik</string>
+    <string name="skip_forward">Maju 10 detik</string>
+    <string name="skip_back_short">−10 dtk</string>
+    <string name="skip_forward_short">+10 dtk</string>
+    <string name="position">Posisi</string>
+    <string name="position_of">%1$s dari %2$s</string>
+    <string name="no_playback_while_recording">Anda tidak bisa memutar apa pun selama perekaman berjalan.</string>
+    <string name="rename_recording">Ganti nama rekaman</string>
+    <string name="move_to">Pindahkan ke</string>
+    <string name="move_here">Pindahkan ke sini</string>
+    <string name="folder_up">Naik ke “%1$s”</string>
+    <string name="no_subfolders">Tidak ada folder lagi di sini.</string>
+    <string name="moved_to">Dipindahkan ke “%1$s”</string>
+    <plurals name="moved_many">
+        <item quantity="other">%1$d rekaman dipindahkan ke “%2$s”</item>
+    </plurals>
+    <string name="moved_to_trash">Dipindahkan ke sampah</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="other">%1$d rekaman dipindahkan ke sampah</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">Pangkas</string>
+    <string name="trim_start">Awal</string>
+    <string name="trim_end">Akhir</string>
+    <string name="trim_length">Cuplikan: %1$s</string>
+    <string name="trim_step_earlier">−%1$s dtk</string>
+    <string name="trim_step_later">+%1$s dtk</string>
+    <string name="trim_earlier">%1$s: %2$s lebih awal</string>
+    <string name="trim_later">%1$s: %2$s lebih akhir</string>
+    <string name="trim_preview">Putar cuplikan</string>
+    <string name="trim_save_title">Simpan cuplikan</string>
+    <string name="trim_copy">Simpan sebagai salinan</string>
+    <string name="trim_copy_text">Dengan salinan, rekaman asli tetap seperti semula.</string>
+    <string name="trim_replace">Ganti yang asli</string>
+    <string name="trim_replace_text">Jika diganti, rekaman asli hilang selamanya. Rekaman itu tidak masuk ke sampah.</string>
+    <string name="trimmed_mark">dipangkas</string>
+    <string name="trimmed_copy_saved">Disimpan sebagai “%1$s”</string>
+    <string name="trimmed">Rekaman asli diganti</string>
+    <string name="saving_percent">Menyimpan… %1$d\u00a0%%</string>
+    <string name="recording_changed">Rekaman ini telah berubah. Pilih cuplikan sekali lagi.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">Asli (WAV)</string>
+    <string name="share_small">Kecil (M4A)</string>
+    <string name="share_small_text">jauh lebih kecil, cocok untuk suara orang berbicara</string>
+    <string name="shrinking_percent">Memperkecil… %1$d\u00a0%%</string>
+    <string name="not_shared">Tidak dibagikan</string>
+    <string name="too_many_to_share">Terlalu banyak sekaligus. Bagikan paling banyak %1$d rekaman.</string>
+    <string name="share_menu_failed">Android tidak bisa membuka menu berbagi. Coba lagi, dan jika rekamannya banyak, bagikan lebih sedikit sekaligus.</string>
+    <string name="not_shrunk">clearrec tidak bisa memperkecil “%1$s”. Tidak ada yang dibagikan. Bagikan yang asli saja.</string>
+
+    <!-- Trash -->
+    <string name="trash">Sampah</string>
+    <string name="trash_empty">Sampah kosong.</string>
+    <string name="trash_hint">Rekaman dihapus selamanya setelah 30 hari.</string>
+    <plurals name="days_left">
+        <item quantity="other">%1$d hari lagi</item>
+    </plurals>
+    <string name="days_left_none">Segera dihapus</string>
+    <string name="restore_named">Pulihkan “%1$s”</string>
+    <string name="restored_to">Dipulihkan ke “%1$s”</string>
+    <plurals name="restored_many">
+        <item quantity="other">%1$d rekaman dipulihkan</item>
+    </plurals>
+    <string name="delete_forever">Hapus selamanya</string>
+    <string name="delete_forever_named">Hapus “%1$s” selamanya</string>
+    <string name="delete_forever_title">Hapus selamanya?</string>
+    <string name="delete_forever_text">“%1$s” akan dihapus selamanya. Tindakan ini tidak bisa diurungkan.</string>
+    <string name="empty_trash">Kosongkan sampah</string>
+    <string name="empty_trash_title">Kosongkan sampah?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="other">%1$d rekaman akan dihapus selamanya. Tindakan ini tidak bisa diurungkan.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Lokasi penyimpanan</string>
+    <string name="storage_location_text">Rekaman dan folder disimpan di “%1$s”.\n\nJika Anda memilih folder lain, rekaman yang sudah ada tetap di tempatnya.</string>
+    <string name="chosen_folder">folder yang Anda pilih</string>
+    <string name="storage_location_unreachable">Folder pilihan Anda “%1$s” saat ini tidak bisa dijangkau, misalnya karena kartu memori dilepas. Sampai folder itu kembali, clearrec memakai folder default.</string>
+    <string name="use_default_folder">Pakai folder default</string>
+    <string name="not_while_recording">Tidak bisa saat merekam</string>
+    <string name="location_locked">Anda tidak bisa mengubah lokasi penyimpanan selama perekaman berjalan.</string>
+    <string name="location_locked_by_trim">Anda tidak bisa mengubah lokasi penyimpanan saat rekaman yang dipangkas sedang disimpan.</string>
+    <string name="leave_trim">Pemangkasan di folder saat ini belum selesai. Setidaknya ada satu rekaman yang dipangkas yang saat ini tidak bisa ditemukan atau diselesaikan clearrec di sana. Sebaiknya ubah lokasinya nanti. Jika Anda mengubahnya sekarang, clearrec terus mencoba di folder lama.</string>
+    <string name="trim_blocks_folder">Pemangkasan di folder ini belum selesai. Setidaknya ada satu rekaman yang dipangkas yang saat ini tidak bisa ditemukan atau diselesaikan clearrec di sana. Folder ini dibiarkan seperti semula agar tidak ada yang hilang. clearrec mencoba lagi setiap kali Anda membukanya.</string>
+    <string name="give_up_trim">Hentikan pemangkasan…</string>
+    <string name="give_up_trim_title">Hentikan pemangkasan?</string>
+    <string name="give_up_trim_text">Ini berlaku untuk setiap rekaman di folder ini dan subfoldernya yang belum selesai dipangkas. Rekaman aslinya mungkin sudah dihapus. Jika Anda menghentikannya, clearrec tidak lagi mencari versi yang dipangkas, dan rekaman itu bisa hilang selamanya. clearrec tidak menghapus file apa pun sekarang.</string>
+    <string name="give_up">Hentikan</string>
+    <string name="trim_given_up">Pemangkasan dihentikan. Anda bisa mengubah folder sekarang.</string>
+    <string name="change_anyway">Tetap ubah</string>
+    <string name="no_folder_picker">Tidak ada aplikasi untuk memilih folder di perangkat ini.</string>
+    <string name="folder_refused_title">Folder tidak bisa dipakai</string>
+    <string name="folder_refused">clearrec tidak mendapat akses tetap ke folder ini. Pilih folder lain.</string>
+    <string name="location_unreachable_title">Folder tidak bisa dijangkau</string>
+    <string name="location_unreachable">Folder pilihan Anda saat ini tidak ada, misalnya karena kartu memori dilepas. Sampai folder itu kembali, clearrec memakai folder default. Rekaman yang Anda buat sementara itu tetap di sana.</string>
+    <string name="location_lost_title">Tidak ada akses lagi ke folder Anda</string>
+    <string name="location_lost">Android telah mencabut akses ke folder pilihan Anda. clearrec sekarang memakai folder default. Rekaman yang Anda buat sementara itu tetap di sana. Untuk memakai folder Anda lagi, pilih sekali lagi.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Mikrofon tidak diizinkan</string>
+    <string name="no_microphone">Tanpa mikrofon, clearrec tidak bisa merekam. Anda bisa mengizinkannya di setelan pada bagian “Izin”.</string>
+    <string name="no_storage_title">Penyimpanan tidak diizinkan</string>
+    <string name="no_storage">Tanpa akses ke penyimpanan, clearrec tidak bisa menyimpan atau menampilkan rekaman. Anda bisa mengizinkannya di setelan pada bagian “Izin”.</string>
+    <string name="old_hidden_title">Rekaman lama tetap tersembunyi</string>
+    <string name="old_hidden">Mungkin ada rekaman dari instalasi sebelumnya. Untuk melihatnya, izinkan akses ke musik dan audio di setelan pada bagian “Izin”.</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">Tidak berhasil</string>
+    <string name="some_failed_title">Tidak semuanya berhasil</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">Tidak berhasil untuk %1$d dari %2$d rekaman. Pesan terakhirnya:</string>
+    <string name="not_renamed">Nama rekaman tidak berubah</string>
+    <string name="storage_no_access">clearrec tidak boleh mengubah ini, mungkin karena berasal dari instalasi sebelumnya. Pilih folder berisi rekaman Anda sekali saja, setelah itu bisa.</string>
+    <string name="storage_not_found">Ini sudah tidak ada. Mungkin aplikasi lain memindahkan, mengganti nama, atau menghapusnya.</string>
+    <string name="storage_location_gone">Lokasi penyimpanan saat ini tidak bisa dijangkau atau baru saja berubah. Jika berada di kartu memori, periksa apakah kartunya terpasang. Lalu coba lagi.</string>
+    <string name="storage_in_use">Ini sedang direkam. Hentikan perekaman dahulu.</string>
+    <string name="storage_changed">Rekaman ini telah berubah sementara itu. Periksa kembali, lalu coba sekali lagi.</string>
+    <string name="storage_cannot_rename">Rekaman tidak bisa dipangkas di folder ini karena aplikasi pemilik folder tidak bisa mengganti nama file. Tidak ada yang diubah.</string>
+    <string name="trim_unfinished_title">Pemangkasan belum selesai</string>
+    <string name="trim_unfinished">Rekaman yang dipangkas sudah disimpan, tetapi belum mendapat namanya dan belum muncul di daftar. clearrec mencoba lagi setiap kali Anda membukanya.</string>
+    <string name="storage_full">Penyimpanan penuh. Kosongkan sebagian ruang, lalu coba lagi.</string>
+    <string name="storage_failed">Terjadi kesalahan. Coba lagi.</string>
+    <string name="folder_not_empty_title">Folder tidak kosong</string>
+    <string name="folder_not_empty">Pindahkan atau hapus isinya dahulu. Mungkin juga ada file di dalamnya yang tidak ditampilkan clearrec.</string>
+    <string name="recording_ended">Perekaman berakhir lebih awal</string>
+    <string name="recording_not_possible">Tidak bisa merekam</string>
+    <string name="recording_mic_busy">Mikrofon tidak tersedia. Mungkin aplikasi lain sedang memakainya. Jika ada yang terekam, hasilnya ada di daftar.</string>
+    <string name="recording_storage_full">Penyimpanan penuh. Jika ada yang terekam, hasilnya ada di daftar.</string>
+    <string name="recording_storage_gone">Rekaman tidak ditemukan di tempatnya. Mungkin sudah dipindahkan atau diganti namanya, atau kartu memori dilepas. Jika ada yang terekam, cari di sana.</string>
+    <string name="recording_unreachable">Folder pilihan Anda saat ini tidak bisa dijangkau, misalnya karena kartu memori dilepas. Jika ada yang terekam, hasilnya tetap tersimpan di sana. Begitu folder itu kembali, Anda bisa menemukannya di daftar dan memberinya nama.</string>
+    <string name="recording_not_allowed">clearrec belum mendapat izin yang diperlukan. Periksa di setelan pada bagian “Izin” apakah clearrec boleh memakai mikrofon dan, hingga Android 10, penyimpanan.</string>
+    <string name="recording_failed">Terjadi kesalahan. Jika ada yang terekam, hasilnya ada di daftar.</string>
+    <string name="not_playable">Tidak bisa diputar</string>
+    <string name="playback_missing">“%1$s” sudah tidak ada. Mungkin aplikasi lain memindahkan, mengganti nama, atau menghapusnya.</string>
+    <string name="playback_unreadable">“%1$s” saat ini tidak bisa dibaca. Jika berada di kartu memori, periksa apakah kartunya terpasang.</string>
+    <string name="playback_unplayable">“%1$s” rusak atau formatnya tidak bisa diputar Android.</string>
+    <string name="rescued_title">Rekaman yang terputus disimpan</string>
+    <string name="rescued_one">Rekaman “%1$s” berakhir tanpa diduga. Rekaman itu ada di daftar, sampai sesaat sebelum terputus.</string>
+    <string name="rescued_many">Rekaman berikut berakhir tanpa diduga. Semuanya ada di daftar, sampai sesaat sebelum terputus:\n\n%1$s</string>
+    <string name="rescued_by_system">Android menutup aplikasi saat sedang merekam. Agar tidak terulang, buka setelan, ketuk “Baterai”, lalu pilih “Tidak dibatasi”. Namanya bisa sedikit berbeda di tiap ponsel.</string>
+    <string name="not_trimmed_title">Pemangkasan terputus</string>
+    <string name="not_trimmed_one">Rekaman “%1$s” tidak dipangkas. clearrec tidak mengganti rekaman aslinya.</string>
+    <string name="not_trimmed_many">Rekaman berikut tidak dipangkas. clearrec tidak mengganti rekaman aslinya:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Cadangkan dan pulihkan</string>
+    <string name="backup_file">File cadangan</string>
+    <string name="backup_file_text">File ZIP berisi semua rekaman dan folder. Anda memilih tempat menyimpannya. Pemulihan hanya menambahkan yang belum ada. Rekaman yang sudah ada tetap seperti semula.</string>
+    <string name="export">Buat file cadangan</string>
+    <string name="import_backup">Pulihkan dari file</string>
+    <string name="cloud">Cloud</string>
+    <string name="cloud_text">Menyimpan rekaman Anda sebagai file WAV di cloud Anda sendiri, di folder “clearrec”. Rekaman langsung dikirim ke sana. Yang Anda hapus di aplikasi tetap ada di cloud.</string>
+    <string name="connect_to">Hubungkan ke %1$s</string>
+    <string name="koofr_access">Koofr tidak punya izin untuk folder tertentu saja, jadi Koofr meminta akses ke semua file. clearrec hanya memakai folder “clearrec”.</string>
+    <string name="connected_to">Terhubung ke %1$s</string>
+    <string name="last_backup">Pencadangan lengkap terakhir: %1$s</string>
+    <string name="never_backed_up">Belum ada pencadangan lengkap</string>
+    <string name="back_up_now">Cadangkan sekarang</string>
+    <string name="restore_from_cloud">Pulihkan dari cloud</string>
+    <string name="automatic_backup">Cadangkan setiap hari</string>
+    <string name="wifi_only">Pencadangan harian hanya lewat Wi-Fi</string>
+    <string name="disconnect">Putuskan koneksi</string>
+    <string name="sign_in_again">Login lagi</string>
+    <string name="google_backup">Pencadangan Google</string>
+    <string name="google_backup_text">Android menyimpan setelan aplikasi di Akun Google Anda. Rekaman tidak disertakan karena terlalu besar. Pencadangan juga harus aktif di setelan ponsel Anda.</string>
+    <string name="channel_backup">Cadangkan dan pulihkan</string>
+    <string name="exporting">Membuat file cadangan…</string>
+    <string name="uploading">Mencadangkan rekaman…</string>
+    <string name="restoring">Memulihkan rekaman…</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="other">%1$d rekaman dicadangkan</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="other">Selesai, tetapi %1$d rekaman tidak ada</item>
+    </plurals>
+    <string name="all_backed_up">Semuanya sudah dicadangkan</string>
+    <string name="nothing_to_restore">Tidak ada yang kurang, semuanya sudah ada di sini</string>
+    <string name="not_backed_up_title">Tidak dicadangkan</string>
+    <string name="backup_failed_title">Pencadangan tidak lengkap</string>
+    <string name="restore_failed_title">Tidak semuanya dipulihkan</string>
+    <string name="backup_file_problem">File yang dipilih tidak bisa dibaca atau ditulis. Pilih tempat lain, lalu coba lagi.</string>
+    <string name="backup_not_empty">Sudah ada file dengan nama ini. File itu tetap seperti semula. Pilih nama lain untuk cadangan baru.</string>
+    <string name="backup_unreadable">File ini bukan cadangan clearrec atau sudah rusak. Yang sudah dipulihkan ada di daftar.</string>
+    <string name="backup_newer">Cadangan ini dibuat dengan versi clearrec yang lebih baru. Perbarui aplikasi dahulu.</string>
+    <string name="backup_nothing">Belum ada rekaman untuk dicadangkan.</string>
+    <string name="cloud_signed_out">Cloud tidak lagi menerima login Anda. Login lagi di “Cadangkan dan pulihkan”.</string>
+    <string name="cloud_offline">Cloud tidak bisa dijangkau. Periksa koneksi internet Anda, lalu coba lagi.</string>
+    <string name="cloud_full">Tidak ada ruang lagi di cloud Anda. Kosongkan sebagian ruang di sana, lalu coba lagi.</string>
+    <string name="cloud_failed">Cloud melaporkan kesalahan. Coba lagi nanti.</string>
+    <string name="not_connected_title">Tidak terhubung</string>
+    <string name="not_connected">Login tidak berhasil. Coba lagi.</string>
+    <string name="no_file_picker">Tidak ada aplikasi untuk memilih file di perangkat ini.</string>
+    <string name="no_browser">clearrec memerlukan browser untuk login, dan tidak ada browser di perangkat ini.</string>
+</resources>

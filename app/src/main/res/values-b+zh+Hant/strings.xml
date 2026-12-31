@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Recording, also in the notification -->
+    <string name="starting">正在啟動…</string>
+    <string name="recording">錄音中</string>
+    <string name="paused">已暫停</string>
+    <string name="paused_at">已在 %1$s 處暫停</string>
+    <string name="paused_by_call">因通話而暫停</string>
+    <string name="paused_by_call_at">因通話而在 %1$s 處暫停</string>
+    <string name="saving">儲存中…</string>
+    <string name="silenced">目前錄不到聲音：其他應用程式或通話正在使用麥克風，或是麥克風存取權已關閉。</string>
+    <string name="silenced_short">麥克風已靜音</string>
+    <string name="quiet">沒有收到聲音。麥克風是否被遮住，或是連接了耳機？</string>
+    <string name="quiet_short">沒有聲音</string>
+    <string name="action_record">錄音</string>
+    <string name="action_pause">暫停</string>
+    <string name="action_resume">繼續</string>
+    <string name="action_stop">停止</string>
+    <string name="channel_recording">進行中的錄音</string>
+    <string name="recording_time">錄音時間</string>
+    <string name="level">錄音音量</string>
+    <string name="open_recording">開啟進行中的錄音</string>
+    <string name="nothing_recorded">沒有錄到任何內容</string>
+
+    <!-- General -->
+    <string name="back">返回</string>
+    <string name="menu">選單</string>
+    <string name="ok">確定</string>
+    <string name="cancel">取消</string>
+    <string name="save">儲存</string>
+    <string name="skip">略過</string>
+    <string name="rename">重新命名</string>
+    <string name="move">移動</string>
+    <string name="share">分享</string>
+    <string name="delete">刪除</string>
+    <string name="undo">復原</string>
+    <string name="create">建立</string>
+    <string name="name">名稱</string>
+    <string name="name_invalid">請輸入文字或數字</string>
+    <string name="name_too_long">名稱太長</string>
+    <string name="working">請稍候…</string>
+    <string name="try_again">再試一次</string>
+    <string name="choose_folder">選擇資料夾</string>
+    <string name="app_settings">設定</string>
+
+    <!-- List -->
+    <string name="empty_title">還沒有錄音</string>
+    <string name="empty_text">按下麥克風即可開始。</string>
+    <string name="empty_folder">這個資料夾是空的。</string>
+    <string name="being_recorded">正在錄製</string>
+    <string name="playing">播放中</string>
+    <string name="folder">資料夾</string>
+    <string name="sort_by">排序依據</string>
+    <string name="sort_date">日期 (最新在前)</string>
+    <string name="sort_name">名稱 (A–Z)</string>
+    <string name="sort_length">長度 (最長在前)</string>
+    <string name="search">搜尋</string>
+    <string name="search_in">在「%1$s」中搜尋</string>
+    <string name="end_search">結束搜尋</string>
+    <string name="searching">搜尋中…</string>
+    <string name="nothing_found">找不到任何內容</string>
+    <string name="pick">選取</string>
+    <string name="picked">已選取 %1$d 個</string>
+    <string name="pick_all">全選</string>
+    <string name="end_picking">結束選取</string>
+    <string name="new_folder">新增資料夾</string>
+    <string name="rename_folder">重新命名資料夾</string>
+    <string name="delete_folder">刪除資料夾</string>
+    <string name="folder_deleted">已刪除資料夾「%1$s」</string>
+    <string name="folder_gone">這個資料夾已不存在</string>
+    <string name="recording_gone">這個錄音已不存在</string>
+    <string name="list_no_storage">clearrec 需要儲存空間的存取權，才能顯示及儲存錄音。</string>
+    <string name="allow_access">允許存取</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">錄音已儲存</string>
+    <string name="recording_saved_text">你現在可以為它命名。</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">關閉</string>
+
+    <!-- Player -->
+    <string name="play">播放</string>
+    <string name="skip_back">倒轉 10 秒</string>
+    <string name="skip_forward">快轉 10 秒</string>
+    <string name="skip_back_short">−10 秒</string>
+    <string name="skip_forward_short">+10 秒</string>
+    <string name="position">播放位置</string>
+    <string name="position_of">%1$s，共 %2$s</string>
+    <string name="no_playback_while_recording">錄音進行時無法播放。</string>
+    <string name="rename_recording">重新命名錄音</string>
+    <string name="move_to">移至</string>
+    <string name="move_here">移到這裡</string>
+    <string name="folder_up">回到上層「%1$s」</string>
+    <string name="no_subfolders">這裡沒有其他資料夾了。</string>
+    <string name="moved_to">已移至「%1$s」</string>
+    <plurals name="moved_many">
+        <item quantity="other">已將 %1$d 個錄音移至「%2$s」</item>
+    </plurals>
+    <string name="moved_to_trash">已移至垃圾桶</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="other">已將 %1$d 個錄音移至垃圾桶</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">修剪</string>
+    <string name="trim_start">開頭</string>
+    <string name="trim_end">結尾</string>
+    <string name="trim_length">選取片段：%1$s</string>
+    <string name="trim_step_earlier">−%1$s 秒</string>
+    <string name="trim_step_later">+%1$s 秒</string>
+    <string name="trim_earlier">%1$s：提前 %2$s</string>
+    <string name="trim_later">%1$s：延後 %2$s</string>
+    <string name="trim_preview">播放選取片段</string>
+    <string name="trim_save_title">儲存選取片段</string>
+    <string name="trim_copy">另存為副本</string>
+    <string name="trim_copy_text">另存為副本時，原始錄音會維持不變。</string>
+    <string name="trim_replace">取代原始錄音</string>
+    <string name="trim_replace_text">取代之後，原始錄音會永久消失，不會移至垃圾桶。</string>
+    <string name="trimmed_mark">已修剪</string>
+    <string name="trimmed_copy_saved">已儲存為「%1$s」</string>
+    <string name="trimmed">已取代原始錄音</string>
+    <string name="saving_percent">儲存中… %1$d\u00a0%%</string>
+    <string name="recording_changed">這個錄音已變更。請重新選取片段。</string>
+
+    <!-- Sharing -->
+    <string name="share_original">原始錄音 (WAV)</string>
+    <string name="share_small">小檔案 (M4A)</string>
+    <string name="share_small_text">檔案小很多，很適合人聲</string>
+    <string name="shrinking_percent">正在縮小檔案… %1$d\u00a0%%</string>
+    <string name="not_shared">未分享</string>
+    <string name="too_many_to_share">一次選取太多了。最多可同時分享 %1$d 個錄音。</string>
+    <string name="share_menu_failed">Android 無法開啟分享選單。請再試一次；如果錄音很多，請減少一次分享的數量。</string>
+    <string name="not_shrunk">clearrec 無法縮小「%1$s」。沒有分享任何內容。請改為分享原始錄音。</string>
+
+    <!-- Trash -->
+    <string name="trash">垃圾桶</string>
+    <string name="trash_empty">垃圾桶是空的。</string>
+    <string name="trash_hint">錄音會在 30 天後永久刪除。</string>
+    <plurals name="days_left">
+        <item quantity="other">還剩 %1$d 天</item>
+    </plurals>
+    <string name="days_left_none">即將刪除</string>
+    <string name="restore_named">還原「%1$s」</string>
+    <string name="restored_to">已還原至「%1$s」</string>
+    <plurals name="restored_many">
+        <item quantity="other">已還原 %1$d 個錄音</item>
+    </plurals>
+    <string name="delete_forever">永久刪除</string>
+    <string name="delete_forever_named">永久刪除「%1$s」</string>
+    <string name="delete_forever_title">要永久刪除嗎？</string>
+    <string name="delete_forever_text">「%1$s」將永久刪除。這項操作無法復原。</string>
+    <string name="empty_trash">清空垃圾桶</string>
+    <string name="empty_trash_title">要清空垃圾桶嗎？</string>
+    <plurals name="empty_trash_text">
+        <item quantity="other">%1$d 個錄音將永久刪除。這項操作無法復原。</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">儲存位置</string>
+    <string name="storage_location_text">錄音和資料夾儲存在「%1$s」。\n\n如果選擇其他資料夾，現有的錄音會留在原處。</string>
+    <string name="chosen_folder">你選擇的資料夾</string>
+    <string name="storage_location_unreachable">目前無法存取你選擇的資料夾「%1$s」，例如因為記憶卡已取出。在它恢復之前，clearrec 會使用預設資料夾。</string>
+    <string name="use_default_folder">使用預設資料夾</string>
+    <string name="not_while_recording">錄音時無法使用</string>
+    <string name="location_locked">錄音進行時無法變更儲存位置。</string>
+    <string name="location_locked_by_trim">正在儲存修剪後的錄音，暫時無法變更儲存位置。</string>
+    <string name="leave_trim">目前的資料夾中還有修剪作業尚未完成。至少有一個修剪後的錄音，clearrec 目前在那裡找不到或無法完成處理。建議稍後再變更位置。如果現在變更，clearrec 會繼續在舊資料夾中嘗試。</string>
+    <string name="trim_blocks_folder">這個資料夾中還有修剪作業尚未完成。至少有一個修剪後的錄音，clearrec 目前在那裡找不到或無法完成處理。為避免遺失內容，資料夾會維持原狀。每次開啟 clearrec 時，它都會再試一次。</string>
+    <string name="give_up_trim">放棄修剪…</string>
+    <string name="give_up_trim_title">要放棄修剪嗎？</string>
+    <string name="give_up_trim_text">這會影響這個資料夾及其子資料夾中所有尚未完成修剪的錄音。它們的原始錄音可能已經刪除。如果放棄，clearrec 就不會再尋找修剪後的版本，錄音可能會永久遺失。clearrec 現在不會刪除任何檔案。</string>
+    <string name="give_up">放棄</string>
+    <string name="trim_given_up">已放棄修剪。你現在可以變更資料夾了。</string>
+    <string name="change_anyway">仍要變更</string>
+    <string name="no_folder_picker">這部裝置上沒有可用來選擇資料夾的應用程式。</string>
+    <string name="folder_refused_title">無法使用這個資料夾</string>
+    <string name="folder_refused">clearrec 無法取得這個資料夾的長期存取權。請選擇其他資料夾。</string>
+    <string name="location_unreachable_title">無法存取資料夾</string>
+    <string name="location_unreachable">你選擇的資料夾目前無法使用，例如因為記憶卡已取出。在它恢復之前，clearrec 會使用預設資料夾。這段期間的錄音會留在預設資料夾中。</string>
+    <string name="location_lost_title">無法再存取你的資料夾</string>
+    <string name="location_lost">Android 已撤銷你所選資料夾的存取權。clearrec 現在使用預設資料夾。這段期間的錄音會留在預設資料夾中。如要繼續使用你的資料夾，請重新選擇一次。</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">未獲准使用麥克風</string>
+    <string name="no_microphone">沒有麥克風權限，clearrec 就無法錄音。你可以在設定的「權限」中允許使用。</string>
+    <string name="no_storage_title">未獲准存取儲存空間</string>
+    <string name="no_storage">沒有儲存空間的存取權，clearrec 就無法儲存或顯示錄音。你可以在設定的「權限」中允許存取。</string>
+    <string name="old_hidden_title">較舊的錄音仍處於隱藏狀態</string>
+    <string name="old_hidden">可能有先前安裝時留下的錄音。如要查看，請在設定的「權限」中允許存取音樂和音訊。</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">操作未成功</string>
+    <string name="some_failed_title">部分操作未成功</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">%2$d 個錄音中有 %1$d 個未成功。最後一則訊息是：</string>
+    <string name="not_renamed">錄音保留原本的名稱</string>
+    <string name="storage_no_access">clearrec 無權變更這項內容，可能是因為它來自先前的安裝。請選擇一次存放錄音的資料夾，之後就可以了。</string>
+    <string name="storage_not_found">它已不存在。可能是其他應用程式將它移動、重新命名或刪除了。</string>
+    <string name="storage_location_gone">目前無法存取儲存位置，或是它剛剛有所變更。如果它在記憶卡上，請檢查記憶卡是否已插入，然後再試一次。</string>
+    <string name="storage_in_use">正在錄製這個錄音。請先停止錄音。</string>
+    <string name="storage_changed">錄音在這段期間有所變更。請重新查看，然後再試一次。</string>
+    <string name="storage_cannot_rename">無法在這個資料夾中修剪錄音，因為它所屬的應用程式無法重新命名檔案。未做任何變更。</string>
+    <string name="trim_unfinished_title">修剪尚未完成</string>
+    <string name="trim_unfinished">修剪後的錄音已儲存，但暫時無法命名，因此沒有出現在清單中。每次開啟 clearrec 時，它都會再試一次。</string>
+    <string name="storage_full">儲存空間已滿。請騰出一些空間，然後再試一次。</string>
+    <string name="storage_failed">發生錯誤。請再試一次。</string>
+    <string name="folder_not_empty_title">資料夾不是空的</string>
+    <string name="folder_not_empty">請先移動或刪除其中的內容。裡面也可能有 clearrec 不會顯示的檔案。</string>
+    <string name="recording_ended">錄音提前結束</string>
+    <string name="recording_not_possible">無法錄音</string>
+    <string name="recording_mic_busy">麥克風無法使用，可能有其他應用程式正在使用。如果有錄到內容，可以在清單中找到。</string>
+    <string name="recording_storage_full">儲存空間已滿。如果有錄到內容，可以在清單中找到。</string>
+    <string name="recording_storage_gone">在原位置找不到錄音。它可能已被移動或重新命名，或是記憶卡已取出。如果有錄到內容，請到那裡尋找。</string>
+    <string name="recording_unreachable">目前無法存取你選擇的資料夾，例如因為記憶卡已取出。如果有錄到內容，會保留在那裡。資料夾恢復後，你就能在清單中找到它並為它命名。</string>
+    <string name="recording_not_allowed">clearrec 缺少一項權限。請在設定的「權限」中檢查是否允許它使用麥克風；在 Android 10 以下版本，也請檢查儲存空間權限。</string>
+    <string name="recording_failed">發生錯誤。如果有錄到內容，可以在清單中找到。</string>
+    <string name="not_playable">無法播放</string>
+    <string name="playback_missing">「%1$s」已不存在。可能是其他應用程式將它移動、重新命名或刪除了。</string>
+    <string name="playback_unreadable">目前無法讀取「%1$s」。如果它在記憶卡上，請檢查記憶卡是否已插入。</string>
+    <string name="playback_unplayable">「%1$s」已損毀，或是 Android 無法播放的格式。</string>
+    <string name="rescued_title">已儲存中斷的錄音</string>
+    <string name="rescued_one">錄音「%1$s」意外結束。它已在清單中，內容保留到中斷前不久。</string>
+    <string name="rescued_many">以下錄音意外結束。它們已在清單中，內容保留到中斷前不久：\n\n%1$s</string>
+    <string name="rescued_by_system">Android 在錄音時關閉了應用程式。為避免再次發生，請開啟設定，輕觸「電池」，然後選擇「無限制」。不同手機上的名稱可能略有不同。</string>
+    <string name="not_trimmed_title">修剪已中斷</string>
+    <string name="not_trimmed_one">錄音「%1$s」未修剪。clearrec 沒有取代原始錄音。</string>
+    <string name="not_trimmed_many">以下錄音未修剪。clearrec 沒有取代原始錄音：\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">備份與還原</string>
+    <string name="backup_file">備份檔案</string>
+    <string name="backup_file_text">包含所有錄音和資料夾的 ZIP 檔案。存放在哪裡由你決定。還原時只會補上缺少的內容，現有的錄音會維持不變。</string>
+    <string name="export">建立備份檔案</string>
+    <string name="import_backup">從檔案還原</string>
+    <string name="cloud">雲端</string>
+    <string name="cloud_text">將你的錄音以 WAV 檔案儲存到你自己的雲端，放在「clearrec」資料夾中。錄音會直接傳到那裡。你在應用程式中刪除的內容仍會保留在雲端。</string>
+    <string name="connect_to">連結 %1$s</string>
+    <string name="koofr_access">Koofr 沒有提供單一資料夾的權限，因此會要求存取所有檔案。clearrec 只會使用「clearrec」資料夾。</string>
+    <string name="connected_to">已連結 %1$s</string>
+    <string name="last_backup">上次完整備份：%1$s</string>
+    <string name="never_backed_up">還沒有完整備份</string>
+    <string name="back_up_now">立即備份</string>
+    <string name="restore_from_cloud">從雲端還原</string>
+    <string name="automatic_backup">每天備份</string>
+    <string name="wifi_only">僅在連上 Wi-Fi 時進行每日備份</string>
+    <string name="disconnect">中斷連結</string>
+    <string name="sign_in_again">重新登入</string>
+    <string name="google_backup">Google 備份</string>
+    <string name="google_backup_text">Android 會將應用程式的設定儲存到你的 Google 帳戶。錄音不包含在內，因為檔案太大。此外，手機的設定中也必須開啟備份功能。</string>
+    <string name="channel_backup">備份與還原</string>
+    <string name="exporting">正在建立備份檔案…</string>
+    <string name="uploading">正在備份錄音…</string>
+    <string name="restoring">正在還原錄音…</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="other">已備份 %1$d 個錄音</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="other">已完成，但缺少 %1$d 個錄音</item>
+    </plurals>
+    <string name="all_backed_up">所有內容都已備份</string>
+    <string name="nothing_to_restore">沒有缺少任何內容，全部都在這裡</string>
+    <string name="not_backed_up_title">未備份</string>
+    <string name="backup_failed_title">備份不完整</string>
+    <string name="restore_failed_title">未能還原所有內容</string>
+    <string name="backup_file_problem">無法讀取或寫入你選擇的檔案。請選擇其他位置，然後再試一次。</string>
+    <string name="backup_not_empty">已有同名的檔案，該檔案會維持不變。請為新備份選擇其他名稱。</string>
+    <string name="backup_unreadable">這個檔案不是 clearrec 的備份，或是已經損毀。已還原的內容可以在清單中找到。</string>
+    <string name="backup_newer">這個備份是由較新版本的 clearrec 建立的。請先更新應用程式。</string>
+    <string name="backup_nothing">還沒有可備份的錄音。</string>
+    <string name="cloud_signed_out">雲端不再接受你的登入資訊。請在「備份與還原」中重新登入。</string>
+    <string name="cloud_offline">無法連上雲端。請檢查網際網路連線，然後再試一次。</string>
+    <string name="cloud_full">你的雲端空間已滿。請在那裡騰出一些空間，然後再試一次。</string>
+    <string name="cloud_failed">雲端回報錯誤。請稍後再試。</string>
+    <string name="not_connected_title">未連結</string>
+    <string name="not_connected">登入未成功。請再試一次。</string>
+    <string name="no_file_picker">這部裝置上沒有可用來選擇檔案的應用程式。</string>
+    <string name="no_browser">clearrec 需要瀏覽器才能登入，但這部裝置上沒有瀏覽器。</string>
+</resources>

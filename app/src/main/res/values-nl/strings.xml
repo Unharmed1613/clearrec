@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Recording, also in the notification -->
+    <string name="starting">Starten…</string>
+    <string name="recording">Opname loopt</string>
+    <string name="paused">Gepauzeerd</string>
+    <string name="paused_at">Gepauzeerd bij %1$s</string>
+    <string name="paused_by_call">Gepauzeerd vanwege een oproep</string>
+    <string name="paused_by_call_at">Gepauzeerd bij %1$s vanwege een oproep</string>
+    <string name="saving">Opslaan…</string>
+    <string name="silenced">Nu zonder geluid: een andere app of een oproep gebruikt de microfoon, of de toegang tot de microfoon staat uit.</string>
+    <string name="silenced_short">Microfoon gedempt</string>
+    <string name="quiet">Er komt geen geluid binnen. Is de microfoon afgedekt of een headset verbonden?</string>
+    <string name="quiet_short">Geen geluid</string>
+    <string name="action_record">Opnemen</string>
+    <string name="action_pause">Pauzeren</string>
+    <string name="action_resume">Hervatten</string>
+    <string name="action_stop">Stoppen</string>
+    <string name="channel_recording">Lopende opname</string>
+    <string name="recording_time">Opnametijd</string>
+    <string name="level">Niveau</string>
+    <string name="open_recording">Lopende opname openen</string>
+    <string name="nothing_recorded">Er is niets opgenomen</string>
+
+    <!-- General -->
+    <string name="back">Terug</string>
+    <string name="menu">Menu</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Annuleren</string>
+    <string name="save">Opslaan</string>
+    <string name="skip">Overslaan</string>
+    <string name="rename">Naam wijzigen</string>
+    <string name="move">Verplaatsen</string>
+    <string name="share">Delen</string>
+    <string name="delete">Verwijderen</string>
+    <string name="undo">Ongedaan maken</string>
+    <string name="create">Maken</string>
+    <string name="name">Naam</string>
+    <string name="name_invalid">Voer letters of cijfers in</string>
+    <string name="name_too_long">Deze naam is te lang</string>
+    <string name="working">Even geduld…</string>
+    <string name="try_again">Opnieuw proberen</string>
+    <string name="choose_folder">Map kiezen</string>
+    <string name="app_settings">Instellingen</string>
+
+    <!-- List -->
+    <string name="empty_title">Nog geen opnamen</string>
+    <string name="empty_text">Druk op de microfoon om te beginnen.</string>
+    <string name="empty_folder">Deze map is leeg.</string>
+    <string name="being_recorded">Wordt nu opgenomen</string>
+    <string name="playing">Wordt afgespeeld</string>
+    <string name="folder">Map</string>
+    <string name="sort_by">Sorteren op</string>
+    <string name="sort_date">Datum (nieuwste eerst)</string>
+    <string name="sort_name">Naam (A–Z)</string>
+    <string name="sort_length">Lengte (langste eerst)</string>
+    <string name="search">Zoeken</string>
+    <string name="search_in">Zoeken in ‘%1$s’</string>
+    <string name="end_search">Zoeken beëindigen</string>
+    <string name="searching">Zoeken…</string>
+    <string name="nothing_found">Niets gevonden</string>
+    <string name="pick">Selecteren</string>
+    <string name="picked">%1$d geselecteerd</string>
+    <string name="pick_all">Alles selecteren</string>
+    <string name="end_picking">Selectie beëindigen</string>
+    <string name="new_folder">Nieuwe map</string>
+    <string name="rename_folder">Mapnaam wijzigen</string>
+    <string name="delete_folder">Map verwijderen</string>
+    <string name="folder_deleted">Map ‘%1$s’ verwijderd</string>
+    <string name="folder_gone">Deze map is er niet meer</string>
+    <string name="recording_gone">Deze opname is er niet meer</string>
+    <string name="list_no_storage">clearrec heeft toegang tot de opslag nodig om opnamen te tonen en op te slaan.</string>
+    <string name="allow_access">Toegang toestaan</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Opname opgeslagen</string>
+    <string name="recording_saved_text">Je kunt de opname nu een naam geven.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Sluiten</string>
+
+    <!-- Player -->
+    <string name="play">Afspelen</string>
+    <string name="skip_back">10 seconden terug</string>
+    <string name="skip_forward">10 seconden vooruit</string>
+    <string name="skip_back_short">−10 s</string>
+    <string name="skip_forward_short">+10 s</string>
+    <string name="position">Positie</string>
+    <string name="position_of">%1$s van %2$s</string>
+    <string name="no_playback_while_recording">Tijdens een opname kun je niets afspelen.</string>
+    <string name="rename_recording">Naam van opname wijzigen</string>
+    <string name="move_to">Verplaatsen naar</string>
+    <string name="move_here">Hierheen verplaatsen</string>
+    <string name="folder_up">Omhoog naar ‘%1$s’</string>
+    <string name="no_subfolders">Hier zijn geen mappen meer.</string>
+    <string name="moved_to">Verplaatst naar ‘%1$s’</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d opname verplaatst naar ‘%2$s’</item>
+        <item quantity="other">%1$d opnamen verplaatst naar ‘%2$s’</item>
+    </plurals>
+    <string name="moved_to_trash">Verplaatst naar de prullenbak</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d opname verplaatst naar de prullenbak</item>
+        <item quantity="other">%1$d opnamen verplaatst naar de prullenbak</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">Bijsnijden</string>
+    <string name="trim_start">Begin</string>
+    <string name="trim_end">Einde</string>
+    <string name="trim_length">Selectie: %1$s</string>
+    <string name="trim_step_earlier">−%1$s s</string>
+    <string name="trim_step_later">+%1$s s</string>
+    <string name="trim_earlier">%1$s: %2$s eerder</string>
+    <string name="trim_later">%1$s: %2$s later</string>
+    <string name="trim_preview">Selectie afspelen</string>
+    <string name="trim_save_title">Selectie opslaan</string>
+    <string name="trim_copy">Opslaan als kopie</string>
+    <string name="trim_copy_text">Bij een kopie blijft het origineel zoals het is.</string>
+    <string name="trim_replace">Origineel vervangen</string>
+    <string name="trim_replace_text">Als je het origineel vervangt, is het voorgoed weg. Het gaat niet naar de prullenbak.</string>
+    <string name="trimmed_mark">bijgesneden</string>
+    <string name="trimmed_copy_saved">Opgeslagen als ‘%1$s’</string>
+    <string name="trimmed">Origineel is vervangen</string>
+    <string name="saving_percent">Opslaan… %1$d\u00a0%%</string>
+    <string name="recording_changed">Deze opname is gewijzigd. Maak de selectie opnieuw.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">Origineel (WAV)</string>
+    <string name="share_small">Klein (M4A)</string>
+    <string name="share_small_text">veel kleiner, goed geschikt voor spraak</string>
+    <string name="shrinking_percent">Kleiner maken… %1$d\u00a0%%</string>
+    <string name="not_shared">Niet gedeeld</string>
+    <string name="too_many_to_share">Te veel tegelijk. Deel hooguit %1$d opnamen.</string>
+    <string name="share_menu_failed">Android kon het menu voor delen niet openen. Probeer het opnieuw en deel er minder tegelijk als het om veel opnamen gaat.</string>
+    <string name="not_shrunk">clearrec kan ‘%1$s’ niet kleiner maken. Er is niets gedeeld. Deel in plaats daarvan het origineel.</string>
+
+    <!-- Trash -->
+    <string name="trash">Prullenbak</string>
+    <string name="trash_empty">De prullenbak is leeg.</string>
+    <string name="trash_hint">Opnamen worden na 30 dagen definitief verwijderd.</string>
+    <plurals name="days_left">
+        <item quantity="one">nog %1$d dag</item>
+        <item quantity="other">nog %1$d dagen</item>
+    </plurals>
+    <string name="days_left_none">Wordt binnenkort verwijderd</string>
+    <string name="restore_named">‘%1$s’ terugzetten</string>
+    <string name="restored_to">Teruggezet in ‘%1$s’</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d opname teruggezet</item>
+        <item quantity="other">%1$d opnamen teruggezet</item>
+    </plurals>
+    <string name="delete_forever">Definitief verwijderen</string>
+    <string name="delete_forever_named">‘%1$s’ definitief verwijderen</string>
+    <string name="delete_forever_title">Definitief verwijderen?</string>
+    <string name="delete_forever_text">‘%1$s’ wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="empty_trash">Prullenbak legen</string>
+    <string name="empty_trash_title">Prullenbak legen?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d opname wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.</item>
+        <item quantity="other">%1$d opnamen worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Opslaglocatie</string>
+    <string name="storage_location_text">Opnamen en mappen worden opgeslagen in ‘%1$s’.\n\nAls je een andere map kiest, blijven bestaande opnamen waar ze zijn.</string>
+    <string name="chosen_folder">de map die je hebt gekozen</string>
+    <string name="storage_location_unreachable">Je gekozen map ‘%1$s’ is nu niet bereikbaar, bijvoorbeeld omdat de geheugenkaart eruit is. Tot de map terug is, gebruikt clearrec de standaardmap.</string>
+    <string name="use_default_folder">Standaardmap gebruiken</string>
+    <string name="not_while_recording">Niet tijdens een opname</string>
+    <string name="location_locked">Tijdens een opname kun je de opslaglocatie niet wijzigen.</string>
+    <string name="location_locked_by_trim">Je kunt de opslaglocatie niet wijzigen terwijl een bijgesneden opname wordt opgeslagen.</string>
+    <string name="leave_trim">Het bijsnijden in de huidige map is nog niet klaar. Er is minstens één bijgesneden opname die clearrec daar nu niet kan vinden of niet kan afronden. Wijzig de locatie liever later. Als je dat nu doet, blijft clearrec het in de oude map proberen.</string>
+    <string name="trim_blocks_folder">Het bijsnijden in deze map is nog niet klaar. Er is minstens één bijgesneden opname die clearrec daar nu niet kan vinden of niet kan afronden. De map blijft zoals die is, zodat er niets verloren gaat. clearrec probeert het opnieuw telkens als je de app opent.</string>
+    <string name="give_up_trim">Bijsnijden opgeven…</string>
+    <string name="give_up_trim_title">Bijsnijden opgeven?</string>
+    <string name="give_up_trim_text">Dit geldt voor elke opname in deze map en de submappen waarvan het bijsnijden nog niet klaar is. Het origineel is misschien al verwijderd. Als je het opgeeft, zoekt clearrec niet meer naar de bijgesneden versie en kan de opname voorgoed weg zijn. clearrec verwijdert nu geen bestanden.</string>
+    <string name="give_up">Opgeven</string>
+    <string name="trim_given_up">Bijsnijden opgegeven. Je kunt de map nu wijzigen.</string>
+    <string name="change_anyway">Toch wijzigen</string>
+    <string name="no_folder_picker">Op dit apparaat staat geen app om mappen te kiezen.</string>
+    <string name="folder_refused_title">Map kan niet worden gebruikt</string>
+    <string name="folder_refused">clearrec krijgt geen blijvende toegang tot deze map. Kies een andere.</string>
+    <string name="location_unreachable_title">Map niet bereikbaar</string>
+    <string name="location_unreachable">Je gekozen map is er nu niet, bijvoorbeeld omdat de geheugenkaart eruit is. Tot de map terug is, gebruikt clearrec de standaardmap. Opnamen die je intussen maakt, blijven daar.</string>
+    <string name="location_lost_title">Geen toegang meer tot je map</string>
+    <string name="location_lost">Android heeft de toegang tot je gekozen map ingetrokken. clearrec gebruikt nu de standaardmap. Opnamen die je intussen maakt, blijven daar. Kies je map opnieuw om die weer te gebruiken.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Microfoon niet toegestaan</string>
+    <string name="no_microphone">Zonder microfoon kan clearrec niet opnemen. Je kunt de toegang toestaan in de instellingen onder ‘Rechten’.</string>
+    <string name="no_storage_title">Opslag niet toegestaan</string>
+    <string name="no_storage">Zonder toegang tot de opslag kan clearrec geen opnamen opslaan of tonen. Je kunt de toegang toestaan in de instellingen onder ‘Rechten’.</string>
+    <string name="old_hidden_title">Oudere opnamen blijven verborgen</string>
+    <string name="old_hidden">Misschien zijn er opnamen van een eerdere installatie. Sta in de instellingen onder ‘Rechten’ toegang tot muziek en audio toe om ze te zien.</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">Dat is niet gelukt</string>
+    <string name="some_failed_title">Niet alles is gelukt</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">Bij %1$d van %2$d opnamen is het niet gelukt. De laatste melding was:</string>
+    <string name="not_renamed">Opname houdt de oude naam</string>
+    <string name="storage_no_access">clearrec mag dit niet wijzigen, waarschijnlijk omdat het van een eerdere installatie komt. Kies één keer de map met je opnamen, dan lukt het.</string>
+    <string name="storage_not_found">Dit is er niet meer. Misschien heeft een andere app het verplaatst, hernoemd of verwijderd.</string>
+    <string name="storage_location_gone">De opslaglocatie is nu niet bereikbaar of is net gewijzigd. Staat die op een geheugenkaart, controleer dan of de kaart erin zit. Probeer het daarna opnieuw.</string>
+    <string name="storage_in_use">Dit wordt nu opgenomen. Stop eerst de opname.</string>
+    <string name="storage_changed">De opname is intussen gewijzigd. Bekijk de opname nog eens en probeer het dan opnieuw.</string>
+    <string name="storage_cannot_rename">In deze map kun je geen opnamen bijsnijden, omdat de app waar de map bij hoort geen bestandsnamen kan wijzigen. Er is niets veranderd.</string>
+    <string name="trim_unfinished_title">Bijsnijden is nog niet klaar</string>
+    <string name="trim_unfinished">De bijgesneden opname is opgeslagen, maar heeft nog geen naam gekregen en ontbreekt in de lijst. clearrec probeert het opnieuw telkens als je de app opent.</string>
+    <string name="storage_full">De opslag is vol. Maak wat ruimte vrij en probeer het opnieuw.</string>
+    <string name="storage_failed">Er is iets misgegaan. Probeer het opnieuw.</string>
+    <string name="folder_not_empty_title">Map is niet leeg</string>
+    <string name="folder_not_empty">Verplaats of verwijder eerst wat erin staat. Er kunnen ook bestanden in staan die clearrec niet toont.</string>
+    <string name="recording_ended">Opname voortijdig gestopt</string>
+    <string name="recording_not_possible">Opnemen niet mogelijk</string>
+    <string name="recording_mic_busy">De microfoon is niet beschikbaar. Misschien gebruikt een andere app hem. Als er iets is opgenomen, staat het in de lijst.</string>
+    <string name="recording_storage_full">De opslag is vol. Als er iets is opgenomen, staat het in de lijst.</string>
+    <string name="recording_storage_gone">De opname is niet op de verwachte plek gevonden. Misschien is die verplaatst of hernoemd, of is de geheugenkaart eruit. Als er iets is opgenomen, zoek het dan daar.</string>
+    <string name="recording_unreachable">Je gekozen map is nu niet bereikbaar, bijvoorbeeld omdat de geheugenkaart eruit is. Als er iets is opgenomen, blijft het daar bewaard. Zodra de map terug is, vind je het in de lijst en kun je het een naam geven.</string>
+    <string name="recording_not_allowed">clearrec heeft niet alle benodigde rechten. Controleer in de instellingen onder ‘Rechten’ of de app de microfoon mag gebruiken en, tot en met Android 10, de opslag.</string>
+    <string name="recording_failed">Er is iets misgegaan. Als er iets is opgenomen, staat het in de lijst.</string>
+    <string name="not_playable">Kan niet worden afgespeeld</string>
+    <string name="playback_missing">‘%1$s’ is er niet meer. Misschien heeft een andere app de opname verplaatst, hernoemd of verwijderd.</string>
+    <string name="playback_unreadable">‘%1$s’ kan nu niet worden gelezen. Staat de opname op een geheugenkaart, controleer dan of de kaart erin zit.</string>
+    <string name="playback_unplayable">‘%1$s’ is beschadigd of heeft een indeling die Android niet kan afspelen.</string>
+    <string name="rescued_title">Onderbroken opname opgeslagen</string>
+    <string name="rescued_one">De opname ‘%1$s’ is onverwacht gestopt. Die staat in de lijst, tot kort voor dat moment.</string>
+    <string name="rescued_many">Deze opnamen zijn onverwacht gestopt. Die staan in de lijst, tot kort voor dat moment:\n\n%1$s</string>
+    <string name="rescued_by_system">Android heeft de app tijdens het opnemen gesloten. Wil je dit voorkomen? Open dan de instellingen, tik op ‘Batterij’ en kies ‘Onbeperkt’. Per telefoon kunnen de namen iets verschillen.</string>
+    <string name="not_trimmed_title">Bijsnijden is onderbroken</string>
+    <string name="not_trimmed_one">De opname ‘%1$s’ is niet bijgesneden. clearrec heeft het origineel niet vervangen.</string>
+    <string name="not_trimmed_many">Deze opnamen zijn niet bijgesneden. clearrec heeft de originelen niet vervangen:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Back-up en terugzetten</string>
+    <string name="backup_file">Back-upbestand</string>
+    <string name="backup_file_text">Een ZIP-bestand met alle opnamen en mappen. Jij kiest waar het komt te staan. Bij het terugzetten komt er alleen bij wat ontbreekt. Bestaande opnamen blijven zoals ze zijn.</string>
+    <string name="export">Back-upbestand maken</string>
+    <string name="import_backup">Terugzetten uit bestand</string>
+    <string name="cloud">Cloud</string>
+    <string name="cloud_text">Bewaart je opnamen als WAV-bestanden in je eigen cloud, in de map ‘clearrec’. Ze gaan er rechtstreeks heen. Wat je in de app verwijdert, blijft in de cloud.</string>
+    <string name="connect_to">Verbinden met %1$s</string>
+    <string name="koofr_access">Koofr kent geen rechten voor afzonderlijke mappen en vraagt daarom toegang tot alle bestanden. clearrec gebruikt alleen de map ‘clearrec’.</string>
+    <string name="connected_to">Verbonden met %1$s</string>
+    <string name="last_backup">Laatste volledige back-up: %1$s</string>
+    <string name="never_backed_up">Nog geen volledige back-up</string>
+    <string name="back_up_now">Nu back-up maken</string>
+    <string name="restore_from_cloud">Terugzetten uit de cloud</string>
+    <string name="automatic_backup">Elke dag een back-up maken</string>
+    <string name="wifi_only">Dagelijkse back-up alleen via wifi</string>
+    <string name="disconnect">Verbinding verbreken</string>
+    <string name="sign_in_again">Opnieuw inloggen</string>
+    <string name="google_backup">Google-back-up</string>
+    <string name="google_backup_text">Android bewaart de instellingen van de app in je Google-account. Opnamen horen daar niet bij, die zijn te groot. Back-up moet ook aanstaan in de instellingen van je telefoon.</string>
+    <string name="channel_backup">Back-up en terugzetten</string>
+    <string name="exporting">Back-upbestand maken…</string>
+    <string name="uploading">Back-up van opnamen maken…</string>
+    <string name="restoring">Opnamen terugzetten…</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">Back-up gemaakt van %1$d opname</item>
+        <item quantity="other">Back-up gemaakt van %1$d opnamen</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Klaar, maar %1$d opname ontbreekt</item>
+        <item quantity="other">Klaar, maar %1$d opnamen ontbreken</item>
+    </plurals>
+    <string name="all_backed_up">Alles staat al in de back-up</string>
+    <string name="nothing_to_restore">Er ontbreekt niets, alles is er al</string>
+    <string name="not_backed_up_title">Geen back-up gemaakt</string>
+    <string name="backup_failed_title">Back-up niet volledig</string>
+    <string name="restore_failed_title">Niet alles teruggezet</string>
+    <string name="backup_file_problem">Het gekozen bestand kan niet worden gelezen of geschreven. Kies een andere plek en probeer het opnieuw.</string>
+    <string name="backup_not_empty">Er is al een bestand met deze naam. Het blijft zoals het is. Kies een andere naam voor de nieuwe back-up.</string>
+    <string name="backup_unreadable">Dit bestand is geen back-up van clearrec of het is beschadigd. Wat al is teruggezet, staat in de lijst.</string>
+    <string name="backup_newer">Deze back-up is gemaakt met een nieuwere versie van clearrec. Werk eerst de app bij.</string>
+    <string name="backup_nothing">Er zijn nog geen opnamen voor een back-up.</string>
+    <string name="cloud_signed_out">De cloud accepteert je aanmelding niet meer. Log opnieuw in onder ‘Back-up en terugzetten’.</string>
+    <string name="cloud_offline">De cloud is niet bereikbaar. Controleer je internetverbinding en probeer het opnieuw.</string>
+    <string name="cloud_full">Er is geen ruimte meer in je cloud. Maak daar ruimte vrij en probeer het opnieuw.</string>
+    <string name="cloud_failed">De cloud meldde een fout. Probeer het later opnieuw.</string>
+    <string name="not_connected_title">Niet verbonden</string>
+    <string name="not_connected">Inloggen is niet gelukt. Probeer het opnieuw.</string>
+    <string name="no_file_picker">Op dit apparaat staat geen app om bestanden te kiezen.</string>
+    <string name="no_browser">clearrec heeft een browser nodig om in te loggen, en die staat niet op dit apparaat.</string>
+</resources>

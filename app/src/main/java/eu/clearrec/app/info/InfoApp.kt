@@ -9,7 +9,9 @@ private val AndroidSdk = InfoLicense("Android Software Development Kit License",
 val ThisApp = InfoApp(
     name = "clearrec",
     icon = R.drawable.ic_launcher_foreground,
-    websiteLanguages = setOf("en", "de"),
+    websiteLanguages = setOf(
+        "en", "de", "ar", "es", "fr", "hi", "id", "it", "nl", "pl", "pt-br", "ru", "sl", "tr", "uk", "zh-hans", "zh-hant",
+    ),
     // From `gradlew :app:dependencies --configuration releaseRuntimeClasspath`.
     libraries = listOf(
         InfoLibrary("Jetpack Compose, Material 3", Apache2),

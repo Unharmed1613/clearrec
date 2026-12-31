@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the shared info page (01 Vorlagen/clear-design/infoseite). Change it there. -->
+<resources>
+    <string name="info_page_title">Info</string>
+    <string name="info_page_back">Terug</string>
+    <string name="info_page_language">nl</string>
+    <string name="info_page_version">Versie %1$s</string>
+    <string name="info_page_developed_by">Ontwikkeld door Timo Genzen</string>
+    <string name="info_page_feedback">Feedback sturen</string>
+    <string name="info_page_help">Help</string>
+    <string name="info_page_changelog">Wijzigingen</string>
+    <string name="info_page_recommend">Aanbevelen</string>
+    <string name="info_page_website">Website</string>
+    <string name="info_page_legal">Juridisch</string>
+    <string name="info_page_privacy">Privacybeleid</string>
+    <string name="info_page_imprint">Colofon</string>
+    <string name="info_page_terms">Gebruiksvoorwaarden</string>
+    <string name="info_page_license">Licentie</string>
+    <string name="info_page_license_text">De broncode mag worden bekeken en gecontroleerd. Voor elk ander gebruik van de code is schriftelijke toestemming nodig.</string>
+    <string name="info_page_source">Broncode op GitHub</string>
+    <string name="info_page_libraries">Gebruikte bibliotheken</string>
+    <string name="info_page_license_texts">Licentieteksten</string>
+</resources>

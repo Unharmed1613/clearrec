@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Recording, also in the notification -->
+    <string name="starting">Запуск…</string>
+    <string name="recording">Триває запис</string>
+    <string name="paused">Пауза</string>
+    <string name="paused_at">Пауза на %1$s</string>
+    <string name="paused_by_call">Пауза через дзвінок</string>
+    <string name="paused_by_call_at">Пауза на %1$s через дзвінок</string>
+    <string name="saving">Збереження…</string>
+    <string name="silenced">Зараз звуку немає: мікрофон зайнятий іншим застосунком чи дзвінком або доступ до мікрофона вимкнено.</string>
+    <string name="silenced_short">Мікрофон вимкнено</string>
+    <string name="quiet">Звук не надходить. Можливо, мікрофон закритий або під’єднано гарнітуру?</string>
+    <string name="quiet_short">Немає звуку</string>
+    <string name="action_record">Записати</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_resume">Продовжити</string>
+    <string name="action_stop">Стоп</string>
+    <string name="channel_recording">Поточний запис</string>
+    <string name="recording_time">Час запису</string>
+    <string name="level">Рівень</string>
+    <string name="open_recording">Відкрити поточний запис</string>
+    <string name="nothing_recorded">Нічого не записано</string>
+
+    <!-- General -->
+    <string name="back">Назад</string>
+    <string name="menu">Меню</string>
+    <string name="ok">OK</string>
+    <string name="cancel">Скасувати</string>
+    <string name="save">Зберегти</string>
+    <string name="skip">Пропустити</string>
+    <string name="rename">Перейменувати</string>
+    <string name="move">Перемістити</string>
+    <string name="share">Поділитися</string>
+    <string name="delete">Видалити</string>
+    <string name="undo">Відмінити</string>
+    <string name="create">Створити</string>
+    <string name="name">Назва</string>
+    <string name="name_invalid">Введіть літери або цифри</string>
+    <string name="name_too_long">Ця назва задовга</string>
+    <string name="working">Зачекайте…</string>
+    <string name="try_again">Спробувати ще раз</string>
+    <string name="choose_folder">Вибрати папку</string>
+    <string name="app_settings">Налаштування</string>
+
+    <!-- List -->
+    <string name="empty_title">Записів ще немає</string>
+    <string name="empty_text">Натисніть на мікрофон, щоб почати.</string>
+    <string name="empty_folder">Ця папка порожня.</string>
+    <string name="being_recorded">Зараз записується</string>
+    <string name="playing">Відтворюється</string>
+    <string name="folder">Папка</string>
+    <string name="sort_by">Сортування</string>
+    <string name="sort_date">Дата (спочатку нові)</string>
+    <string name="sort_name">Назва (А–Я)</string>
+    <string name="sort_length">Тривалість (спочатку довгі)</string>
+    <string name="search">Пошук</string>
+    <string name="search_in">Пошук у «%1$s»</string>
+    <string name="end_search">Завершити пошук</string>
+    <string name="searching">Триває пошук…</string>
+    <string name="nothing_found">Нічого не знайдено</string>
+    <string name="pick">Вибрати</string>
+    <string name="picked">Вибрано: %1$d</string>
+    <string name="pick_all">Вибрати все</string>
+    <string name="end_picking">Завершити вибір</string>
+    <string name="new_folder">Нова папка</string>
+    <string name="rename_folder">Перейменувати папку</string>
+    <string name="delete_folder">Видалити папку</string>
+    <string name="folder_deleted">Папку «%1$s» видалено</string>
+    <string name="folder_gone">Цієї папки вже немає</string>
+    <string name="recording_gone">Цього запису вже немає</string>
+    <string name="list_no_storage">clearrec потрібен доступ до пам’яті, щоб показувати й зберігати записи.</string>
+    <string name="allow_access">Дозволити доступ</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">Запис збережено</string>
+    <string name="recording_saved_text">Тепер йому можна дати назву.</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Закрити</string>
+
+    <!-- Player -->
+    <string name="play">Відтворити</string>
+    <string name="skip_back">На 10 секунд назад</string>
+    <string name="skip_forward">На 10 секунд уперед</string>
+    <string name="skip_back_short">−10 с</string>
+    <string name="skip_forward_short">+10 с</string>
+    <string name="position">Позиція</string>
+    <string name="position_of">%1$s, усього %2$s</string>
+    <string name="no_playback_while_recording">Поки триває запис, нічого відтворити не можна.</string>
+    <string name="rename_recording">Перейменувати запис</string>
+    <string name="move_to">Куди перемістити</string>
+    <string name="move_here">Перемістити сюди</string>
+    <string name="folder_up">Угору, до «%1$s»</string>
+    <string name="no_subfolders">Інших папок тут немає.</string>
+    <string name="moved_to">Переміщено до «%1$s»</string>
+    <plurals name="moved_many">
+        <item quantity="one">%1$d запис переміщено до «%2$s»</item>
+        <item quantity="few">%1$d записи переміщено до «%2$s»</item>
+        <item quantity="many">%1$d записів переміщено до «%2$s»</item>
+        <item quantity="other">%1$d запису переміщено до «%2$s»</item>
+    </plurals>
+    <string name="moved_to_trash">Переміщено в кошик</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="one">%1$d запис переміщено в кошик</item>
+        <item quantity="few">%1$d записи переміщено в кошик</item>
+        <item quantity="many">%1$d записів переміщено в кошик</item>
+        <item quantity="other">%1$d запису переміщено в кошик</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">Обрізати</string>
+    <string name="trim_start">Початок</string>
+    <string name="trim_end">Кінець</string>
+    <string name="trim_length">Фрагмент: %1$s</string>
+    <string name="trim_step_earlier">−%1$s с</string>
+    <string name="trim_step_later">+%1$s с</string>
+    <string name="trim_earlier">%1$s раніше: %2$s</string>
+    <string name="trim_later">%1$s пізніше: %2$s</string>
+    <string name="trim_preview">Прослухати фрагмент</string>
+    <string name="trim_save_title">Зберегти фрагмент</string>
+    <string name="trim_copy">Зберегти як копію</string>
+    <string name="trim_copy_text">Якщо зберегти копію, оригінал залишиться без змін.</string>
+    <string name="trim_replace">Замінити оригінал</string>
+    <string name="trim_replace_text">Після заміни оригінал буде втрачено назавжди. До кошика він не потрапить.</string>
+    <string name="trimmed_mark">обрізано</string>
+    <string name="trimmed_copy_saved">Збережено як «%1$s»</string>
+    <string name="trimmed">Оригінал замінено</string>
+    <string name="saving_percent">Збереження… %1$d\u00a0%%</string>
+    <string name="recording_changed">Цей запис змінився. Виберіть фрагмент знову.</string>
+
+    <!-- Sharing -->
+    <string name="share_original">Оригінал (WAV)</string>
+    <string name="share_small">Малий файл (M4A)</string>
+    <string name="share_small_text">набагато менший, добре підходить для мовлення</string>
+    <string name="shrinking_percent">Зменшення… %1$d\u00a0%%</string>
+    <string name="not_shared">Не надіслано</string>
+    <string name="too_many_to_share">Забагато за один раз. Можна надіслати щонайбільше %1$d записів.</string>
+    <string name="share_menu_failed">Android не вдалося відкрити меню надсилання. Спробуйте ще раз, а якщо записів багато, виберіть менше за один раз.</string>
+    <string name="not_shrunk">clearrec не може зменшити «%1$s». Нічого не надіслано. Надішліть натомість оригінал.</string>
+
+    <!-- Trash -->
+    <string name="trash">Кошик</string>
+    <string name="trash_empty">Кошик порожній.</string>
+    <string name="trash_hint">Через 30 днів записи видаляються назавжди.</string>
+    <plurals name="days_left">
+        <item quantity="one">Залишився %1$d день</item>
+        <item quantity="few">Залишилося %1$d дні</item>
+        <item quantity="many">Залишилося %1$d днів</item>
+        <item quantity="other">Залишилося %1$d дня</item>
+    </plurals>
+    <string name="days_left_none">Скоро буде видалено</string>
+    <string name="restore_named">Відновити «%1$s»</string>
+    <string name="restored_to">Відновлено до «%1$s»</string>
+    <plurals name="restored_many">
+        <item quantity="one">%1$d запис відновлено</item>
+        <item quantity="few">%1$d записи відновлено</item>
+        <item quantity="many">%1$d записів відновлено</item>
+        <item quantity="other">%1$d запису відновлено</item>
+    </plurals>
+    <string name="delete_forever">Видалити назавжди</string>
+    <string name="delete_forever_named">Видалити «%1$s» назавжди</string>
+    <string name="delete_forever_title">Видалити назавжди?</string>
+    <string name="delete_forever_text">Запис «%1$s» буде видалено назавжди. Скасувати це не можна.</string>
+    <string name="empty_trash">Очистити кошик</string>
+    <string name="empty_trash_title">Очистити кошик?</string>
+    <plurals name="empty_trash_text">
+        <item quantity="one">%1$d запис буде видалено назавжди. Скасувати це не можна.</item>
+        <item quantity="few">%1$d записи буде видалено назавжди. Скасувати це не можна.</item>
+        <item quantity="many">%1$d записів буде видалено назавжди. Скасувати це не можна.</item>
+        <item quantity="other">%1$d запису буде видалено назавжди. Скасувати це не можна.</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">Місце зберігання</string>
+    <string name="storage_location_text">Записи й папки зберігаються тут: «%1$s».\n\nЯкщо вибрати іншу папку, наявні записи залишаться на своєму місці.</string>
+    <string name="chosen_folder">вибрана вами папка</string>
+    <string name="storage_location_unreachable">Вибрана папка «%1$s» зараз недоступна, наприклад тому, що карту пам’яті вийнято. Доки вона не з’явиться знову, clearrec використовує стандартну папку.</string>
+    <string name="use_default_folder">Використовувати стандартну папку</string>
+    <string name="not_while_recording">Недоступно під час запису</string>
+    <string name="location_locked">Поки триває запис, змінити місце зберігання не можна.</string>
+    <string name="location_locked_by_trim">Поки зберігається обрізаний запис, змінити місце зберігання не можна.</string>
+    <string name="leave_trim">У поточній папці обрізання ще не завершено. Принаймні один обрізаний запис clearrec зараз не може там знайти або завершити. Краще змінити місце зберігання пізніше. Якщо змінити його зараз, clearrec продовжить спроби в старій папці.</string>
+    <string name="trim_blocks_folder">У цій папці обрізання ще не завершено. Принаймні один обрізаний запис clearrec зараз не може там знайти або завершити. Папка залишиться як є, щоб нічого не втратилося. clearrec пробує знову під час кожного відкриття.</string>
+    <string name="give_up_trim">Відмовитися від обрізання…</string>
+    <string name="give_up_trim_title">Відмовитися від обрізання?</string>
+    <string name="give_up_trim_text">Це стосується всіх записів у цій папці та її підпапках, обрізання яких не завершено. Їхні оригінали, можливо, уже видалено. Якщо відмовитися, clearrec більше не шукатиме обрізану версію, і запис може бути втрачено назавжди. Зараз clearrec не видаляє жодних файлів.</string>
+    <string name="give_up">Відмовитися</string>
+    <string name="trim_given_up">Обрізання скасовано. Тепер папку можна змінити.</string>
+    <string name="change_anyway">Усе одно змінити</string>
+    <string name="no_folder_picker">На цьому пристрої немає застосунку для вибору папок.</string>
+    <string name="folder_refused_title">Папку не можна використати</string>
+    <string name="folder_refused">clearrec не отримує постійного доступу до цієї папки. Виберіть іншу.</string>
+    <string name="location_unreachable_title">Папка недоступна</string>
+    <string name="location_unreachable">Вибраної папки зараз немає, наприклад тому, що карту пам’яті вийнято. Доки вона не з’явиться знову, clearrec використовує стандартну папку. Записи, зроблені за цей час, залишаться там.</string>
+    <string name="location_lost_title">Більше немає доступу до вашої папки</string>
+    <string name="location_lost">Android відкликав доступ до вибраної папки. Тепер clearrec використовує стандартну папку. Записи, зроблені за цей час, залишаться там. Щоб знову використовувати свою папку, виберіть її ще раз.</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">Мікрофон не дозволено</string>
+    <string name="no_microphone">Без мікрофона clearrec не може записувати. Дозволити доступ можна в налаштуваннях, у розділі «Дозволи».</string>
+    <string name="no_storage_title">Доступ до пам’яті не дозволено</string>
+    <string name="no_storage">Без доступу до пам’яті clearrec не може зберігати й показувати записи. Дозволити його можна в налаштуваннях, у розділі «Дозволи».</string>
+    <string name="old_hidden_title">Старіші записи залишаються прихованими</string>
+    <string name="old_hidden">Можливо, є записи з попереднього встановлення. Щоб побачити їх, дозвольте доступ до музики й аудіо в налаштуваннях, у розділі «Дозволи».</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">Не вдалося</string>
+    <string name="some_failed_title">Вдалося не все</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">Записи, з якими не вдалося: %1$d із %2$d. Останнє повідомлення:</string>
+    <string name="not_renamed">Назву запису не змінено</string>
+    <string name="storage_no_access">clearrec не може це змінити, імовірно, тому, що воно залишилося від попереднього встановлення. Виберіть один раз папку зі своїми записами, і все запрацює.</string>
+    <string name="storage_not_found">Цього вже немає. Можливо, інший застосунок це перемістив, перейменував або видалив.</string>
+    <string name="storage_location_gone">Місце зберігання зараз недоступне або щойно змінилося. Якщо воно на карті пам’яті, перевірте, чи вставлено карту. Потім спробуйте ще раз.</string>
+    <string name="storage_in_use">Це зараз записується. Спочатку зупиніть запис.</string>
+    <string name="storage_changed">Запис тим часом змінився. Перевірте його та спробуйте ще раз.</string>
+    <string name="storage_cannot_rename">У цій папці не можна обрізати записи, бо застосунок, якому вона належить, не вміє перейменовувати файли. Нічого не змінено.</string>
+    <string name="trim_unfinished_title">Обрізання ще не завершено</string>
+    <string name="trim_unfinished">Обрізаний запис збережено, але він ще не отримав своєї назви, тому його немає в списку. clearrec пробує знову під час кожного відкриття.</string>
+    <string name="storage_full">Пам’ять заповнено. Звільніть місце та спробуйте ще раз.</string>
+    <string name="storage_failed">Щось пішло не так. Спробуйте ще раз.</string>
+    <string name="folder_not_empty_title">Папка не порожня</string>
+    <string name="folder_not_empty">Спочатку перемістіть або видаліть її вміст. У ній можуть бути й файли, яких clearrec не показує.</string>
+    <string name="recording_ended">Запис перервався завчасно</string>
+    <string name="recording_not_possible">Запис неможливий</string>
+    <string name="recording_mic_busy">Мікрофон недоступний. Можливо, його використовує інший застосунок. Якщо щось записалося, воно є в списку.</string>
+    <string name="recording_storage_full">Пам’ять заповнено. Якщо щось записалося, воно є в списку.</string>
+    <string name="recording_storage_gone">Запису не виявилося на своєму місці. Можливо, його перемістили чи перейменували або карту пам’яті вийнято. Якщо щось записалося, пошукайте там.</string>
+    <string name="recording_unreachable">Вибрана папка зараз недоступна, наприклад тому, що карту пам’яті вийнято. Якщо щось записалося, воно збережене там. Щойно папка з’явиться знову, ви знайдете запис у списку й зможете дати йому назву.</string>
+    <string name="recording_not_allowed">clearrec бракує дозволу. Перевірте в налаштуваннях, у розділі «Дозволи», чи дозволено доступ до мікрофона, а до Android 10 включно й до пам’яті.</string>
+    <string name="recording_failed">Щось пішло не так. Якщо щось записалося, воно є в списку.</string>
+    <string name="not_playable">Не вдається відтворити</string>
+    <string name="playback_missing">Запису «%1$s» уже немає. Можливо, інший застосунок його перемістив, перейменував або видалив.</string>
+    <string name="playback_unreadable">Запис «%1$s» зараз не читається. Якщо він на карті пам’яті, перевірте, чи вставлено карту.</string>
+    <string name="playback_unplayable">Запис «%1$s» пошкоджений або у форматі, який Android не відтворює.</string>
+    <string name="rescued_title">Перерваний запис збережено</string>
+    <string name="rescued_one">Запис «%1$s» несподівано перервався. Він є в списку, майже до самого цього моменту.</string>
+    <string name="rescued_many">Ці записи несподівано перервалися. Вони є в списку, майже до самого цього моменту:\n\n%1$s</string>
+    <string name="rescued_by_system">Android закрив застосунок під час запису. Щоб це не повторилося, відкрийте налаштування, натисніть «Акумулятор» і виберіть «Без обмежень». На різних телефонах назви можуть трохи відрізнятися.</string>
+    <string name="not_trimmed_title">Обрізання було перервано</string>
+    <string name="not_trimmed_one">Запис «%1$s» не обрізано. clearrec не замінив оригінал.</string>
+    <string name="not_trimmed_many">Ці записи не обрізано. clearrec не замінив оригінали:\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">Резервна копія та відновлення</string>
+    <string name="backup_file">Файл резервної копії</string>
+    <string name="backup_file_text">ZIP-файл з усіма записами й папками. Ви вибираєте, де він лежатиме. Під час відновлення додається лише те, чого бракує. Наявні записи залишаються без змін.</string>
+    <string name="export">Створити файл резервної копії</string>
+    <string name="import_backup">Відновити з файлу</string>
+    <string name="cloud">Хмара</string>
+    <string name="cloud_text">Зберігає ваші записи як файли WAV у вашій власній хмарі, у папці «clearrec». Вони потрапляють прямо туди. Те, що ви видаляєте в застосунку, залишається в хмарі.</string>
+    <string name="connect_to">Під’єднати %1$s</string>
+    <string name="koofr_access">Koofr не має дозволів для окремих папок, тому запитує доступ до всіх файлів. clearrec використовує лише папку «clearrec».</string>
+    <string name="connected_to">Під’єднано: %1$s</string>
+    <string name="last_backup">Остання повна резервна копія: %1$s</string>
+    <string name="never_backed_up">Повної резервної копії ще немає</string>
+    <string name="back_up_now">Створити копію зараз</string>
+    <string name="restore_from_cloud">Відновити з хмари</string>
+    <string name="automatic_backup">Створювати копію щодня</string>
+    <string name="wifi_only">Щоденна копія лише через Wi-Fi</string>
+    <string name="disconnect">Від’єднати</string>
+    <string name="sign_in_again">Увійти знову</string>
+    <string name="google_backup">Резервна копія Google</string>
+    <string name="google_backup_text">Android зберігає налаштування застосунку у вашому обліковому записі Google. Записи туди не входять, для цього вони завеликі. Резервне копіювання має бути ввімкнене й у налаштуваннях телефону.</string>
+    <string name="channel_backup">Резервна копія та відновлення</string>
+    <string name="exporting">Створення файлу резервної копії…</string>
+    <string name="uploading">Резервне копіювання записів…</string>
+    <string name="restoring">Відновлення записів…</string>
+    <string name="progress_percent">%1$d\u00a0%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="one">%1$d запис збережено в резервній копії</item>
+        <item quantity="few">%1$d записи збережено в резервній копії</item>
+        <item quantity="many">%1$d записів збережено в резервній копії</item>
+        <item quantity="other">%1$d запису збережено в резервній копії</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="one">Готово, але бракує %1$d запису</item>
+        <item quantity="few">Готово, але бракує %1$d записів</item>
+        <item quantity="many">Готово, але бракує %1$d записів</item>
+        <item quantity="other">Готово, але бракує %1$d запису</item>
+    </plurals>
+    <string name="all_backed_up">Усе вже є в резервній копії</string>
+    <string name="nothing_to_restore">Нічого не бракує, усе вже тут</string>
+    <string name="not_backed_up_title">Резервну копію не створено</string>
+    <string name="backup_failed_title">Резервна копія неповна</string>
+    <string name="restore_failed_title">Відновлено не все</string>
+    <string name="backup_file_problem">Вибраний файл не вдається прочитати або записати. Виберіть інше місце та спробуйте ще раз.</string>
+    <string name="backup_not_empty">Файл із такою назвою вже є. Він залишиться без змін. Виберіть іншу назву для нової резервної копії.</string>
+    <string name="backup_unreadable">Цей файл не є резервною копією clearrec або пошкоджений. Те, що вже відновлено, є в списку.</string>
+    <string name="backup_newer">Цю резервну копію створено в новішій версії clearrec. Спочатку оновіть застосунок.</string>
+    <string name="backup_nothing">Записів для резервної копії ще немає.</string>
+    <string name="cloud_signed_out">Хмара більше не приймає ваш вхід. Увійдіть знову в розділі «Резервна копія та відновлення».</string>
+    <string name="cloud_offline">Хмара недоступна. Перевірте підключення до інтернету та спробуйте ще раз.</string>
+    <string name="cloud_full">У вашій хмарі не лишилося місця. Звільніть там місце та спробуйте ще раз.</string>
+    <string name="cloud_failed">Хмара повідомила про помилку. Спробуйте пізніше.</string>
+    <string name="not_connected_title">Не під’єднано</string>
+    <string name="not_connected">Не вдалося ввійти. Спробуйте ще раз.</string>
+    <string name="no_file_picker">На цьому пристрої немає застосунку для вибору файлів.</string>
+    <string name="no_browser">Для входу clearrec потрібен браузер, а на цьому пристрої його немає.</string>
+</resources>

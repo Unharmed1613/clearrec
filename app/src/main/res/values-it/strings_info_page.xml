@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the shared info page (01 Vorlagen/clear-design/infoseite). Change it there. -->
+<resources>
+    <string name="info_page_title">Info</string>
+    <string name="info_page_back">Indietro</string>
+    <string name="info_page_language">it</string>
+    <string name="info_page_version">Versione %1$s</string>
+    <string name="info_page_developed_by">Sviluppato da Timo Genzen</string>
+    <string name="info_page_feedback">Invia feedback</string>
+    <string name="info_page_help">Guida</string>
+    <string name="info_page_changelog">Novità</string>
+    <string name="info_page_recommend">Consiglia</string>
+    <string name="info_page_website">Sito web</string>
+    <string name="info_page_legal">Informazioni legali</string>
+    <string name="info_page_privacy">Informativa sulla privacy</string>
+    <string name="info_page_imprint">Note legali</string>
+    <string name="info_page_terms">Condizioni d’uso</string>
+    <string name="info_page_license">Licenza</string>
+    <string name="info_page_license_text">Il codice sorgente può essere consultato e verificato. Qualsiasi altro uso del codice richiede un’autorizzazione scritta.</string>
+    <string name="info_page_source">Codice sorgente su GitHub</string>
+    <string name="info_page_libraries">Librerie utilizzate</string>
+    <string name="info_page_license_texts">Testi delle licenze</string>
+</resources>

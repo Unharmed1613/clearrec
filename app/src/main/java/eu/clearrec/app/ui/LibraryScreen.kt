@@ -340,7 +340,7 @@ private fun ListRow(
     ) {
         Icon(painterResource(icon), iconLabel, tint = if (isPicked == true) colors.heading else colors.body)
         Column(Modifier.weight(1f)) {
-            Text(name, color = colors.heading, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(shownName(name), color = colors.heading, fontSize = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (details != null) {
                 Text(
                     details,

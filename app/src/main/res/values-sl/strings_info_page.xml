@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- From the shared info page (01 Vorlagen/clear-design/infoseite). Change it there. -->
+<resources>
+    <string name="info_page_title">Informacije</string>
+    <string name="info_page_back">Nazaj</string>
+    <string name="info_page_language">sl</string>
+    <string name="info_page_version">Različica %1$s</string>
+    <string name="info_page_developed_by">Razvijalec: Timo Genzen</string>
+    <string name="info_page_feedback">Pošlji povratne informacije</string>
+    <string name="info_page_help">Pomoč</string>
+    <string name="info_page_changelog">Seznam sprememb</string>
+    <string name="info_page_recommend">Priporoči</string>
+    <string name="info_page_website">Spletna stran</string>
+    <string name="info_page_legal">Pravno</string>
+    <string name="info_page_privacy">Zasebnost</string>
+    <string name="info_page_imprint">Impresum</string>
+    <string name="info_page_terms">Pogoji uporabe</string>
+    <string name="info_page_license">Licenca</string>
+    <string name="info_page_license_text">Izvorno kodo si je mogoče ogledati in jo preveriti. Za vsako drugo uporabo kode je potrebno pisno dovoljenje.</string>
+    <string name="info_page_source">Izvorna koda na GitHubu</string>
+    <string name="info_page_libraries">Uporabljene knjižnice</string>
+    <string name="info_page_license_texts">Besedila licenc</string>
+</resources>

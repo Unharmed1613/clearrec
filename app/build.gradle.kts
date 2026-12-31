@@ -21,8 +21,8 @@ android {
         applicationId = "eu.clearrec.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
 
         // How the cloud services know the app, see CloudConfig. Without them a service is not offered.
         fun cloud(name: String) = providers.gradleProperty("cloud.$name").getOrElse("")

@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Recording, also in the notification -->
+    <string name="starting">正在启动…</string>
+    <string name="recording">正在录音</string>
+    <string name="paused">已暂停</string>
+    <string name="paused_at">已在 %1$s 处暂停</string>
+    <string name="paused_by_call">因通话已暂停</string>
+    <string name="paused_by_call_at">因通话已在 %1$s 处暂停</string>
+    <string name="saving">正在保存…</string>
+    <string name="silenced">当前录不到声音：其他应用或通话正在使用麦克风，或者麦克风使用权限已关闭。</string>
+    <string name="silenced_short">麦克风已静音</string>
+    <string name="quiet">没有收到声音。麦克风是否被遮住，或者连接了耳机？</string>
+    <string name="quiet_short">没有声音</string>
+    <string name="action_record">录音</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_resume">继续</string>
+    <string name="action_stop">停止</string>
+    <string name="channel_recording">正在进行的录音</string>
+    <string name="recording_time">录音时长</string>
+    <string name="level">录音音量</string>
+    <string name="open_recording">打开正在进行的录音</string>
+    <string name="nothing_recorded">没有录到任何内容</string>
+
+    <!-- General -->
+    <string name="back">返回</string>
+    <string name="menu">菜单</string>
+    <string name="ok">确定</string>
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+    <string name="skip">跳过</string>
+    <string name="rename">重命名</string>
+    <string name="move">移动</string>
+    <string name="share">分享</string>
+    <string name="delete">删除</string>
+    <string name="undo">撤消</string>
+    <string name="create">创建</string>
+    <string name="name">名称</string>
+    <string name="name_invalid">请输入文字或数字</string>
+    <string name="name_too_long">名称太长</string>
+    <string name="working">请稍候…</string>
+    <string name="try_again">重试</string>
+    <string name="choose_folder">选择文件夹</string>
+    <string name="app_settings">设置</string>
+
+    <!-- List -->
+    <string name="empty_title">还没有录音</string>
+    <string name="empty_text">按麦克风按钮开始录音。</string>
+    <string name="empty_folder">此文件夹为空。</string>
+    <string name="being_recorded">正在录制</string>
+    <string name="playing">正在播放</string>
+    <string name="folder">文件夹</string>
+    <string name="sort_by">排序方式</string>
+    <string name="sort_date">日期（最新在前）</string>
+    <string name="sort_name">名称（A–Z）</string>
+    <string name="sort_length">时长（最长在前）</string>
+    <string name="search">搜索</string>
+    <string name="search_in">在“%1$s”中搜索</string>
+    <string name="end_search">结束搜索</string>
+    <string name="searching">正在搜索…</string>
+    <string name="nothing_found">未找到任何内容</string>
+    <string name="pick">选择</string>
+    <string name="picked">已选择 %1$d 项</string>
+    <string name="pick_all">全选</string>
+    <string name="end_picking">结束选择</string>
+    <string name="new_folder">新建文件夹</string>
+    <string name="rename_folder">重命名文件夹</string>
+    <string name="delete_folder">删除文件夹</string>
+    <string name="folder_deleted">已删除文件夹“%1$s”</string>
+    <string name="folder_gone">此文件夹已不存在</string>
+    <string name="recording_gone">此录音已不存在</string>
+    <string name="list_no_storage">clearrec 需要存储空间的访问权限，才能显示和保存录音。</string>
+    <string name="allow_access">允许访问</string>
+
+    <!-- Naming -->
+    <string name="recording_saved">录音已保存</string>
+    <string name="recording_saved_text">现在可以给它起个名称。</string>
+    <!-- Replaces the text of the Compose library for the area around the sheet, which in German speaks of a table. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">关闭</string>
+
+    <!-- Player -->
+    <string name="play">播放</string>
+    <string name="skip_back">后退 10 秒</string>
+    <string name="skip_forward">前进 10 秒</string>
+    <string name="skip_back_short">−10 秒</string>
+    <string name="skip_forward_short">+10 秒</string>
+    <string name="position">播放位置</string>
+    <string name="position_of">%1$s，共 %2$s</string>
+    <string name="no_playback_while_recording">录音进行时无法播放。</string>
+    <string name="rename_recording">重命名录音</string>
+    <string name="move_to">移动到</string>
+    <string name="move_here">移到这里</string>
+    <string name="folder_up">返回上级“%1$s”</string>
+    <string name="no_subfolders">这里没有其他文件夹了。</string>
+    <string name="moved_to">已移动到“%1$s”</string>
+    <plurals name="moved_many">
+        <item quantity="other">已将 %1$d 条录音移动到“%2$s”</item>
+    </plurals>
+    <string name="moved_to_trash">已移至回收站</string>
+    <plurals name="moved_many_to_trash">
+        <item quantity="other">已将 %1$d 条录音移至回收站</item>
+    </plurals>
+
+    <!-- Trimming -->
+    <string name="trim">裁剪</string>
+    <string name="trim_start">开头</string>
+    <string name="trim_end">结尾</string>
+    <string name="trim_length">选段：%1$s</string>
+    <string name="trim_step_earlier">−%1$s 秒</string>
+    <string name="trim_step_later">+%1$s 秒</string>
+    <string name="trim_earlier">%1$s：提前 %2$s</string>
+    <string name="trim_later">%1$s：推后 %2$s</string>
+    <string name="trim_preview">播放选段</string>
+    <string name="trim_save_title">保存选段</string>
+    <string name="trim_copy">另存为副本</string>
+    <string name="trim_copy_text">另存为副本时，原录音保持不变。</string>
+    <string name="trim_replace">替换原录音</string>
+    <string name="trim_replace_text">替换后，原录音将永久丢失，不会移至回收站。</string>
+    <string name="trimmed_mark">已裁剪</string>
+    <string name="trimmed_copy_saved">已保存为“%1$s”</string>
+    <string name="trimmed">已替换原录音</string>
+    <string name="saving_percent">正在保存… %1$d\u00a0%%</string>
+    <string name="recording_changed">此录音已更改。请重新选择选段。</string>
+
+    <!-- Sharing -->
+    <string name="share_original">原录音 (WAV)</string>
+    <string name="share_small">小文件 (M4A)</string>
+    <string name="share_small_text">文件小得多，很适合人声</string>
+    <string name="shrinking_percent">正在缩小文件… %1$d\u00a0%%</string>
+    <string name="not_shared">未分享</string>
+    <string name="too_many_to_share">一次选得太多了。最多可同时分享 %1$d 条录音。</string>
+    <string name="share_menu_failed">Android 无法打开分享菜单。请重试；如果录音很多，请减少一次分享的数量。</string>
+    <string name="not_shrunk">clearrec 无法缩小“%1$s”。没有分享任何内容。请改为分享原录音。</string>
+
+    <!-- Trash -->
+    <string name="trash">回收站</string>
+    <string name="trash_empty">回收站是空的。</string>
+    <string name="trash_hint">录音会在 30 天后永久删除。</string>
+    <plurals name="days_left">
+        <item quantity="other">还剩 %1$d 天</item>
+    </plurals>
+    <string name="days_left_none">即将删除</string>
+    <string name="restore_named">恢复“%1$s”</string>
+    <string name="restored_to">已恢复到“%1$s”</string>
+    <plurals name="restored_many">
+        <item quantity="other">已恢复 %1$d 条录音</item>
+    </plurals>
+    <string name="delete_forever">永久删除</string>
+    <string name="delete_forever_named">永久删除“%1$s”</string>
+    <string name="delete_forever_title">要永久删除吗？</string>
+    <string name="delete_forever_text">“%1$s”将被永久删除。此操作无法撤消。</string>
+    <string name="empty_trash">清空回收站</string>
+    <string name="empty_trash_title">要清空回收站吗？</string>
+    <plurals name="empty_trash_text">
+        <item quantity="other">%1$d 条录音将被永久删除。此操作无法撤消。</item>
+    </plurals>
+
+    <!-- Storage location -->
+    <string name="storage_location">存储位置</string>
+    <string name="storage_location_text">录音和文件夹保存在“%1$s”中。\n\n如果选择其他文件夹，已有的录音会留在原处。</string>
+    <string name="chosen_folder">你选择的文件夹</string>
+    <string name="storage_location_unreachable">目前无法访问你选择的文件夹“%1$s”，例如因为存储卡已取出。在它恢复之前，clearrec 会使用默认文件夹。</string>
+    <string name="use_default_folder">使用默认文件夹</string>
+    <string name="not_while_recording">录音时不可用</string>
+    <string name="location_locked">录音进行时无法更改存储位置。</string>
+    <string name="location_locked_by_trim">正在保存裁剪后的录音，暂时无法更改存储位置。</string>
+    <string name="leave_trim">当前文件夹中的裁剪尚未完成。至少有一条裁剪后的录音，clearrec 目前在那里找不到或无法完成处理。最好稍后再更改位置。如果现在更改，clearrec 会继续在旧文件夹中尝试。</string>
+    <string name="trim_blocks_folder">此文件夹中的裁剪尚未完成。至少有一条裁剪后的录音，clearrec 目前在那里找不到或无法完成处理。为避免丢失内容，文件夹会保持原样。每次打开 clearrec 时，它都会重试。</string>
+    <string name="give_up_trim">放弃裁剪…</string>
+    <string name="give_up_trim_title">要放弃裁剪吗？</string>
+    <string name="give_up_trim_text">这会涉及此文件夹及其子文件夹中所有尚未完成裁剪的录音。它们的原录音可能已经删除。如果放弃，clearrec 将不再查找裁剪后的版本，录音可能会永久丢失。clearrec 现在不会删除任何文件。</string>
+    <string name="give_up">放弃</string>
+    <string name="trim_given_up">已放弃裁剪。现在可以更改文件夹了。</string>
+    <string name="change_anyway">仍要更改</string>
+    <string name="no_folder_picker">此设备上没有可用于选择文件夹的应用。</string>
+    <string name="folder_refused_title">无法使用此文件夹</string>
+    <string name="folder_refused">clearrec 无法获得此文件夹的长期访问权限。请选择其他文件夹。</string>
+    <string name="location_unreachable_title">无法访问文件夹</string>
+    <string name="location_unreachable">你选择的文件夹目前不可用，例如因为存储卡已取出。在它恢复之前，clearrec 会使用默认文件夹。这期间的录音会留在默认文件夹中。</string>
+    <string name="location_lost_title">无法再访问你的文件夹</string>
+    <string name="location_lost">Android 已撤销对你所选文件夹的访问权限。clearrec 现在使用默认文件夹。这期间的录音会留在默认文件夹中。如需继续使用你的文件夹，请重新选择一次。</string>
+
+    <!-- Permissions -->
+    <string name="no_microphone_title">未获准使用麦克风</string>
+    <string name="no_microphone">没有麦克风权限，clearrec 就无法录音。你可以在设置的“权限”中允许使用。</string>
+    <string name="no_storage_title">未获准访问存储空间</string>
+    <string name="no_storage">没有存储空间的访问权限，clearrec 就无法保存或显示录音。你可以在设置的“权限”中允许访问。</string>
+    <string name="old_hidden_title">较早的录音仍处于隐藏状态</string>
+    <string name="old_hidden">可能有以前安装时留下的录音。如需查看，请在设置的“权限”中允许访问音乐和音频。</string>
+
+    <!-- Errors. After "failed", nothing has changed. -->
+    <string name="failed">操作未成功</string>
+    <string name="some_failed_title">部分操作未成功</string>
+    <!-- Followed by one of the reasons below. -->
+    <string name="some_failed">%2$d 条录音中有 %1$d 条未成功。最后一条消息是：</string>
+    <string name="not_renamed">录音保留原名称</string>
+    <string name="storage_no_access">clearrec 无权更改此内容，可能是因为它来自以前的安装。请选择一次存放录音的文件夹，之后就可以了。</string>
+    <string name="storage_not_found">它已不存在。可能被其他应用移动、重命名或删除了。</string>
+    <string name="storage_location_gone">目前无法访问存储位置，或者它刚刚发生了更改。如果它在存储卡上，请检查卡是否已插入，然后重试。</string>
+    <string name="storage_in_use">正在录制此录音。请先停止录音。</string>
+    <string name="storage_changed">录音在此期间发生了更改。请重新查看，然后再试一次。</string>
+    <string name="storage_cannot_rename">无法在此文件夹中裁剪录音，因为它所属的应用不能重命名文件。未做任何更改。</string>
+    <string name="trim_unfinished_title">裁剪尚未完成</string>
+    <string name="trim_unfinished">裁剪后的录音已保存，但暂时未能命名，因此没有出现在列表中。每次打开 clearrec 时，它都会重试。</string>
+    <string name="storage_full">存储空间已满。请腾出一些空间，然后重试。</string>
+    <string name="storage_failed">出了点问题。请重试。</string>
+    <string name="folder_not_empty_title">文件夹不为空</string>
+    <string name="folder_not_empty">请先移动或删除其中的内容。里面也可能有 clearrec 不显示的文件。</string>
+    <string name="recording_ended">录音提前结束</string>
+    <string name="recording_not_possible">无法录音</string>
+    <string name="recording_mic_busy">麦克风不可用，可能正被其他应用使用。如果录到了内容，可以在列表中找到。</string>
+    <string name="recording_storage_full">存储空间已满。如果录到了内容，可以在列表中找到。</string>
+    <string name="recording_storage_gone">在原位置找不到录音。它可能被移动或重命名了，或者存储卡已取出。如果录到了内容，请到那里查找。</string>
+    <string name="recording_unreachable">目前无法访问你选择的文件夹，例如因为存储卡已取出。如果录到了内容，它会保留在那里。文件夹恢复后，你就能在列表中找到它，并给它起个名称。</string>
+    <string name="recording_not_allowed">clearrec 缺少一项权限。请在设置的“权限”中检查是否允许它使用麦克风；在 Android 10 及更低版本上，还要检查存储权限。</string>
+    <string name="recording_failed">出了点问题。如果录到了内容，可以在列表中找到。</string>
+    <string name="not_playable">无法播放</string>
+    <string name="playback_missing">“%1$s”已不存在。可能被其他应用移动、重命名或删除了。</string>
+    <string name="playback_unreadable">目前无法读取“%1$s”。如果它在存储卡上，请检查卡是否已插入。</string>
+    <string name="playback_unplayable">“%1$s”已损坏，或者是 Android 无法播放的格式。</string>
+    <string name="rescued_title">已保存中断的录音</string>
+    <string name="rescued_one">录音“%1$s”意外结束。它已在列表中，内容保留到中断前不久。</string>
+    <string name="rescued_many">以下录音意外结束。它们已在列表中，内容保留到中断前不久：\n\n%1$s</string>
+    <string name="rescued_by_system">Android 在录音时关闭了应用。为避免再次发生，请打开设置，点按“电池”，然后选择“无限制”。不同手机上的名称可能略有不同。</string>
+    <string name="not_trimmed_title">裁剪已中断</string>
+    <string name="not_trimmed_one">录音“%1$s”未裁剪。clearrec 没有替换原录音。</string>
+    <string name="not_trimmed_many">以下录音未裁剪。clearrec 没有替换原录音：\n\n%1$s</string>
+
+    <!-- Backup -->
+    <string name="backup">备份和恢复</string>
+    <string name="backup_file">备份文件</string>
+    <string name="backup_file_text">包含所有录音和文件夹的 ZIP 文件。保存在哪里由你决定。恢复时只会补上缺少的内容，已有的录音保持不变。</string>
+    <string name="export">创建备份文件</string>
+    <string name="import_backup">从文件恢复</string>
+    <string name="cloud">云端</string>
+    <string name="cloud_text">将你的录音以 WAV 文件的形式保存到你自己的云端，放在“clearrec”文件夹中。录音会直接传到那里。在应用中删除的内容仍会保留在云端。</string>
+    <string name="connect_to">连接到 %1$s</string>
+    <string name="koofr_access">Koofr 不提供针对单个文件夹的权限，因此会请求访问所有文件。clearrec 只使用“clearrec”文件夹。</string>
+    <string name="connected_to">已连接到 %1$s</string>
+    <string name="last_backup">上次完整备份：%1$s</string>
+    <string name="never_backed_up">还没有完整备份</string>
+    <string name="back_up_now">立即备份</string>
+    <string name="restore_from_cloud">从云端恢复</string>
+    <string name="automatic_backup">每天备份</string>
+    <string name="wifi_only">仅在连接 WLAN 时进行每日备份</string>
+    <string name="disconnect">断开连接</string>
+    <string name="sign_in_again">重新登录</string>
+    <string name="google_backup">Google 备份</string>
+    <string name="google_backup_text">Android 会将应用的设置保存到你的 Google 账号中。录音不包括在内，因为文件太大。此外，还需要在手机的设置中开启备份。</string>
+    <string name="channel_backup">备份和恢复</string>
+    <string name="exporting">正在创建备份文件…</string>
+    <string name="uploading">正在备份录音…</string>
+    <string name="restoring">正在恢复录音…</string>
+    <string name="progress_percent">%1$d%%</string>
+    <plurals name="backed_up_many">
+        <item quantity="other">已备份 %1$d 条录音</item>
+    </plurals>
+    <plurals name="backup_incomplete">
+        <item quantity="other">已完成，但缺少 %1$d 条录音</item>
+    </plurals>
+    <string name="all_backed_up">所有内容都已备份</string>
+    <string name="nothing_to_restore">没有缺少任何内容，全部都在这里</string>
+    <string name="not_backed_up_title">未备份</string>
+    <string name="backup_failed_title">备份不完整</string>
+    <string name="restore_failed_title">未能恢复全部内容</string>
+    <string name="backup_file_problem">无法读取或写入所选文件。请选择其他位置，然后重试。</string>
+    <string name="backup_not_empty">已有同名文件，该文件会保持不变。请为新备份选择其他名称。</string>
+    <string name="backup_unreadable">此文件不是 clearrec 的备份，或者已损坏。已经恢复的内容可以在列表中找到。</string>
+    <string name="backup_newer">此备份由更新版本的 clearrec 创建。请先更新应用。</string>
+    <string name="backup_nothing">还没有可备份的录音。</string>
+    <string name="cloud_signed_out">云端不再接受你的登录信息。请在“备份和恢复”中重新登录。</string>
+    <string name="cloud_offline">无法连接到云端。请检查网络连接，然后重试。</string>
+    <string name="cloud_full">你的云端空间已满。请在那里腾出一些空间，然后重试。</string>
+    <string name="cloud_failed">云端报告了错误。请稍后重试。</string>
+    <string name="not_connected_title">未连接</string>
+    <string name="not_connected">登录未成功。请重试。</string>
+    <string name="no_file_picker">此设备上没有可用于选择文件的应用。</string>
+    <string name="no_browser">clearrec 需要浏览器才能登录，但此设备上没有浏览器。</string>
+</resources>
